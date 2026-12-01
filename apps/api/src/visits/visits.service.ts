@@ -5,8 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export const VISITORS_KEY = 'visitors'; // { count, days: { 'YYYY-MM-DD': n } }
 export const PRESENCE_KEY = 'presence'; // { <identifiant de session>: <dernier signe de vie, secondes> }
 
-/** Un visiteur est « en ligne » s'il a donné signe de vie dans cette fenêtre (le site envoie un signal toutes les ~45 s). */
-export const PRESENCE_WINDOW_S = 150;
+/** Un visiteur est « en ligne » s'il a donné signe de vie dans cette fenêtre (le site envoie un signal toutes les 2 min). */
+export const PRESENCE_WINDOW_S = 300;
 
 /** Robots, aperçus de lien et outils automatiques : ils ne comptent pas comme des visiteurs. */
 const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python-requests|headless|lighthouse|pingdom|uptime/i;

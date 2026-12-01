@@ -8,7 +8,8 @@ import { noStore } from './common/no-store.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.enableCors({ origin: true, credentials: true });
+  // maxAge : le navigateur mémorise l'autorisation au lieu de la redemander avant chaque appel (2 h au plus).
+  app.enableCors({ origin: true, credentials: true, maxAge: 7200 });
   app.use(noStore);
   app.setGlobalPrefix('api');
   // Images envoyées (produits, tournois) — hors préfixe /api.

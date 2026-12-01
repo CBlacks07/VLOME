@@ -70,6 +70,17 @@ async function optimizeImage(file: File): Promise<File> {
 
 function token(): string | null { return typeof window !== "undefined" ? localStorage.getItem("vlome_token") : null; }
 function authHeaders(): Record<string, string> { const t = token(); return t ? { Authorization: "Bearer " + t } : {}; }
+/** L'onglet est-il à l'écran ? Les actualisations automatiques s'arrêtent quand personne ne regarde : chaque appel compte. */
+const tabVisible = () => document.visibilityState === "visible";
+/** Remplace fetch dans ce fichier : les lectures publiques de l'API sont mises en cache quelques secondes pour les visiteurs.
+ * Les comptes qui modifient le site envoient toujours leur jeton, ce qui contourne ce cache : ils voient tout de suite leurs changements. */
+function fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const read = !init?.method || init.method === "GET";
+  if (read && typeof input === "string" && input.startsWith(`${API}/api/`) && ["ADMIN", "ORGANIZER", "ASSOCIATION"].includes(storedRole() ?? "")) {
+    init = { ...init, headers: { ...authHeaders(), ...(init?.headers as Record<string, string> | undefined) } };
+  }
+  return globalThis.fetch(input, init);
+}
 
 /** Télécharge un export (Excel) protégé par le token de l'organisateur (le navigateur ne peut pas
  * envoyer d'en-tête Authorization sur un simple lien) : on récupère le fichier en mémoire, puis on
@@ -179,7 +190,7 @@ type State = {
   // ce même id comme clé, préfixé "c:" pour ne jamais entrer en collision avec un match actif.
   correctingId: string | null;
   regiePanel: "joueurs" | "paiements" | "reglages" | "organisation" | "suivi" | null; // overlay ouvert depuis le bas du rail de régie
-  dash: { data: Detail | null; at: number; err: boolean; busy?: boolean } | null; // tableau de bord de pilotage (admin), actualisé en continu
+  dash: { data: Detail | null; at: number; err: boolean; busy?: boolean } | null; // tableau de bord de pilotage (admin), actualisé chaque minute
   poolView: number; // index de la poule affichée (une poule par page, flèches précédent/suivant)
   bracketView: "tree" | "list" | "pools"; // bascule d'affichage de la phase finale (régie + page publique) — "pools" revient au tableau des poules une fois en phase finale
   rosterQ: string; // recherche dans le panneau Joueurs de la régie
@@ -2826,7 +2837,7 @@ function dvChart(o: { title: string; unit: string; values: number[]; days: strin
 
 const DV_ACT_ICON: Record<string, string> = { user: I.user, registration: I.crown, order: I.cart, credits: I.bolt, tournament: I.flame, result: I.medal };
 
-/** Tableau de bord de pilotage de l'admin : remplace l'ancien « Aperçu ». Données temps réel (S.dash, actualisé toutes les 15 s). */
+/** Tableau de bord de pilotage de l'admin : remplace l'ancien « Aperçu ». Données S.dash, actualisées toutes les minutes. */
 function adminDashboard(S: State): string {
   const dash = S.dash;
   const d = dash?.data;
@@ -2884,7 +2895,7 @@ function adminDashboard(S: State): string {
   return `<div class="dv-wrap">
     ${head(`<div class="dv-live"><span class="dv-dot"></span><span>En direct · mis à jour <b data-ago="${dash?.at || d.now}">${agoLabel(dash?.at || d.now)}</b></span>${dash?.err ? `<span class="dv-warn">connexion instable</span>` : ""}<button data-act="dashrefresh" class="dv-btn" ${refreshing ? "disabled" : ""}>${refreshing ? "…" : "Actualiser"}</button></div>`)}
     <div class="dv-kpis">
-      ${dvTile({ label: "En ligne maintenant", value: dvFmt(d.online), sub: "visiteurs actifs (2 dernières min)", color: "#22D3EE", live: true })}
+      ${dvTile({ label: "En ligne maintenant", value: dvFmt(d.online), sub: "visiteurs actifs (5 dernières min)", color: "#22D3EE", live: true })}
       ${dvTile({ label: "Visiteurs aujourd'hui", value: dvFmt(d.visitors.today), sub: `hier : ${dvFmt(d.visitors.yesterday)} · total ${dvFmt(d.visitors.total)}`, delta: dvDelta(d.visitors.today, d.visitors.yesterday), spark: sr.visitors, color: "#22D3EE" })}
       ${dvTile({ label: "Inscriptions · 7 j", value: dvFmt(regs7), sub: `${dvFmt(tv.registrations)} inscription${tv.registrations > 1 ? "s" : ""} au total`, delta: dvDelta(regs7, prev7(sr.registrations)), spark: sr.registrations, color: "#7C82FF", tab: "paiements" })}
       ${dvTile({ label: "Chiffre d'affaires · 7 j", value: `${dvFmt(rev7)} F`, sub: `${dvFmt(tv.revenue)} F au total`, delta: dvDelta(rev7, prev7(sr.revenue)), spark: sr.revenue, color: "#34D399", tab: "commandes" })}
@@ -7984,7 +7995,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       const list: Detail[] = (event.tournaments || []).slice(0, 12);
       const states: Record<string, Detail> = {};
       await Promise.all(list.map(async (t: Detail) => {
-        try { const sr = await fetch(`${API}/api/tournaments/${t.id}/state`, { headers: authHeaders() }); if (sr.ok) states[t.id] = await sr.json(); } catch { /* ignore */ }
+        try { const sr = await fetch(`${API}/api/tournaments/${t.id}/state`); if (sr.ok) states[t.id] = await sr.json(); } catch { /* ignore */ }
       }));
       setS((s) => (s.openEventId === id ? { ...s, evShow: { event, states } } : s));
     } catch { /* API hors ligne */ }
@@ -8113,12 +8124,12 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (sr.ok) { const detail = await sr.json(); setS((s) => (s.openId === tid ? { ...s, detail } : s)); }
     } catch { alert("Action impossible — réessaie dans un instant."); }
   }
-  // Régie : les envois des joueurs sont relus toutes les 15 s (sans interrompre une saisie en cours).
+  // Régie : les envois des joueurs sont relus toutes les 20 s (sans interrompre une saisie en cours).
   useEffect(() => {
     if (S.page !== "tournoi" || !S.openId || !S.detail?.allowPlayerReports || S.detail?.status !== "live" || !canManage(S)) return;
     const id = S.openId;
     void loadScoreReports(id);
-    const timer = setInterval(() => { if (!userIsBusy()) void loadScoreReports(id); }, 15000);
+    const timer = setInterval(() => { if (tabVisible() && !userIsBusy()) void loadScoreReports(id); }, 20000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.page, S.openId, S.detail?.allowPlayerReports, S.detail?.status, S.user?.role]);
@@ -9105,10 +9116,15 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // 6s plutôt que 2,5s : chaque tick ouvre une invocation de l'API (et donc du CPU Fluid facturé) —
     // avec plusieurs spectateurs sur un même tournoi en direct, 2,5s faisait vite grimper la facture
     // sans que ce soit perceptible pour qui regarde un bracket avancer.
-    const id = setInterval(async () => {
-      try { const r = await fetch(`${API}/api/tournaments/${S.openId}/state`, { headers: authHeaders() }); if (r.ok) { const d = await r.json(); setS((s) => ({ ...s, detail: d })); } } catch { /* ignore */ }
-    }, 6000);
-    return () => clearInterval(id);
+    // Un spectateur lit sans jeton (réponse partagée par le cache) ; un organisateur avec le sien.
+    const asManager = canManage(S);
+    const tick = async () => {
+      if (!tabVisible()) return;
+      try { const r = await fetch(`${API}/api/tournaments/${S.openId}/state`, asManager ? { headers: authHeaders() } : undefined); if (r.ok) { const d = await r.json(); setS((s) => ({ ...s, detail: d })); } } catch { /* ignore */ }
+    };
+    const id = setInterval(tick, 8000);
+    document.addEventListener("visibilitychange", tick); // retour sur l'onglet : à jour tout de suite
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
   }, [S.page, S.openId, S.detail?.status, S.editing, S.correctingId, S.user?.role]);
 
   // Chronomètres de la régie : mis à jour à la seconde directement dans le DOM (sans re-rendu, pour ne pas
@@ -9131,13 +9147,13 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     return () => clearInterval(id);
   }, [S.detail, S.activeMatchIds]);
 
-  // Pronostics : chargés à l'ouverture d'un tournoi en direct (visiteurs, pas la régie) puis rafraîchis toutes les 10 s.
+  // Pronostics : chargés à l'ouverture d'un tournoi en direct (visiteurs, pas la régie) puis rafraîchis toutes les 20 s.
   useEffect(() => {
     if (S.page !== "tournoi" || !S.openId || S.detail?.status !== "live" || canManage(S)) return;
     const id = S.openId;
     void loadPredictions(id);
     if (S.user) void loadPredictorStats();
-    const t = setInterval(() => { if (!userIsBusy()) void loadPredictions(id); }, 10000);
+    const t = setInterval(() => { if (tabVisible() && !userIsBusy()) void loadPredictions(id); }, 20000);
     return () => clearInterval(t);
   }, [S.page, S.openId, S.detail?.status, S.user?.role]);
 
@@ -9145,15 +9161,15 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   const hasNext = (S.myNext?.length ?? 0) > 0;
   useEffect(() => {
     if ((S.page !== "profil" && S.page !== "tournoi") || !hasNext) return;
-    const id = setInterval(() => { if (!userIsBusy()) void loadMyNext(); }, 8000);
+    const id = setInterval(() => { if (tabVisible() && !userIsBusy()) void loadMyNext(); }, 20000);
     return () => clearInterval(id);
   }, [S.page, hasNext]);
 
-  // Écran de diffusion d'événement : actualisé toutes les 7 secondes (matchs en cours de chaque tournoi).
+  // Écran de diffusion d'événement : actualisé toutes les 10 secondes (matchs en cours de chaque tournoi).
   useEffect(() => {
     if (S.page !== "evshow" || !S.openEventId) return;
     const id = S.openEventId;
-    const timer = setInterval(() => loadEvShow(id), 7000);
+    const timer = setInterval(() => { if (tabVisible()) void loadEvShow(id); }, 10000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.page, S.openEventId]);
@@ -9246,12 +9262,12 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     })();
   }, []);
 
-  // Tableau de bord de pilotage : actualisé toutes les 15 s tant que l'admin le regarde (onglet visible), et dès qu'il revient sur l'onglet.
+  // Tableau de bord de pilotage : actualisé toutes les minutes tant que l'admin le regarde (onglet visible), et dès qu'il revient sur l'onglet.
   useEffect(() => {
     if (!(S.page === "profil" && S.adminTab === "apercu" && S.user?.role === "ADMIN")) return;
     const tick = () => { if (document.visibilityState === "visible" && !userIsBusy()) void loadDashboard(); };
     tick();
-    const id = setInterval(tick, 15000);
+    const id = setInterval(tick, 60000);
     document.addEventListener("visibilitychange", tick);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -9265,7 +9281,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   }, []);
 
   // Signal de présence : « ce navigateur est ouvert sur le site » (identifiant de session aléatoire, aucune donnée personnelle),
-  // toutes les 45 s tant que l'onglet est visible — alimente « En ligne maintenant » du tableau de bord admin.
+  // toutes les 2 min tant que l'onglet est visible — alimente « En ligne maintenant » du tableau de bord admin.
   useEffect(() => {
     let sid = "";
     try { sid = sessionStorage.getItem("vlome_sid") || ""; } catch { /* ignore */ }
@@ -9278,7 +9294,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       fetch(`${API}/api/visits/ping`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid }), keepalive: true }).catch(() => { /* signal perdu : sans importance */ });
     };
     ping();
-    const id = setInterval(ping, 45000);
+    const id = setInterval(ping, 120000);
     document.addEventListener("visibilitychange", ping);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", ping); };
   }, []);

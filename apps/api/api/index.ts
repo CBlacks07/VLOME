@@ -16,7 +16,8 @@ let cachedHandler: any;
 async function getHandler() {
   if (!cachedHandler) {
     const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] });
-    app.enableCors({ origin: true, credentials: true });
+    // maxAge : le navigateur mémorise l'autorisation au lieu de la redemander avant chaque appel (2 h au plus).
+    app.enableCors({ origin: true, credentials: true, maxAge: 7200 });
     app.use(noStore);
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: false }));

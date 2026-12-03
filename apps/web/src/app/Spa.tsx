@@ -6871,6 +6871,23 @@ function eventMedia(ev: Detail, alt: string, mode: "hero" | "card" = "hero"): st
   return `<div style="position:absolute;inset:0;${fallback}"></div>${poster}`;
 }
 
+/** Compte à rebours affiché sur l'affiche d'un événement pendant les COUNTDOWN_DAYS jours qui précèdent son début. */
+const COUNTDOWN_DAYS = 3;
+function countdownParts(ms: number): [string, string, string, string] {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return [String(Math.floor(s / 86400)), p(Math.floor(s / 3600) % 24), p(Math.floor(s / 60) % 60), p(s % 60)];
+}
+function eventCountdown(ev: Detail, size: "card" | "poster"): string {
+  const start = ev.startDate ? new Date(ev.startDate).getTime() : NaN;
+  const left = start - Date.now();
+  if (ev.state !== "upcoming" || !Number.isFinite(left) || left <= 0 || left > COUNTDOWN_DAYS * 86400000) return "";
+  const parts = countdownParts(left);
+  const labels = [Number(parts[0]) > 1 ? "jours" : "jour", "h", "min", "s"];
+  const cells = parts.map((v, i) => `<span class="cd-cell"><span class="cd-num" data-cd="${i}">${v}</span><span class="cd-lbl"${i ? "" : ' data-cdl="1"'}>${labels[i]}</span></span>`).join("");
+  return `<div class="cd cd-${size}" data-countdown="${start}" style="--acc:${evAccent(ev)}"><span class="cd-head">Début dans</span><span class="cd-row">${cells}</span></div>`;
+}
+
 function eventStateBadge(ev: Detail, big = false): string {
   const [label, color] = EVENT_STATE[ev.state] || EVENT_STATE.upcoming;
   const live = ev.state === "live";
@@ -6886,6 +6903,7 @@ function eventCard(ev: Detail): string {
     <div class="evcard-media zoom">${eventMedia(ev, ev.name, "card")}
       <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,17,.05) 30%,rgba(11,11,17,.75))"></div>
       <div style="position:absolute;left:14px;top:13px">${eventStateBadge(ev)}</div>
+      ${eventCountdown(ev, "card")}
       ${ev.posterUrl && ev.bannerUrl ? `<img src="${mediaUrl(ev.posterUrl)}" alt="" style="position:absolute;right:14px;bottom:-22px;width:70px;height:96px;object-fit:cover;border-radius:8px;border:2px solid var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.55)" />` : ""}
     </div>
     <div class="evcard-body">
@@ -6948,7 +6966,7 @@ function pEvenement(S: State) {
         ${ev.tagline ? `<p style="color:${heroTaglineColor};font-size:clamp(15px,1.6vw,19px);margin:12px 0 0;max-width:720px;line-height:1.5">${escHtml(ev.tagline)}</p>` : ""}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">${chips}</div>
       </div>
-      ${ev.posterUrl ? `<img class="ev-poster" src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="flex:none;width:clamp(120px,15vw,200px);border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />` : ""}
+      ${ev.posterUrl ? `<div class="ev-poster" style="position:relative;flex:none;width:clamp(150px,15vw,200px)"><img src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="display:block;width:100%;border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />${eventCountdown(ev, "poster")}</div>` : eventCountdown(ev, "poster")}
     </div></div>`;
   const desc = ev.description
     ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:22px 24px;margin-bottom:26px"><div style="font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:10px">À propos</div><div style="color:#C9CBDC;font-size:14.5px;line-height:1.75;white-space:pre-line">${escHtml(ev.description)}</div></div>` : "";
@@ -9272,6 +9290,25 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.page, S.adminTab, S.user?.role]);
+
+  // Comptes à rebours des événements : chiffres mis à jour à la seconde directement dans la page (sans re-rendu).
+  useEffect(() => {
+    const tick = () => document.querySelectorAll<HTMLElement>("[data-countdown]").forEach((el) => {
+      const left = Number(el.dataset.countdown) - Date.now();
+      if (left <= 0) { el.remove(); return; }
+      const parts = countdownParts(left);
+      const dl = el.querySelector<HTMLElement>("[data-cdl]");
+      if (dl) dl.textContent = Number(parts[0]) > 1 ? "jours" : "jour";
+      parts.forEach((v, i) => {
+        const cell = el.querySelector<HTMLElement>(`[data-cd="${i}"]`);
+        if (!cell || cell.textContent === v) return;
+        cell.textContent = v;
+        cell.classList.remove("cd-pop"); void cell.offsetWidth; cell.classList.add("cd-pop"); // relance l'animation du chiffre
+      });
+    });
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // « il y a 12 s » : mis à jour directement dans la page toutes les 5 s, sans re-rendu.
   useEffect(() => {

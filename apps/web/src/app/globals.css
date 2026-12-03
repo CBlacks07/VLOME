@@ -64,6 +64,23 @@ a:hover { color: #7C82FF; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* ===== Compte à rebours sur les affiches d'événements ===== */
+.cd { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
+.cd-card { left: 50%; bottom: 12px; transform: translateX(-50%); }
+.cd-poster { left: 8px; right: 8px; bottom: 8px; }
+.cd-head { font-size: 9.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #fff; background: var(--acc); border-radius: 99px; padding: 3px 10px; box-shadow: 0 0 18px var(--acc); animation: cdGlow 2s ease-in-out infinite; }
+.cd-row { display: flex; gap: 5px; }
+.cd-cell { display: flex; flex-direction: column; align-items: center; min-width: 42px; padding: 5px 6px 4px; border-radius: 9px; background: rgba(11,11,17,.82); border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent); backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.cd-num { display: inline-block; font-family: 'Bebas Neue', sans-serif; font-size: 26px; line-height: 1; letter-spacing: 1px; color: #fff; font-variant-numeric: tabular-nums; }
+.cd-lbl { font-size: 8.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,.62); margin-top: 2px; }
+.cd-poster .cd-cell { min-width: 0; flex: 1; padding: 4px 2px 3px; }
+.cd-poster .cd-num { font-size: 21px; }
+.cd-poster .cd-row { width: 100%; }
+.cd-pop { animation: cdPop .45s cubic-bezier(.22,1,.36,1); }
+@keyframes cdPop { 0% { transform: translateY(-40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes cdGlow { 0%,100% { box-shadow: 0 0 10px var(--acc); } 50% { box-shadow: 0 0 24px var(--acc); } }
+@media (prefers-reduced-motion: reduce) { .cd-pop, .cd-head { animation: none; } }
 @keyframes slideIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 
 /* ---- Animations d'apparition (sections en cascade) ----

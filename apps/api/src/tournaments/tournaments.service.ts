@@ -392,6 +392,10 @@ export class TournamentsService {
         givesLoyaltyPoint: dto.givesLoyaltyPoint ?? true,
         tier: (dto.tier ?? null) as any,
         maxPlayers: dto.maxPlayers && dto.maxPlayers > 0 ? dto.maxPlayers : null,
+        // Question posée par défaut à l'inscription (modifiable/supprimable ensuite depuis l'onglet
+        // Organisation) : sans numéro, l'organisateur n'a aucun moyen de recontacter un inscrit
+        // (l'e-mail du compte, lui, reste volontairement facultatif à l'inscription).
+        questions: [{ id: 'q1', label: 'Numéro WhatsApp', required: true }],
         eventId: eventIdToUse,
         engineState: JSON.parse(JSON.stringify(t)), createdById: userId ?? null,
       },

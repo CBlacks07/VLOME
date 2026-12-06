@@ -102,7 +102,7 @@ async function downloadExport(url: string): Promise<void> {
 
 /* ================= Données ================= */
 // cagnotte: null hors Survival (voir TournamentsService.toCard) — ne concerne que ce format.
-type TournCard = { id?: string; name: string; format: string; game: string; players: number; date: string; place: string; live: boolean; cagnotte: number | null; status: string; publication?: string | null; imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; maxPlayers?: number | null; dateISO?: string | null; tier?: "AMATEUR" | "ELITE" | null; event?: { id: string; name: string; accentColor?: string | null } | null };
+type TournCard = { id?: string; name: string; format: string; game: string; players: number; playersHidden?: boolean; date: string; place: string; live: boolean; cagnotte: number | null; status: string; publication?: string | null; imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; maxPlayers?: number | null; dateISO?: string | null; tier?: "AMATEUR" | "ELITE" | null; event?: { id: string; name: string; accentColor?: string | null } | null };
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Detail = any; // DTO cockpit renvoyé par l'API (/tournaments/:id/state)
 type CartItem = { name: string; price: number; id?: string };
@@ -701,8 +701,11 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
   const hue = gameHue(t.game || t.name);
   const finished = t.status === "Terminé";
   const cap = t.maxPlayers && t.maxPlayers > 0 ? t.maxPlayers : 0;
-  const isFull = !!cap && t.players >= cap && !t.live && !finished;
-  const capPct = cap ? Math.min(100, (t.players / cap) * 100) : 0;
+  // Avant le lancement, l'API cache le nombre réel d'inscrits au public (playersHidden) : impossible
+  // de savoir si c'est complet, la jauge et le badge « Complet » restent donc éteints jusque-là.
+  const hidden = !!t.playersHidden;
+  const isFull = !hidden && !!cap && t.players >= cap && !t.live && !finished;
+  const capPct = !hidden && cap ? Math.min(100, (t.players / cap) * 100) : 0;
   const capColor = isFull ? "#FB7185" : capPct >= 80 ? "#FBBF24" : "#22D3EE";
   const draft = isDraftCard(t);
   const live = !!t.live && !draft; // un essai n'est jamais présenté comme un direct
@@ -740,12 +743,12 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
     </div>
     <div style="position:relative;padding:11px 12px 13px;display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
       ${t.date ? meta(I.calendar, escHtml(t.date), "var(--text)") : ""}
-      ${meta(I.users, cap ? `${t.players}/${cap}` : String(t.players), isFull ? "#FB7185" : "var(--text-muted)", cap ? "Places prises" : "Inscrits")}
+      ${hidden ? meta(I.users, "Inscriptions ouvertes", "var(--text-muted)", "Nombre d'inscrits masqué avant le lancement") : meta(I.users, cap ? `${t.players}/${cap}` : String(t.players), isFull ? "#FB7185" : "var(--text-muted)", cap ? "Places prises" : "Inscrits")}
       ${showPlace && t.place ? meta(I.pin, escHtml(t.place)) : ""}
       ${pill(escHtml(t.format), "var(--text-muted)")}
       ${pill(fee, paid ? "var(--text)" : "#34D399")}
       ${t.cagnotte !== null ? pill(`${t.cagnotte} pts`, "#FBBF24", "rgba(251,191,36,.1)") : ""}
-      ${cap ? `<span aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--surface-4)"><span style="display:block;height:100%;width:${capPct}%;background:${capColor}"></span></span>` : ""}
+      ${!hidden && cap ? `<span aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--surface-4)"><span style="display:block;height:100%;width:${capPct}%;background:${capColor}"></span></span>` : ""}
     </div>
   </div>`;
 }
@@ -5786,7 +5789,12 @@ function pTournoi(S: State) {
       action = `<div style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(251,113,133,.5);background:rgba(251,113,133,.08);color:#FB7185;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px">${ic(I.warn, 18)}Complet</div>`;
     }
     const capLeft = Math.max(0, capMax - rosterCount);
-    const capBar = capMax ? `<div style="margin:0 0 16px;text-align:left"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Places</span><b style="color:${full ? "#FB7185" : "var(--text)"}">${rosterCount} / ${capMax}</b></div><div style="height:8px;border-radius:99px;background:var(--surface-4);overflow:hidden"><span style="display:block;height:100%;width:${Math.min(100, (rosterCount / capMax) * 100)}%;background:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "linear-gradient(90deg,#22D3EE,#7C82FF)"}"></span></div><div style="font-size:11.5px;font-weight:700;margin-top:6px;color:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "var(--text-muted)"}">${full ? "Complet" : `${capLeft} place${capLeft > 1 ? "s" : ""} restante${capLeft > 1 ? "s" : ""}`}</div></div>` : "";
+    // Avant le lancement, l'API cache le roster réel au public (t.playersHidden, t.players alors vide) :
+    // un "0 / capMax" serait trompeur (ça laisserait croire que personne ne s'est inscrit), donc on affiche
+    // un message neutre à la place tant que ce n'est pas encore opérationnel.
+    const capBar = !capMax ? "" : t.playersHidden
+      ? `<div style="margin:0 0 16px;text-align:left"><div style="font-size:12px;color:var(--text-muted)">Places</div><div style="font-size:13.5px;color:var(--text);margin-top:4px">Inscriptions ouvertes — ${capMax} place${capMax > 1 ? "s" : ""} au total</div></div>`
+      : `<div style="margin:0 0 16px;text-align:left"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Places</span><b style="color:${full ? "#FB7185" : "var(--text)"}">${rosterCount} / ${capMax}</b></div><div style="height:8px;border-radius:99px;background:var(--surface-4);overflow:hidden"><span style="display:block;height:100%;width:${Math.min(100, (rosterCount / capMax) * 100)}%;background:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "linear-gradient(90deg,#22D3EE,#7C82FF)"}"></span></div><div style="font-size:11.5px;font-weight:700;margin-top:6px;color:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "var(--text-muted)"}">${full ? "Complet" : `${capLeft} place${capLeft > 1 ? "s" : ""} restante${capLeft > 1 ? "s" : ""}`}</div></div>`;
     const sub = manage && t.publication === "DRAFT" ? "Tu peux le lancer sans le publier : un essai complet, visible par toi seul et hors classements. Réinitialise-le ensuite pour le publier."
       : manage
       ? t.mainFormat === "survival"
@@ -5942,8 +5950,8 @@ function pTournoi(S: State) {
     // n'ont pas configuré pointsPerPlayer (valeur par défaut envoyée mais jamais consultée), la
     // montrer aurait fait croire à un budget de points qui ne s'applique pas à ce tournoi.
     const statTiles = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--surface-3);border:1px solid var(--surface-3);border-radius:11px;overflow:hidden;margin-bottom:30px">
-      ${t.mainFormat === "survival" ? statTile("Cagnotte", String(t.cagnotte?.total ?? 0), "#FBBF24") : ""}
-      ${statTile("Inscrits", t.maxPlayers ? `${roster.length} / ${t.maxPlayers}` : String(roster.length), t.maxPlayers && roster.length >= t.maxPlayers ? "#FB7185" : "var(--text)")}
+      ${t.mainFormat === "survival" && !t.playersHidden ? statTile("Cagnotte", String(t.cagnotte?.total ?? 0), "#FBBF24") : ""}
+      ${t.playersHidden ? statTile("Inscrits", "Ouvertes", "var(--text)") : statTile("Inscrits", t.maxPlayers ? `${roster.length} / ${t.maxPlayers}` : String(roster.length), t.maxPlayers && roster.length >= t.maxPlayers ? "#FB7185" : "var(--text)")}
       ${statTile("Frais", fee > 0 ? money(fee) : "Gratuit")}
       ${statTile("Format", escHtml(t.format) || "—")}
     </div>`;

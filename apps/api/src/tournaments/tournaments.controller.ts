@@ -112,7 +112,7 @@ export class TournamentsController {
   @UseGuards(OptionalJwtGuard)
   async state(@Param('id') id: string, @CurrentUser() user?: JwtUser) {
     await this.service.assertVisible(id, user);
-    const s = await this.service.getState(id);
+    const s = await this.service.getState(id, user);
     if (!s) throw new NotFoundException('Tournoi introuvable');
     return s;
   }

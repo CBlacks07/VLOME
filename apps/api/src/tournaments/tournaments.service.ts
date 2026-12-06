@@ -123,7 +123,7 @@ export class TournamentsService {
     list.push({ id: Engine.uid(), text: text.trim(), ts: Date.now(), by: u?.displayName || 'Organisation' });
     await this.prisma.tournament.update({ where: { id }, data: { announcements: list.slice(-30) } });
     await this.logActivity(id, user, 'Annonce publiée');
-    return this.getState(id);
+    return this.getState(id, user);
   }
 
   async removeAnnouncement(id: string, announcementId: string, user: JwtUser) {
@@ -131,7 +131,7 @@ export class TournamentsService {
     const list = Array.isArray(r.announcements) ? (r.announcements as { id: string }[]) : [];
     await this.prisma.tournament.update({ where: { id }, data: { announcements: list.filter((a) => a.id !== announcementId) as object[] } });
     await this.logActivity(id, user, 'Annonce retirée');
-    return this.getState(id);
+    return this.getState(id, user);
   }
 
   async setMatchTime(id: string, key: string, at: string | undefined, user: JwtUser) {
@@ -143,18 +143,25 @@ export class TournamentsService {
       plans[key] = date.toISOString();
     } else delete plans[key];
     await this.prisma.tournament.update({ where: { id }, data: { matchPlans: plans } });
-    return this.getState(id);
+    return this.getState(id, user);
   }
 
-  /** Carte pour le listing (dérive joueurs/cagnotte depuis l'état du moteur). */
+  /** Carte pour le listing (dérive joueurs/cagnotte depuis l'état du moteur).
+   * `user` identifie qui regarde : avant le lancement (status DRAFT), le nombre d'inscrits
+   * reste caché au public — seuls l'organisateur, ses co-administrateurs et l'admin le voient,
+   * pour ne pas pousser à s'inscrire (ou pas) par mimétisme avant que ce soit « opérationnel ». */
   private toCard(r: {
     id: string; name: string; game: string | null; format: string; status: string;
     date: Date | null; place: string | null; pointsPerPlayer: number; engineState: unknown;
     imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; givesLoyaltyPoint?: boolean; eventId?: string | null;
     event?: { id: string; name: string; accentColor: string | null } | null; tier?: string | null; maxPlayers?: number | null; publication?: string;
-  }) {
+    createdById?: string | null; coAdminIds?: string[] | null;
+  }, user?: JwtUser) {
     const st = r.engineState as { players?: unknown[] } | null;
-    const players = st && Array.isArray(st.players) ? st.players.length : 0;
+    const realPlayers = st && Array.isArray(st.players) ? st.players.length : 0;
+    const isManager = !!user && (user.role === 'ADMIN' || r.createdById === user.sub || (r.coAdminIds || []).includes(user.sub));
+    const playersHidden = r.status === 'DRAFT' && !isManager;
+    const players = playersHidden ? 0 : realPlayers;
     // La cagnotte (participants × points en jeu) n'existe qu'en Survival — les autres formats
     // n'ont jamais configuré pointsPerPlayer (valeur par défaut envoyée mais jamais consultée),
     // l'afficher aurait fait croire à un budget de points qui ne s'applique pas à ce tournoi.
@@ -175,7 +182,8 @@ export class TournamentsService {
       dateISO: r.date ? new Date(r.date).toISOString() : null,
       place: r.place || '',
       players,
-      cagnotte: isSurvival ? players * r.pointsPerPlayer : null,
+      playersHidden,
+      cagnotte: isSurvival && !playersHidden ? players * r.pointsPerPlayer : null,
       imageUrl: r.imageUrl || null,
       bannerUrl: r.bannerUrl || null,
       entryFeeXof: r.entryFeeXof ?? 0,
@@ -208,7 +216,7 @@ export class TournamentsService {
       include: { event: { select: { id: true, name: true, accentColor: true, status: true } } },
     });
     return rows
-      .map((r) => this.toCard(r))
+      .map((r) => this.toCard(r, user))
       .sort((a, b) => Number(b.live) - Number(a.live)); // les tournois en direct d'abord
   }
 
@@ -232,7 +240,7 @@ export class TournamentsService {
     if (status === 'CLOSED' && r.publication === 'DRAFT') throw new ConflictException("Publie d'abord le tournoi.");
     await this.prisma.tournament.update({ where: { id }, data: { publication: status } });
     await this.logActivity(id, user, status === 'OPEN' ? 'Tournoi publié : inscriptions ouvertes' : status === 'CLOSED' ? 'Inscriptions fermées' : 'Tournoi repassé en brouillon');
-    return this.getState(id);
+    return this.getState(id, user);
   }
 
   /** Poule arrêtée à la main : classement donné par l'organisateur, matchs restants abandonnés. */
@@ -243,7 +251,7 @@ export class TournamentsService {
     if (!Engine.finalizePool(l.t, poolId, order)) throw new ConflictException('Cette poule ne peut pas être finalisée (déjà terminée, phase finale lancée, ou classement incomplet).');
     await this.persist(id, l.t);
     await this.logActivity(id, user, `${l.t.pools.find((p) => p.id === poolId)?.name || 'Poule'} finalisée à la main`);
-    return this.getState(id);
+    return this.getState(id, user);
   }
 
   async nextPoolStage(id: string, nbPools: number, user: JwtUser) {
@@ -253,7 +261,7 @@ export class TournamentsService {
     if (!Engine.nextPoolStage(l.t, nbPools)) throw new ConflictException('Nouvelle phase impossible : toutes les poules doivent être terminées et chaque nouvelle poule compter au moins deux qualifiés.');
     await this.persist(id, l.t);
     await this.logActivity(id, user, `Nouvelle phase de poules (${nbPools} poule${nbPools > 1 ? 's' : ''})`);
-    return this.getState(id);
+    return this.getState(id, user);
   }
 
   async preview(id: string, user: JwtUser) {
@@ -389,7 +397,7 @@ export class TournamentsService {
       },
     });
     if (user && (user.role === 'ORGANIZER' || user.role === 'ASSOCIATION')) await this.credits.consumeForHosting(user.sub, r.id);
-    return this.toCard(r);
+    return this.toCard(r, user);
   }
 
   async update(id: string, dto: UpdateTournamentDto, user: JwtUser) {
@@ -456,7 +464,7 @@ export class TournamentsService {
       data.pointsPerPlayer = pointsPerPlayer;
       data.engineState = JSON.parse(JSON.stringify(nt));
       const upd = await this.prisma.tournament.update({ where: { id }, data });
-      return this.toCard(upd);
+      return this.toCard(upd, user);
     }
 
     // Poules/points par joueur : pilotent directement le moteur (cagnotte, répartition
@@ -510,7 +518,7 @@ export class TournamentsService {
     }
 
     const upd = await this.prisma.tournament.update({ where: { id }, data });
-    return this.toCard(upd);
+    return this.toCard(upd, user);
   }
 
   /** Tournois créés par l'utilisateur (espace organisateur). */
@@ -520,7 +528,7 @@ export class TournamentsService {
       orderBy: { createdAt: 'desc' },
       include: { event: { select: { id: true, name: true, accentColor: true, status: true } } },
     });
-    return rows.map((r) => this.toCard(r));
+    return rows.map((r) => this.toCard(r, user));
   }
 
   /**
@@ -1532,7 +1540,7 @@ export class TournamentsService {
     const matchCalls = { ...((l.record.matchCalls as Record<string, number>) || {}) };
     delete matchCalls[key];
     await this.prisma.tournament.update({ where: { id }, data: { matchCalls } });
-    return this.getState(id);
+    return this.getState(id, user);
   }
 
   /** Même message aux joueurs de plusieurs matchs ouverts ; chacun ne le reçoit qu'une fois. */
@@ -2081,10 +2089,23 @@ export class TournamentsService {
     return fe === 1 ? 'Finale' : fe === 2 ? 'Demi-finales' : fe === 3 ? 'Quarts' : '1/' + Math.pow(2, fe - 1);
   }
 
-  async getState(id: string) {
+  async getState(id: string, user?: JwtUser) {
     const l = await this.loadEngine(id);
     if (!l) return null;
     const state = this.toState(id, l.t, l.record.entryFeeXof, l.record.imageUrl, l.record.format, l.record.place, l.record.date, l.record.givesLoyaltyPoint, l.record.stations, l.record.streamMatchKey, l.record);
+    // Avant le lancement (statut "setup"), le nombre et la liste des inscrits restent cachés au public —
+    // seuls l'organisateur, ses co-administrateurs et l'admin les voient. La cagnotte (Survival) est
+    // réajustée à 0 dans le même mouvement : sinon « cagnotte / points par joueur » revendrait le compte
+    // exact malgré le masquage ci-dessus (les deux valeurs restent sinon publiques dans cette réponse).
+    const isManager = !!user && (user.role === 'ADMIN' || l.record.createdById === user.sub || l.record.coAdminIds.includes(user.sub));
+    if (state.status === 'setup' && !isManager) {
+      state.players = [];
+      state.standings = [];
+      state.pools = [];
+      state.qualifiedCount = 0;
+      (state as unknown as { playersHidden: boolean }).playersHidden = true;
+      state.cagnotte = { ...state.cagnotte, total: 0, gap: state.cagnotte.programmed, valid: true };
+    }
     // Événement auquel le tournoi appartient (seulement s'il est publié) : le Mode Show l'annonce et
     // reprend sa couverture en arrière-plan. La liste des autres tournois de l'événement permet de
     // basculer de l'un à l'autre directement depuis la fiche, sans repasser par la page de l'événement.

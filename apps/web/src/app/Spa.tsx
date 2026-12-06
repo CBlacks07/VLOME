@@ -7032,9 +7032,13 @@ function eventSummaryAndFilter(S: State, ts: Detail[]): { summary: string; chips
   const gameFilter = games.includes(S.evGame) ? S.evGame : "Tous";
   const shown = gameFilter === "Tous" ? ts : ts.filter((t: Detail) => (t.game || "Autre") === gameFilter);
   const totalPlayers = ts.reduce((n: number, t: Detail) => n + (Number(t.players) || 0), 0);
+  // Au moins un tournoi pas encore lancé dont l'API cache le nombre d'inscrits au public (voir
+  // tournPoster) : la somme serait trompeuse (compterait certains comme "0" alors qu'ils ont peut-être
+  // déjà des inscrits), donc la puce affiche un tiret neutre plutôt qu'un total partiellement faux.
+  const playersHiddenSomewhere = ts.some((t: Detail) => t.playersHidden);
   const liveCount = ts.filter((t: Detail) => t.live).length;
   const stat = (v: string | number, k: string, color = "var(--text)") => `<div class="stat-pill" style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 16px;min-width:110px"><div style="font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:${color}">${v}</div><div style="font-size:10.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-top:4px">${k}</div></div>`;
-  const summary = ts.length ? `<div class="stat-pills" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px">${stat(ts.length, "Tournois")}${stat(totalPlayers, "Joueurs inscrits", "#22D3EE")}${stat(liveCount, "En direct", liveCount ? "#22D3EE" : "var(--text-faint)")}${stat(games.length, games.length > 1 ? "Jeux" : "Jeu")}</div>` : "";
+  const summary = ts.length ? `<div class="stat-pills" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px">${stat(ts.length, "Tournois")}${playersHiddenSomewhere ? stat("—", "Joueurs inscrits", "var(--text-faint)") : stat(totalPlayers, "Joueurs inscrits", "#22D3EE")}${stat(liveCount, "En direct", liveCount ? "#22D3EE" : "var(--text-faint)")}${stat(games.length, games.length > 1 ? "Jeux" : "Jeu")}</div>` : "";
   const chip = (g: string, n: number) => `<span data-evgame="${escAttr(g)}" style="cursor:pointer;white-space:nowrap;font-size:12px;font-weight:${gameFilter === g ? 750 : 600};color:${gameFilter === g ? "#04222a" : "var(--text-muted)"};background:${gameFilter === g ? "#22D3EE" : "transparent"};border:1px solid ${gameFilter === g ? "#22D3EE" : "var(--border)"};border-radius:99px;padding:6px 12px">${escHtml(g)} <span style="opacity:.7;font-family:'JetBrains Mono',monospace">${n}</span></span>`;
   const chips = games.length > 1 ? `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px">${chip("Tous", ts.length)}${games.map((g) => chip(g, ts.filter((t: Detail) => (t.game || "Autre") === g).length)).join("")}</div>` : "";
   return { summary, chips, shown };

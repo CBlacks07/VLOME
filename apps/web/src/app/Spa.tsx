@@ -138,6 +138,7 @@ type State = {
   wizEventId: string | null; // événement dans lequel l'assistant crée le tournoi (null = tournoi indépendant)
   scanOpen: boolean; // scanner de billets (check-in) ouvert par l'organisateur
   theme: "dark" | "light"; // sombre par défaut — le choix est appliqué au <html> et mémorisé (voir l'effet de montage)
+  festiveDismissed: boolean; // bandeau de vœux de fin d'année (accueil) refermé par le visiteur — mémorisé (voir FESTIVE_KEY)
   shareTarget: { url: string; title: string; copied?: boolean } | null; // fenêtre de partage (lien public d'un tournoi/événement)
   evShow: { event: Detail; states: Record<string, Detail> } | null; // écran de diffusion d'un événement
   user: AuthUser | null; authTab: "login" | "register" | "forgot" | "reset"; authBusy: boolean; authError: string; authNotice: string; resetToken: string; authRole: string;
@@ -774,6 +775,8 @@ function emptyState(icon: string, title: string, text: string, actions = "", pad
 }
 const BTN_PRIMARY = "display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer";
 const BTN_GHOST = "display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--border-strong);color:var(--text);border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer";
+// Clé datée (pas juste "festive") : le bandeau de vœux revient de lui-même l'année suivante sans retoucher le code.
+const FESTIVE_KEY = "vlome_festive_2027_dismissed";
 
 /* ================= Pages ================= */
 function pAccueil(S: State) {
@@ -845,6 +848,18 @@ function pAccueil(S: State) {
           ? `<a href="${escAttr(s.linkUrl)}" ${/^https?:\/\//i.test(s.linkUrl) ? 'target="_blank" rel="noopener"' : ""} style="align-self:flex-start;margin-top:20px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none">${escHtml(s.cta)} ${ic(I.arrow, 16)}</a>`
           : `<button data-go="tournois" style="align-self:flex-start;margin-top:20px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">${escHtml(s.cta)} ${ic(I.arrow, 16)}</button>`}      </div>
       <div style="display:flex;gap:8px">${dots}</div></div></div></section>`;
+
+  // Bandeau de vœux de fin d'année, gaming — fermé une fois par visiteur (mémorisé, voir FESTIVE_KEY),
+  // revient de lui-même l'an prochain (clé datée). La neige qui tombe derrière vit hors de ce rendu
+  // (voir l'effet de montage "#snow-layer") : ce bandeau, lui, se contente de l'habillage visuel.
+  const festiveBanner = S.festiveDismissed ? "" : `<div class="rise festive-banner shine-sweep" style="position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid rgba(251,191,36,.4);border-radius:16px;background:linear-gradient(100deg,rgba(251,191,36,.12),rgba(34,211,238,.1) 55%,rgba(124,130,255,.12));margin-bottom:20px;padding:18px 22px">
+    <span style="flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#FBBF24,#F59E0B);font-size:22px;line-height:1">🎮</span>
+    <div style="flex:1;min-width:220px">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.6px;line-height:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Joyeuses fêtes et GG pour 2027 ! <span aria-hidden="true">🎉✨</span></div>
+      <p style="margin:7px 0 0;color:var(--text-muted);font-size:13.5px;line-height:1.55;max-width:70ch">Toute l'équipe ${escHtml(S.site?.brand?.name1 ?? "VLOME")} vous souhaite d'excellentes fêtes et une année pleine de clutchs, de trophées et de nouveaux tournois. Merci d'avoir fait vivre l'esport togolais avec nous cette année — rendez-vous en 2027 !</p>
+    </div>
+    <button data-act="dismissfestive" title="Fermer" aria-label="Fermer" style="flex:none;align-self:flex-start;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(8,8,14,.12);border:1px solid rgba(251,191,36,.35);color:var(--text-muted);cursor:pointer;font-size:15px;line-height:1">${ic(I.x, 15)}</button>
+  </div>`;
 
   // Tournoi en direct : barre fixe bien visible (au lieu du bandeau défilant) — sinon repli sur le bandeau des tournois à venir.
   const liveT = tourns.filter((t) => t.live);
@@ -939,7 +954,7 @@ function pAccueil(S: State) {
     <div style="min-width:240px;flex:1"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3.4vw,36px);letter-spacing:1px;margin:0;line-height:1">Prêt à entrer dans l'arène ?</h3><p style="margin:8px 0 0;color:var(--text-muted);font-size:14px;line-height:1.55;max-width:560px">Crée ton compte gratuitement : inscris-toi aux tournois, suis ton classement et gagne des points de fidélité.</p></div>
     <button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY};padding:15px 26px;font-size:15.5px">Créer mon compte ${ic(I.arrow)}</button>
   </section>`;
-  return `<main class="rise home-main" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">${hero}${liveBar}${ticker}${eventsSec}${tournSec}${mid}${newsGrid}${shopSec}${joinCta}${partners}</main>`;
+  return `<main class="rise home-main" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">${festiveBanner}${hero}${liveBar}${ticker}${eventsSec}${tournSec}${mid}${newsGrid}${shopSec}${joinCta}${partners}</main>`;
 }
 
 /* ================= Assistant de création de tournoi (5 étapes) ================= */
@@ -7279,7 +7294,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     cartItems: [], cartOpen: false, products: null, cartPayPick: "", cartBusy: false, lastOrder: null,
     cartPointsToRedeem: 0, regPointsToRedeem: 0, loyaltySettings: null, loyaltyHistory: null, loyaltyBalance: 0,
     creditsMe: null, creditBuyQty: 1, creditBuyPay: "", creditBuyBusy: false, payConfig: null, payModal: null,
-    events: null, eventDetail: null, openEventId: null, myEvents: null, eventEdit: null, eventManage: null, eventMsg: "", eventSchedule: null, scheduleForm: null, wizEventId: null, scanOpen: false, evShow: null, shareTarget: null, theme: "dark",
+    events: null, eventDetail: null, openEventId: null, myEvents: null, eventEdit: null, eventManage: null, eventMsg: "", eventSchedule: null, scheduleForm: null, wizEventId: null, scanOpen: false, evShow: null, shareTarget: null, theme: "dark", festiveDismissed: false,
     user: null, authTab: "login", authBusy: false, authError: "", authNotice: "", resetToken: "", authRole: "PLAYER",
     q: "",
     openId: null, detail: null, detailBusy: false, editing: false, admin: null,
@@ -9113,6 +9128,34 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.adminTab, S.site]);
+
+  // Bandeau de vœux de fin d'année déjà refermé lors d'une précédente visite : lu une fois au montage.
+  useEffect(() => {
+    try { if (localStorage.getItem(FESTIVE_KEY) === "1") setS((s) => ({ ...s, festiveDismissed: true })); } catch { /* ignore */ }
+  }, []);
+
+  // Neige de fin d'année : couche injectée directement dans <body>, HORS de l'arbre re-rendu par
+  // setS (voir le commentaire général en tête de fichier sur dangerouslySetInnerHTML) — sinon le
+  // carrousel de l'accueil (toutes les 6s, juste en dessous) repartirait l'animation de zéro à
+  // chaque tour, et les flocons sembleraient sauter au sommet de l'écran au lieu de tomber en continu.
+  useEffect(() => {
+    if (S.page !== "accueil") return;
+    const layer = document.createElement("div");
+    layer.id = "snow-layer";
+    layer.setAttribute("aria-hidden", "true");
+    const n = 26;
+    layer.innerHTML = Array.from({ length: n }).map(() => {
+      const left = (Math.random() * 100).toFixed(1);
+      const size = (3 + Math.random() * 5).toFixed(1);
+      const fallDur = (9 + Math.random() * 11).toFixed(1);
+      const swayDur = (2.4 + Math.random() * 2.6).toFixed(1);
+      const delay = (-Math.random() * 20).toFixed(1);
+      const opacity = (0.3 + Math.random() * 0.55).toFixed(2);
+      return `<span class="flake" style="left:${left}%;width:${size}px;height:${size}px;opacity:${opacity};animation-duration:${fallDur}s,${swayDur}s;animation-delay:${delay}s,${delay}s"></span>`;
+    }).join("");
+    document.body.appendChild(layer);
+    return () => layer.remove();
+  }, [S.page]);
 
   // Carrousel « À la une » : défilement automatique sur l'accueil.
   useEffect(() => {
@@ -11122,6 +11165,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.act === "dashrefresh") { void loadDashboard(); }
     else if (d.act === "totop") { window.scrollTo({ top: 0, behavior: "smooth" }); }
     else if (d.act === "reload") { window.location.reload(); }
+    else if (d.act === "dismissfestive") { try { localStorage.setItem(FESTIVE_KEY, "1"); } catch { /* ignore */ } setS((s) => ({ ...s, festiveDismissed: true })); }
     else if (d.act === "tstatus") { setS((s) => ({ ...s, tournStatus: d.v || "Tous", fmt: d.v === "Tous" ? "Tous" : s.fmt, q: d.v === "Tous" ? "" : s.q })); }
     else if (d.act === "create-open") {
       if (S.user?.role === "ORGANIZER" && S.user.organizerStatus !== "APPROVED") {

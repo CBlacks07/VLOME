@@ -172,6 +172,25 @@ tr:hover td { background: var(--hover-2); }
 @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 26px rgba(34, 211, 238, .22); } 50% { box-shadow: 0 0 44px rgba(34, 211, 238, .45); } }
 .glow { animation: pulseGlow 3.2s ease-in-out infinite; }
 
+/* ---- Fête de fin d'année : neige (couche persistante ajoutée directement à <body> par Spa.tsx,
+   hors de l'arbre re-rendu — voir l'effet de montage) et lueur dorée du bandeau de vœux. ---- */
+#snow-layer { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+#snow-layer .flake {
+  position: absolute; top: -5%; display: block; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #bfe8ff 70%, transparent 75%);
+  box-shadow: 0 0 6px rgba(190, 230, 255, .75);
+  animation-name: snowFall, snowSway;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: normal, alternate;
+}
+@keyframes snowFall { to { transform: translateY(115vh); } }
+@keyframes snowSway { from { margin-left: -14px; } to { margin-left: 14px; } }
+@media (prefers-reduced-motion: reduce) { #snow-layer { display: none; } }
+
+@keyframes festiveGlow { 0%, 100% { box-shadow: 0 0 22px rgba(251, 191, 36, .22); } 50% { box-shadow: 0 0 40px rgba(251, 191, 36, .4); } }
+.festive-banner { position: relative; overflow: hidden; animation: festiveGlow 3.6s ease-in-out infinite; }
+
 /* ---- Grilles deux colonnes : une seule colonne sur petit écran. On force aussi min-width:0 sur les
    enfants directs : par défaut une piste de grille a min-width:auto, qui vaut la largeur min-content de
    son contenu (ex : un tableau avec min-width:560px) — sans ce reset, c'est TOUTE la grille (et donc la
@@ -324,7 +343,7 @@ tr:hover td { background: var(--hover-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .slidein, .hcard, button, .kb, .blob, .marquee-track, .glow, .shine-sweep::after { animation: none !important; transition: none !important; }
+  .rise, .slidein, .hcard, button, .kb, .blob, .marquee-track, .glow, .shine-sweep::after, .festive-banner { animation: none !important; transition: none !important; }
 }
 
 /* ---- Affiche imprimable (résultats d'un tournoi) : #print-area injecté au clic, tout le reste masqué à l'impression.

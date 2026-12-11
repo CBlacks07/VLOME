@@ -276,22 +276,32 @@ function payTimeLeft(ms: number): string {
   const days = Math.floor(s / 86400);
   return `${days ? `${days} j ` : ""}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
-/** Paiement en ligne suspendu : bouton grisé, puis la marche à suivre — les numéros, la capture, ou sur place avant le délai. */
-function onlinePaused(S: State): string {
+/** Paiement en ligne suspendu : bouton grisé, puis la marche à suivre — les numéros, la capture, ou sur place avant le délai.
+ *  Avec `choice`, les cartes Flooz, Yas et « sur place » sont les boutons qui choisissent le moyen de paiement. */
+function onlinePaused(S: State, choice?: { attr: "paypick" | "cartpaypick" | "creditbuypay"; value: string }): string {
   const c = S.payConfig;
   if (!c?.fedapay || !c.paused) return "";
   const digits = String(c.whatsapp || "").replace(/\D/g, "");
   const end = c.deadline ? Date.parse(c.deadline) : NaN;
   const endText = Number.isFinite(end) ? payDeadlineText(end) : "";
-  const num = (label: string, value: string | null | undefined, color: string) => value
-    ? `<div class="pay-num" style="border-top:3px solid ${color}"><span class="pay-num-label">${label}</span><span class="pay-num-value">${escHtml(value)}</span></div>` : "";
+  const pick = (method: string) => `type="button" data-${choice?.attr}="${method}" aria-pressed="${choice?.value === method}"`;
+  const num = (label: string, method: string, value: string | null | undefined, color: string) => {
+    if (!value) return "";
+    const inner = `<span class="pay-num-label">${label}</span><span class="pay-num-value">${escHtml(value)}</span>`;
+    return choice
+      ? `<button ${pick(method)} class="pay-num pay-pick${choice.value === method ? " pay-pick-on" : ""}" style="border-top-color:${color}">${inner}<span class="pay-pick-state">${choice.value === method ? "✓ Choisi" : "Choisir"}</span></button>`
+      : `<div class="pay-num" style="border-top-color:${color}">${inner}</div>`;
+  };
   const step = (n: number, text: string) => `<div class="pay-step"><span class="pay-step-n">${n}</span>${text}</div>`;
+  const onSite = choice
+    ? `<button ${pick("Espèces")} class="pay-site pay-pick${choice.value === "Espèces" ? " pay-pick-on" : ""}"><b>${choice.value === "Espèces" ? "✓ " : ""}Payer sur place (espèces)</b><span>${endText ? "Avant le délai limite" : "Nous validerons ton inscription"}</span></button>`
+    : `<p class="pay-or">Ou <b>paie sur place${endText ? " avant le délai limite" : ""}</b>. Nous validerons ton inscription.</p>`;
   return `<div class="pay-direct">
     <button disabled aria-disabled="true" class="pay-off">Paiement en ligne indisponible</button>
-    ${step(1, "Envoie le montant par Flooz ou Yas")}
-    <div class="pay-nums">${num("Flooz", c.flooz, "#FB923C")}${num("Yas", c.yas, "#FBBF24")}</div>
+    ${step(1, choice ? "Choisis Flooz ou Yas et envoie le montant" : "Envoie le montant par Flooz ou Yas")}
+    <div class="pay-nums">${num("Flooz", "Flooz", c.flooz, "#FB923C")}${num("Yas", "Mixx by Yas", c.yas, "#FBBF24")}</div>
     ${digits ? `${step(2, "Envoie la capture sur WhatsApp")}<a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" class="pay-wa">Envoyer ma capture</a>` : ""}
-    <p class="pay-or">Ou <b>paie sur place${endText ? " avant le délai limite" : ""}</b>. Nous validerons ton inscription.</p>
+    ${onSite}
     ${endText ? `<div class="pay-deadline"><span>Délai limite : ${endText}</span><b data-paydeadline="${end}" role="timer">${payTimeLeft(end - Date.now())}</b></div>` : ""}
   </div>`;
 }
@@ -2517,7 +2527,7 @@ function organizerCredits(S: State) {
       <button data-creditbuyqty="${qty + 1}" style="width:36px;height:36px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:16px">+</button>
       <span style="flex:1;text-align:right;color:var(--text-muted);font-size:13px">Total : <b style="color:#22D3EE;font-family:'JetBrains Mono',monospace">${money(total)}</b></span>
     </div>
-    ${onlinePaused(S)}${onlinePayOn(S, total) ? "" : `<div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
+    ${onlinePaused(S, { attr: "creditbuypay", value: S.creditBuyPay })}${onlinePayOn(S, total) || S.payConfig?.paused ? "" : `<div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px">${payChips}</div>`}
     <button ${onlinePayOn(S, total) ? `data-payopen="credit"` : `data-creditbuy="1"`} ${canBuy ? "" : "disabled"} style="background:${canBuy ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${canBuy ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:${canBuy ? "pointer" : "default"}">${S.creditBuyBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Demander"}</button>
     <p style="color:var(--text-faint);font-size:12px;margin:12px 0 0">${onlinePayOn(S, total) ? "Tes crédits sont ajoutés dès que le paiement est confirmé." : "Pas de paiement en ligne : l'équipe Miabe te contacte pour confirmer, puis crédite ton compte."}</p>
@@ -5819,8 +5829,8 @@ function pTournoi(S: State) {
         ${discount > 0 ? `<div style="margin-top:8px;font-size:12.5px;color:#34D399;font-weight:700">− ${money(discount)} appliqués</div>` : ""}
       </div>` : "";
       action = `<div style="display:flex;flex-direction:column;align-items:center;gap:14px">
-        ${netFee > 0 ? onlinePaused(S) : ""}
-        ${onlinePayOn(S, netFee) ? "" : `<div style="width:100%;max-width:420px"><div style="color:var(--text-muted);font-size:12.5px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div><div class="pay-chips">${chips}</div></div>`}
+        ${netFee > 0 ? onlinePaused(S, { attr: "paypick", value: S.payPick }) : ""}
+        ${onlinePayOn(S, netFee) || S.payConfig?.paused ? "" : `<div style="width:100%;max-width:420px"><div style="color:var(--text-muted);font-size:12.5px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div><div class="pay-chips">${chips}</div></div>`}
         ${loyaltyBox}
         <button class="reg-inline" ${onlinePayOn(S, netFee) && netFee > 0 ? `data-payopen="reg"` : `data-reg="${t.id}" ${S.payPick || netFee === 0 ? "" : "disabled"}`} style="display:inline-flex;align-items:center;gap:8px;background:${onlinePayOn(S) || S.payPick || netFee === 0 ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${onlinePayOn(S) || S.payPick || netFee === 0 ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${onlinePayOn(S) || S.payPick || netFee === 0 ? "pointer" : "default"};box-shadow:${onlinePayOn(S) || S.payPick || netFee === 0 ? "0 0 34px rgba(34,211,238,.24)" : "none"}">${ic(I.plus, 18)}${onlinePayOn(S) && netFee > 0 ? "Payer l'inscription" : "S'inscrire"} · ${discount > 0 ? `<span style="text-decoration:line-through;opacity:.6;font-weight:600;font-size:13px">${money(fee)}</span> ` : ""}${money(netFee)}</button>
       </div>`;
@@ -6428,7 +6438,7 @@ function cartDrawer(S: State) {
   const rows = S.cartItems.length
     ? S.cartItems.map((i, idx) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--surface-4)"><div><div style="font-weight:600;font-size:14px">${escHtml(i.name)}</div><div style="font-size:12.5px;color:#22D3EE;font-weight:700;font-family:'JetBrains Mono',monospace">${money(i.price)}</div></div><button data-cart-remove="${idx}" style="display:grid;place-items:center;width:32px;height:32px;background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--text-muted);cursor:pointer">${ic(I.trash, 15)}</button></div>`).join("")
     : `<div style="color:var(--text-faint);font-size:14px;text-align:center;padding:40px 0">Ton panier est vide.<br>Ajoute des articles depuis la boutique.</div>`;
-  const payChips = S.cartItems.length && !onlinePayOn(S, total) ? `${onlinePaused(S)}<div style="margin-bottom:14px">
+  const payChips = S.cartItems.length && S.payConfig?.paused ? onlinePaused(S, { attr: "cartpaypick", value: S.cartPayPick }) : S.cartItems.length && !onlinePayOn(S, total) ? `<div style="margin-bottom:14px">
     <div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap">${payMethods(S, total).map((m) => `<button data-cartpaypick="${m}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 12px;cursor:pointer;background:${S.cartPayPick === m ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${S.cartPayPick === m ? "#22D3EE" : "var(--border)"};color:${S.cartPayPick === m ? "#22D3EE" : "var(--text-muted)"}">${m}</button>`).join("")}</div>
   </div>` : "";
@@ -6994,6 +7004,24 @@ function eventCard(ev: Detail): string {
     </div></div>`;
 }
 
+/** Filtre la fenêtre des inscriptions en attente, directement dans la page (le champ garde le curseur). */
+function filterPending(query: string) {
+  const q = coverKey(query);
+  let shown = 0;
+  document.querySelectorAll<HTMLElement>("#pend-body [data-pendsec]").forEach((sec) => {
+    let here = 0;
+    sec.querySelectorAll<HTMLElement>("[data-pend]").forEach((row) => {
+      const ok = !q || (row.dataset.pend || "").includes(q);
+      row.style.display = ok ? "flex" : "none";
+      if (ok) here++;
+    });
+    sec.style.display = here ? "" : "none";
+    shown += here;
+  });
+  const none = document.querySelector<HTMLElement>("#pend-body [data-pendnone]");
+  if (none) none.style.display = shown ? "none" : "block";
+}
+
 /** Toutes les inscriptions à confirmer d'un événement, jeu par jeu. */
 function pendingModal(S: State): string {
   const p = S.pending;
@@ -7001,6 +7029,9 @@ function pendingModal(S: State): string {
   const d = p.data;
   const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const btn = "border-radius:9px;padding:9px 13px;font-weight:750;font-size:12.5px;cursor:pointer;font-family:inherit";
+  const query = coverKey(REPORT_DRAFT["pend-search"] ?? "");
+  const keyOf = (r: Detail) => [r.playerName, r.email, r.whatsapp, r.tournamentName].map((v) => coverKey(String(v ?? ""))).join("|");
+  const matches = (r: Detail) => !query || keyOf(r).includes(query);
   const row = (r: Detail) => {
     const digits = String(r.whatsapp || "").replace(/\D/g, "");
     // Numéro saisi sans indicatif : on suppose le Togo (8 chiffres).
@@ -7012,7 +7043,7 @@ function pendingModal(S: State): string {
         : p.ask === r.id
           ? `<button data-pendconfirm="${r.tournamentId}|${r.id}" style="${btn};background:#34D399;color:#04220f;border:0">Oui, argent reçu</button><button data-pendask="" style="${btn};background:transparent;color:var(--text-muted);border:1px solid var(--border-strong)">Non</button>`
           : `<button data-pendask="${r.id}" style="${btn};background:#22D3EE;color:#04222a;border:0">Confirmer le paiement</button>`;
-    return `<div style="display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--surface-4)">
+    return `<div data-pend="${escAttr(keyOf(r))}" style="display:${matches(r) ? "flex" : "none"};align-items:center;gap:10px 14px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--surface-4)">
       <div style="flex:1;min-width:190px">
         <div style="font-weight:750;font-size:14px;overflow-wrap:anywhere">${escHtml(r.playerName)}</div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:2px;line-height:1.6">${money(r.amountXof)}${r.paymentMethod ? " · " + escHtml(r.paymentMethod) : ""} · ${when(r.createdAt)}<br>${escHtml(r.tournamentName)} · ${escHtml(r.email)}</div>
@@ -7025,14 +7056,17 @@ function pendingModal(S: State): string {
     : !d ? `<p style="color:var(--text-muted);text-align:center;margin:30px 0">Chargement…</p>`
     : !d.total ? `<p style="color:var(--text-muted);text-align:center;margin:30px 0">Aucune inscription en attente. Tout est à jour.</p>`
     : `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px">${d.games.map((g: Detail) => `<span style="font-size:12px;font-weight:750;border:1px solid var(--border-strong);border-radius:99px;padding:5px 11px;color:var(--text-muted)">${escHtml(g.game)} <b style="color:#FBBF24">${g.registrations.length}</b></span>`).join("")}</div>
-      ${d.games.map((g: Detail) => `<section style="margin-top:18px"><h4 style="font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1px;margin:0 0 6px">${escHtml(g.game)} <span style="color:#FBBF24">· ${g.registrations.length}</span></h4>${g.registrations.map(row).join("")}</section>`).join("")}`;
-  return `<div data-pendclose="1" style="position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,6,10,.76);backdrop-filter:blur(6px)">
+      ${d.games.map((g: Detail) => `<section data-pendsec="1" style="margin-top:18px;${g.registrations.some(matches) ? "" : "display:none"}"><h4 style="font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1px;margin:0 0 6px">${escHtml(g.game)} <span style="color:#FBBF24">· ${g.registrations.length}</span></h4>${g.registrations.map(row).join("")}</section>`).join("")}
+      <p data-pendnone="1" style="display:${d.games.some((g: Detail) => g.registrations.some(matches)) ? "none" : "block"};color:var(--text-muted);text-align:center;margin:30px 0">Aucun nom ne correspond à ta recherche.</p>`;
+  // Pas de fermeture au clic à côté : on y confirme des paiements, seule la croix ferme.
+  return `<div style="position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,6,10,.76);backdrop-filter:blur(6px)">
     <div data-stop="1" style="width:100%;max-width:720px;max-height:92vh;display:flex;flex-direction:column;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:18px;overflow:hidden">
       <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)">
         <div style="flex:1;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:25px;letter-spacing:1px;line-height:1.05">Inscriptions en attente</div>
         ${d?.total ? `<div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">${d.total} à confirmer · ${money(d.totalXof)}</div>` : ""}</div>
         <button data-pendclose="1" aria-label="Fermer" style="display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 15)}</button>
       </div>
+      ${d?.total ? `<div style="padding:12px 20px;border-bottom:1px solid var(--border)"><input id="pend-search" data-draft="1" type="search" autocomplete="off" aria-label="Rechercher un joueur" placeholder="Rechercher un nom, un numéro, un e-mail…" value="${escAttr(REPORT_DRAFT["pend-search"] ?? "")}" style="width:100%;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:10px;color:var(--text);font-family:inherit;font-size:16px;padding:10px 13px" /></div>` : ""}
       <div id="pend-body" style="padding:16px 20px 20px;overflow-y:auto">${body}</div>
     </div></div>`;
 }
@@ -9710,7 +9744,15 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (t && t.tagName === "SELECT" && t.id === "tourn-fmt-sel") setS((s) => ({ ...s, fmt: t.value }));
     };
     document.addEventListener("change", onNativeChange, true);
-    return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("mouseover", onHover); };
+    // La recherche filtre à chaque frappe (« change » n'arrive qu'en quittant le champ).
+    const onSearch = (e: Event) => {
+      const el = e.target as HTMLInputElement | null;
+      if (el?.id !== "pend-search") return;
+      REPORT_DRAFT[el.id] = el.value;
+      filterPending(el.value);
+    };
+    document.addEventListener("input", onSearch, true);
+    return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("input", onSearch, true); document.removeEventListener("mouseover", onHover); };
   }, []);
 
   // Jauge de cagnotte en direct (étape Barème) : écouteurs natifs posés directement sur les champs,
@@ -10931,7 +10973,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.preview) { const [tid, kind] = d.preview.split("|"); void openPreview(tid, kind === "finals"); }
     else if (d.stageopen !== undefined) { setS((s) => ({ ...s, stageOpen: !s.stageOpen })); }
     else if (d.previewclose !== undefined) { setS((s) => ({ ...s, preview: null })); }
-    else if (d.evpending) { void openPending(d.evpending); }
+    else if (d.evpending) { delete REPORT_DRAFT["pend-search"]; void openPending(d.evpending); }
     else if (d.pendclose !== undefined) { setS((s) => ({ ...s, pending: null })); }
     else if (d.pendask !== undefined) { setS((s) => (s.pending ? { ...s, pending: { ...s.pending, ask: d.pendask || null } } : s)); }
     else if (d.pendconfirm && S.pending) { const [tid, rid] = d.pendconfirm.split("|"); void confirmPending(S.pending.eventId, tid, rid); }
@@ -11287,7 +11329,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setTimeout(() => window.print(), 60);
     }
     else if (d.showclose !== undefined) { goBack(() => { const id = S.openId; if (id) openDetail(id); else setS((s) => ({ ...s, page: "accueil", openId: null, detail: null })); }); }
-    else if (d.act === "scroll-pay") { (document.querySelector(".pay-chips") ?? document.getElementById("reg-rail"))?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    else if (d.act === "scroll-pay") { (document.querySelector(".pay-nums, .pay-chips") ?? document.getElementById("reg-rail"))?.scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (d.act === "scroll-reg") { document.getElementById("reg-rail")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (d.act === "dashrefresh") { void loadDashboard(); }
     else if (d.act === "totop") { window.scrollTo({ top: 0, behavior: "smooth" }); }

@@ -7847,6 +7847,14 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     loadTournaments();
     showToast(failed ? `${ids.length - failed}/${ids.length} participants retirés — ${failed} échec${failed > 1 ? "s" : ""}.` : `${ids.length} participant${ids.length > 1 ? "s" : ""} retiré${ids.length > 1 ? "s" : ""}.`);
   }
+  /** Après la modification d'un tournoi (nom, jeu, date, frais…) : tout ce qui en avait gardé une copie à l'écran est relu. */
+  function refreshTournamentCopies() {
+    void loadTournaments();
+    void loadEvents();
+    if (S.user?.role === "ADMIN") void loadAdmin(); // paiements, aperçu…
+    if (S.user?.role === "ORGANIZER" || S.user?.role === "ADMIN") void loadMyEvents();
+    setS((s) => ({ ...s, me: null, myRegs: null, myResults: null, dash: null })); // rechargés à leur prochaine ouverture
+  }
   async function editSave(id: string, body: Record<string, string | number>) {
     if (!token()) { setS((s) => ({ ...s, page: "auth" })); window.scrollTo({ top: 0 }); return; }
     try { const img = await uploadOrNotify("e-img"); if (img) body.imageUrl = img; } catch { return; }
@@ -7854,7 +7862,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     try {
       const r = await fetch(`${API}/api/tournaments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify(body) });
       if (r.status === 403) { alert("Seul l'organisateur peut modifier ce tournoi."); return; }
-      if (r.ok) { await loadTournaments(); await openDetail(id); setS((s) => ({ ...s, editing: false })); }
+      if (r.ok) { await loadTournaments(); await openDetail(id); setS((s) => ({ ...s, editing: false })); refreshTournamentCopies(); }
     } catch { /* ignore */ }
   }
   /** Enregistre le barème modifié en direct depuis la régie (une requête /scoring par valeur, comme submitUpdate). */
@@ -10277,7 +10285,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       }
       const sr = await fetch(`${API}/api/tournaments/${id}/state`, { headers: authHeaders() });
       if (sr.ok) { const dd = await sr.json(); setS((s) => ({ ...s, detail: dd })); }
-      loadTournaments();
+      refreshTournamentCopies();
       showToast("Configuration enregistrée.");
     } catch { alert("Enregistrement impossible — réessaie dans un instant."); }
   }
@@ -11294,7 +11302,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       const u = S.admin?.users.find((x: Detail) => x.id === d.userdel);
       setS((s) => ({ ...s, confirmBox: { title: "Supprimer le compte", message: `« ${u?.displayName || "Ce compte"} » (${u?.email || ""}) sera définitivement supprimé, avec ses inscriptions et commandes. Les tournois créés depuis ce compte sont conservés.`, okLabel: "Supprimer", action: `userdel|${d.userdel}` } }));
     }
-    else if (d.admintab) { setS((s) => ({ ...s, adminTab: d.admintab!, rosterEdit: null, clubEdit: null, clubDetail: null, newsEdit: null, prodEdit: null, siteMsg: "", adminSearch: "", prodCat: "Tous", prodSort: "", consoleMenuOpen: false })); if (d.admintab === "events") loadMyEvents(); }
+    else if (d.admintab) { setS((s) => ({ ...s, adminTab: d.admintab!, rosterEdit: null, clubEdit: null, clubDetail: null, newsEdit: null, prodEdit: null, siteMsg: "", adminSearch: "", prodCat: "Tous", prodSort: "", consoleMenuOpen: false })); if (d.admintab === "events") loadMyEvents(); if (S.admin) void loadAdmin(); }
     else if (d.consolemenu !== undefined) setS((s) => ({ ...s, consoleMenuOpen: d.consolemenu === "1" }));
     else if (d.admsearchclear !== undefined) setS((s) => ({ ...s, adminSearch: "" }));
     else if (d.sitesave !== undefined) saveSite();

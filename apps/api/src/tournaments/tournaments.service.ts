@@ -468,6 +468,7 @@ export class TournamentsService {
       data.pointsPerPlayer = pointsPerPlayer;
       data.engineState = JSON.parse(JSON.stringify(nt));
       const upd = await this.prisma.tournament.update({ where: { id }, data });
+      await this.renameInSchedule(id, r.name, upd.name);
       return this.toCard(upd, user);
     }
 
@@ -522,7 +523,15 @@ export class TournamentsService {
     }
 
     const upd = await this.prisma.tournament.update({ where: { id }, data });
+    await this.renameInSchedule(id, r.name, upd.name);
     return this.toCard(upd, user);
+  }
+
+  /** Les points du programme d'un événement qui portaient le nom du tournoi suivent son nouveau nom
+   *  (un titre personnalisé, lui, n'est pas touché). */
+  private async renameInSchedule(tournamentId: string, before: string, after: string) {
+    if (before === after) return;
+    await this.prisma.eventScheduleItem.updateMany({ where: { tournamentId, title: before }, data: { title: after } });
   }
 
   /** Tournois créés par l'utilisateur (espace organisateur). */

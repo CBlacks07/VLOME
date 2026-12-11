@@ -128,7 +128,7 @@ type State = {
   creditsMe: { balance: number; freeTournamentsUsed: number; freeTournaments: number; priceXof: number; history: Detail[]; purchases: Detail[] } | null;
   creditBuyQty: number; creditBuyPay: string; creditBuyBusy: boolean;
   // Passerelles de paiement en ligne activées côté API (GET /api/payments/config) — null tant que non chargé.
-  payConfig: { fedapay: boolean; fedapayMaxXof?: number | null; paused?: boolean; whatsapp?: string | null } | null;
+  payConfig: { fedapay: boolean; fedapayMaxXof?: number | null; paused?: boolean; whatsapp?: string | null; flooz?: string | null; yas?: string | null } | null;
   // Fenêtre « Choisis ton moyen de paiement » ouverte depuis l'inscription, le panier ou l'achat de crédits.
   payModal: "reg" | "cart" | "credit" | null;
   // Événements : liste publique, page ouverte, et gestion (console organisateur/admin).
@@ -266,9 +266,11 @@ function onlinePaused(S: State): string {
   const c = S.payConfig;
   if (!c?.fedapay || !c.paused) return "";
   const digits = String(c.whatsapp || "").replace(/\D/g, "");
+  const num = (label: string, value: string | null | undefined) => value ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 14px"><span style="font-size:12.5px;font-weight:700;color:var(--text-muted)">${label}</span><span style="font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:var(--text);user-select:all;white-space:nowrap">${escHtml(value)}</span></div>` : "";
   return `<div style="width:100%;max-width:420px;margin:0 auto 12px;text-align:center">
     <button disabled aria-disabled="true" style="width:100%;background:var(--surface-4);color:var(--text-faint);border:1px dashed var(--border-strong);border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:not-allowed;font-family:inherit">Paiement en ligne (FedaPay) indisponible</button>
-    <p style="margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--text-muted)">Paie directement par <b style="color:var(--text)">Flooz ou TMoney</b> et envoie la capture de la transaction sur WhatsApp, ou <b style="color:var(--text)">paie sur place</b> : nous validerons ton inscription.</p>
+    <p style="margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--text-muted)">Paie directement par <b style="color:var(--text)">Flooz ou Yas</b> et envoie la capture de la transaction sur WhatsApp, ou <b style="color:var(--text)">paie sur place</b> : nous validerons ton inscription.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;text-align:left">${num("Flooz", c.flooz)}${num("Yas", c.yas)}</div>
     ${digits ? `<a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px;background:#25D366;color:#04220f;border-radius:10px;padding:10px 18px;font-weight:800;font-size:13.5px;text-decoration:none">Envoyer la capture · WhatsApp ${escHtml(c.whatsapp || "")}</a>` : ""}
   </div>`;
 }
@@ -3155,7 +3157,8 @@ function adminSite(S: State) {
   const op: Detail = S.site?.onlinePay ?? {};
   const autoBlocked = Number(op.blockedUntil || 0) > Date.now();
   const onlinePaySec = sec("Paiement en ligne (FedaPay)", `
-    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px"><input id="op-paused" type="checkbox" ${op.paused ? "checked" : ""} style="width:18px;height:18px" />Suspendre le paiement en ligne : le bouton est grisé, les joueurs paient par Flooz, TMoney ou sur place.</label>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px"><input id="op-paused" type="checkbox" ${op.paused ? "checked" : ""} style="width:18px;height:18px" />Suspendre le paiement en ligne : le bouton est grisé, les joueurs paient par Flooz, Yas ou sur place.</label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px"><label style="${lbl}">Numéro qui reçoit les paiements Flooz<input id="op-flooz" value="${escAttr(op.flooz ?? "99 35 50 94")}" maxlength="30" style="${adminInp}" /></label><label style="${lbl}">Numéro qui reçoit les paiements Yas<input id="op-yas" value="${escAttr(op.yas ?? "90 12 54 50")}" maxlength="30" style="${adminInp}" /></label></div>
     ${autoBlocked ? `<p style="margin:10px 0 0;font-size:12.5px;color:#FBBF24">Suspendu automatiquement : FedaPay a bloqué le compte. Nouvel essai possible à ${new Date(Number(op.blockedUntil)).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.</p>` : ""}`);
 
   const heroSec = sec("Accueil · section principale (héro)", `
@@ -8745,7 +8748,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     for (const p of partnerRows) { const im = await tryUpload(`pt-${p.key}-logo`); if (im) p.logoUrl = im; }
     for (const a of adRows) { const im = await tryUpload(`ad-${a.key}-img`); if (im) a.imageUrl = im; }
     const brand = { name1: val("b-name1").trim() || "Miabe", name2: val("b-name2").trim(), logoUrl };
-    const onlinePay = { paused: !!(document.getElementById("op-paused") as HTMLInputElement | null)?.checked, blockedUntil: Number(S.site?.onlinePay?.blockedUntil || 0) };
+    const onlinePay = { paused: !!(document.getElementById("op-paused") as HTMLInputElement | null)?.checked, blockedUntil: Number(S.site?.onlinePay?.blockedUntil || 0), flooz: val("op-flooz").trim(), yas: val("op-yas").trim() };
     const contact = Object.fromEntries(["email", "phone", "whatsapp", ...SOCIALS.map(([k]) => k)].map((k) => [k, val(`ct-${k}`).trim()]));
     const hero = {
       kicker: val("h-kicker").trim(), title: val("h-title"), subtitle: val("h-sub").trim(),

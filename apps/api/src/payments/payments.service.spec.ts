@@ -67,7 +67,7 @@ describe('PaymentsService — plafond FedaPay et statuts automatiques', () => {
     const { svc } = build({ setting: { findUnique: jest.fn().mockResolvedValue({ value: { whatsapp: '+228 11 22 33 44' } }) } });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const refus = (svc as any).feda('POST', '/transactions', {});
-    await expect(refus).rejects.toThrow(/Flooz ou TMoney.*capture.*WhatsApp au \+228 11 22 33 44.*sur place/);
+    await expect(refus).rejects.toThrow(/Flooz au 99 35 50 94 ou Yas au 90 12 54 50.*capture.*WhatsApp au \+228 11 22 33 44.*sur place/);
     await expect(refus).rejects.not.toThrow(/hebdomadaire/);
   });
 
@@ -86,8 +86,8 @@ describe('PaymentsService — plafond FedaPay et statuts automatiques', () => {
     const { svc } = build({ setting });
     expect((await svc.publicConfig()).paused).toBe(false);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await expect((svc as any).feda('POST', '/transactions', {})).rejects.toThrow(/Flooz ou TMoney/);
-    expect(await svc.publicConfig()).toMatchObject({ paused: true, whatsapp: '+228 90 12 54 50' });
+    await expect((svc as any).feda('POST', '/transactions', {})).rejects.toThrow(/Flooz au 99 35 50 94/);
+    expect(await svc.publicConfig()).toMatchObject({ paused: true, whatsapp: '+228 90 12 54 50', flooz: '99 35 50 94', yas: '90 12 54 50' });
   });
 
   it('transaction refusée/annulée : tentative échouée ET commande annulée automatiquement', async () => {

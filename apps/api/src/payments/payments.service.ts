@@ -42,16 +42,19 @@ export class PaymentsService {
 
   /** Quand le paiement en ligne est bloqué : comment régler en direct. */
   private async payDirectMessage(): Promise<string> {
-    return `Le paiement en ligne n'est pas disponible pour le moment. Paie directement par Flooz ou TMoney et envoie la capture de la transaction sur WhatsApp au ${await this.teamWhatsapp()}, ou paie sur place : nous validerons ton inscription.`;
+    const { flooz, yas } = await this.onlinePayState();
+    return `Le paiement en ligne n'est pas disponible pour le moment. Paie directement par Flooz au ${flooz} ou Yas au ${yas} et envoie la capture de la transaction sur WhatsApp au ${await this.teamWhatsapp()}, ou paie sur place : nous validerons ton inscription.`;
   }
 
-  /** État de l'interrupteur « paiement en ligne » : `paused` (choisi par l'admin) et `blockedUntil` (posé tout seul quand FedaPay bloque le compte). */
-  private async onlinePayState(): Promise<{ paused: boolean; blockedUntil: number }> {
+  /** État de l'interrupteur « paiement en ligne » : `paused` (choisi par l'admin), `blockedUntil` (posé tout seul quand FedaPay
+   *  bloque le compte), et les numéros qui reçoivent les paiements directs (Admin → Site). */
+  private async onlinePayState(): Promise<{ paused: boolean; blockedUntil: number; flooz: string; yas: string }> {
+    let v: { paused?: boolean; blockedUntil?: number; flooz?: string; yas?: string } | undefined;
     try {
       const row = await this.prisma.setting.findUnique({ where: { key: 'onlinePay' } });
-      const v = row?.value as { paused?: boolean; blockedUntil?: number } | undefined;
-      return { paused: !!v?.paused, blockedUntil: Number(v?.blockedUntil) || 0 };
-    } catch { return { paused: false, blockedUntil: 0 }; }
+      v = row?.value as typeof v;
+    } catch { /* réglage illisible : valeurs par défaut */ }
+    return { paused: !!v?.paused, blockedUntil: Number(v?.blockedUntil) || 0, flooz: v?.flooz?.trim() || '99 35 50 94', yas: v?.yas?.trim() || '90 12 54 50' };
   }
 
   private async isPaused(): Promise<boolean> {
@@ -62,7 +65,7 @@ export class PaymentsService {
   /** Compte FedaPay bloqué : le bouton est grisé pour tout le monde pendant 3 h, puis on laisse réessayer. */
   private async markBlocked(): Promise<void> {
     try {
-      const value = { paused: (await this.onlinePayState()).paused, blockedUntil: Date.now() + 3 * 3600 * 1000 };
+      const value = { ...(await this.onlinePayState()), blockedUntil: Date.now() + 3 * 3600 * 1000 };
       await this.prisma.setting.upsert({ where: { key: 'onlinePay' }, update: { value }, create: { key: 'onlinePay', value } });
     } catch (e) { this.log.warn(`Blocage FedaPay non mémorisé : ${(e as Error).message}`); }
   }
@@ -85,11 +88,14 @@ export class PaymentsService {
 
   async publicConfig() {
     const paused = !!this.fedaKey && (await this.isPaused());
+    const direct = paused ? await this.onlinePayState() : null;
     return {
       fedapay: !!this.fedaKey,
       fedapayMaxXof: this.fedaMax || null,
       paused,
       whatsapp: paused ? await this.teamWhatsapp() : null,
+      flooz: direct?.flooz ?? null,
+      yas: direct?.yas ?? null,
     };
   }
 

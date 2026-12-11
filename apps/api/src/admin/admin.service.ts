@@ -239,10 +239,10 @@ export class AdminService {
     return this.prisma.registration.findMany({
       where: { amountXof: { gt: 0 } },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: 500, // les totaux de la page se calculent sur cette liste
       include: {
-        user: { select: { email: true, displayName: true } },
-        tournament: { select: { id: true, name: true } },
+        user: { select: { email: true, displayName: true, phone: true } },
+        tournament: { select: { id: true, name: true, status: true } },
       },
     });
   }

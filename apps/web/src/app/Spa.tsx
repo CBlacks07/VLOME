@@ -235,6 +235,8 @@ type State = {
   rosterEdit: Detail | null; clubEdit: Detail | null;
   /** Admin « Joueurs & clubs » : onglet affiché (par défaut « À traiter » s'il y a quelque chose) et filtre de la liste. */
   peopleTab?: "todo" | "players" | "clubs"; peopleFilter?: string;
+  /** Admin « Paiements » : liste affichée, tournoi filtré, inscription dont on demande de confirmer l'encaissement. */
+  payView?: "pending" | "paid" | "all"; payTournament?: string; payAsk?: string | null;
   classementView: "joueurs" | "clubs" | "equipes" | "pronos"; // bascule joueurs / clubs sur la page Classements
   // Catalogue des jeux (site-wide, géré depuis l'admin) — noms canoniques proposés à la création
   // d'un tournoi pour éviter les doublons de casse/orthographe qui fausseraient classements/stats.
@@ -928,7 +930,7 @@ function pAccueil(S: State) {
   const homeEvents = (S.events ?? []).filter((e: Detail) => e.state !== "ended").slice(0, 3);
   const eventsSec = homeEvents.length
     ? `<div class="rise d1" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:#F43F7E;display:inline-block"></span>Événements${homeEvents.some((e: Detail) => e.state === "live") ? ` <span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:4px 10px"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span>` : ""}</h3><a data-go="evenements" style="font-size:13px;font-weight:700;cursor:pointer">Tout voir →</a></div>
-      <div class="rise d1" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px;margin-bottom:40px">${homeEvents.map((e: Detail, i: number) => `<div class="enter-up" style="animation-delay:${(i * 0.08).toFixed(2)}s;min-width:0">${eventCard(e)}</div>`).join("")}</div>`
+      <div class="rise d1" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px;margin-bottom:40px">${homeEvents.map((e: Detail, i: number) => `<div class="enter-up" style="animation-delay:${(i * 0.08).toFixed(2)}s;min-width:0">${eventCard(e, payEnd(S))}</div>`).join("")}</div>`
     : "";
   // « Tournois en cours » : seulement les tournois réellement démarrés (live) — une carte « À venir »
   // n'a rien à faire sous ce titre. Section entière masquée s'il n'y en a aucun (déjà couverte par
@@ -3996,24 +3998,63 @@ function adminLegal(S: State) {
     </div>`;
 }
 
+/** Couleur de repère par moyen de paiement. */
+const PAY_COLORS: Record<string, string> = { Flooz: "#FB923C", "Mixx by Yas": "#FBBF24", "Espèces": "#34D399", FedaPay: "#22D3EE" };
+
+/** Admin · Paiements des inscriptions : ce qu'il reste à encaisser d'abord, filtrable par tournoi, confirmation en deux temps. */
 function adminPayments(S: State) {
-  const a = S.admin!;
-  const q = S.adminSearch.trim().toLowerCase();
-  const payments = q
-    ? a.payments.filter((r: Detail) => `${r.playerName} ${r.tournament?.name ?? ""} ${r.user?.displayName ?? ""} ${r.user?.email ?? ""}`.toLowerCase().includes(q))
-    : a.payments;
-  const rows = payments.length ? payments.map((r: Detail) => {
-    const isPending = r.paymentStatus === "pending";
-    return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--surface-4);flex-wrap:wrap">
-      <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${escHtml(r.playerName)} <span style="color:var(--text-faint);font-weight:400;font-size:12px">· ${escHtml(r.tournament?.name)}</span></div><div style="font-size:12px;color:var(--text-faint)">${escHtml(r.user?.displayName)} · ${escHtml(r.user?.email)} · ${escHtml(r.paymentMethod)}</div></div>
-      <span style="font-weight:800;color:#22D3EE;white-space:nowrap">${money(r.amountXof)}</span>
-      ${isPending
-        ? `<button data-confirmpay="${r.tournament?.id}|${r.id}" style="font-size:12px;font-weight:750;border-radius:9px;padding:8px 14px;cursor:pointer;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);color:#34D399">Confirmer</button>`
-        : `<span style="font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#34D399;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35);border-radius:99px;padding:4px 10px">Payé</span>`}
-      </div>`;
-  }).join("") : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${q ? "Aucun paiement trouvé." : "Aucun paiement d'inscription pour l'instant."}</div>`;
-  const pendingCount = a.payments.filter((r: Detail) => r.paymentStatus === "pending").length;
-  return card(`${secTitle(`Paiements des inscriptions (${a.payments.length})${pendingCount ? ` · ${pendingCount} en attente` : ""}`)}${adminSearchBar(S, "Joueur, tournoi ou email…")}${scrollBox(rows)}`);
+  const all: Detail[] = S.admin!.payments;
+  const pending = all.filter((r) => r.paymentStatus === "pending");
+  const paid = all.filter((r) => r.paymentStatus !== "pending");
+  const sum = (list: Detail[]) => list.reduce((n, r) => n + (r.amountXof || 0), 0);
+  const view = S.payView ?? (pending.length ? "pending" : "all");
+  const tournament = S.payTournament ?? "";
+  const names = new Map<string, string>();
+  for (const r of all) if (r.tournament?.id) names.set(r.tournament.id, r.tournament.name);
+  const list = (view === "pending" ? pending : view === "paid" ? paid : all).filter((r) => !tournament || r.tournament?.id === tournament);
+  const query = coverKey(REPORT_DRAFT["pay-search"] ?? "");
+
+  const tile = (label: string, value: string, sub: string, color: string) => `<div class="payx-tile" style="border-top-color:${color}"><span class="payx-tile-label">${label}</span><span class="payx-tile-value" style="color:${color}">${value}</span><span class="payx-tile-sub">${sub}</span></div>`;
+  const plural = (n: number) => `${n} inscription${n > 1 ? "s" : ""}`;
+  const byMethod = Object.entries(paid.reduce((m: Record<string, number>, r) => { const k = r.paymentMethod || "Autre"; m[k] = (m[k] || 0) + (r.amountXof || 0); return m; }, {})).sort((a, b) => b[1] - a[1]);
+  const tiles = `<div class="payx-tiles">
+    ${tile("À encaisser", money(sum(pending)), plural(pending.length), "#FBBF24")}
+    ${tile("Encaissé", money(sum(paid)), plural(paid.length), "#34D399")}
+    <div class="payx-tile" style="border-top-color:#22D3EE"><span class="payx-tile-label">Encaissé par moyen</span>${byMethod.length ? byMethod.slice(0, 4).map(([k, v]) => `<span class="payx-method-line"><span><i style="background:${PAY_COLORS[k] || "#7C82FF"}"></i>${escHtml(k)}</span><b>${money(v)}</b></span>`).join("") : `<span class="payx-tile-sub">Rien encore</span>`}</div>
+  </div>`;
+
+  const tab = (k: string, label: string, count: number) => `<button type="button" data-payview="${k}" class="people-tab${view === k ? " people-tab-on" : ""}">${label}<span class="people-count${k === "pending" && count ? " people-count-alert" : ""}">${count}</span></button>`;
+  const toolbar = `<div class="people-tabs">${tab("pending", "À confirmer", pending.length)}${tab("paid", "Payés", paid.length)}${tab("all", "Tous", all.length)}</div>
+    <div class="payx-filters">
+      <div style="flex:2;min-width:200px">${searchField("pay-search", "Rechercher un joueur, un e-mail, un numéro…")}</div>
+      <select id="pay-tournament" aria-label="Filtrer par tournoi" style="flex:1;min-width:180px;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;padding:10px 12px"><option value="">Tous les tournois</option>${[...names].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => `<option value="${id}" ${tournament === id ? "selected" : ""}>${escHtml(name)}</option>`).join("")}</select>
+    </div>`;
+
+  const row = (r: Detail) => {
+    const answers: Detail[] = Array.isArray(r.answers) ? r.answers : [];
+    const phone = String(answers.find((a) => /whats/i.test(a.label || ""))?.value || r.user?.phone || "");
+    const digits = phone.replace(/\D/g, "");
+    const wa = digits.length === 8 ? `228${digits}` : digits;
+    const key = peopleKey(r.playerName, r.user?.displayName, r.user?.email, phone, r.tournament?.name);
+    const color = PAY_COLORS[r.paymentMethod] || "#7C82FF";
+    const btn = "border-radius:9px;padding:8px 13px;font-weight:750;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap";
+    const action = r.paymentStatus !== "pending" ? `<span class="payx-paid">✓ Payé</span>`
+      : r.tournament?.status && r.tournament.status !== "DRAFT" ? `<span style="font-size:12px;color:var(--text-faint)">Tournoi démarré</span>`
+      : S.payAsk === r.id ? `<button type="button" data-confirmpay="${r.tournament?.id}|${r.id}" style="${btn};background:#34D399;color:#04220f;border:0">Oui, reçu</button><button type="button" data-payask="" style="${btn};background:transparent;color:var(--text-muted);border:1px solid var(--border-strong)">Non</button>`
+      : `<button type="button" data-payask="${r.id}" style="${btn};background:#22D3EE;color:#04222a;border:0">Confirmer</button>`;
+    return `<div data-key="${escAttr(key)}" style="display:${!query || key.includes(query) ? "flex" : "none"};flex-direction:column">
+      <div class="payx-row">
+        <div class="payx-who"><span class="payx-name">${escHtml(r.playerName)}</span><span class="payx-sub">${escHtml(r.user?.email || "")}</span></div>
+        <div class="payx-tour"><span class="payx-tname">${escHtml(r.tournament?.name || "")}</span><span class="payx-sub">${new Date(r.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span></div>
+        <div class="payx-method">${r.paymentMethod ? `<span style="border:1px solid ${color}66;color:${color};background:${color}14">${escHtml(r.paymentMethod)}</span>` : ""}</div>
+        <div class="payx-amount">${money(r.amountXof)}</div>
+        <div class="payx-actions">${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer" title="WhatsApp ${escAttr(phone)}" class="payx-wa">${ic(I.chat, 15)}</a>` : ""}${action}</div>
+      </div></div>`;
+  };
+  const anyShown = list.some((r) => { const a: Detail[] = Array.isArray(r.answers) ? r.answers : []; return !query || peopleKey(r.playerName, r.user?.displayName, r.user?.email, a.find((x) => /whats/i.test(x.label || ""))?.value || r.user?.phone || "", r.tournament?.name).includes(query); });
+  const table = card(`${list.length ? `<div class="payx-row payx-head"><div>Joueur</div><div>Tournoi</div><div>Moyen</div><div class="payx-amount">Montant</div><div></div></div>` : ""}
+    <div id="pay-list">${list.map(row).join("")}<p data-none="1" style="display:${anyShown ? "none" : "block"};color:var(--text-faint);text-align:center;font-size:13.5px;margin:22px 0">${!all.length ? "Aucun paiement d'inscription pour l'instant." : view === "pending" && !list.length ? "Aucun paiement à confirmer." : "Aucun résultat."}</p></div>`, "6px 16px 10px");
+  return tiles + toolbar + table;
 }
 
 const ORDER_STATUS: Record<string, [string, string]> = {
@@ -7062,13 +7103,25 @@ function eventCountdown(ev: Detail, size: "card" | "poster"): string {
   return `<div class="cd cd-${size}" data-countdown="${start}" style="--acc:${evAccent(ev)}"><span class="cd-head">Début dans</span><span class="cd-row">${cells}</span></div>`;
 }
 
+/** Délai limite de paiement en cours (paiement en ligne suspendu), sinon 0. */
+function payEnd(S: State): number {
+  const c = S.payConfig;
+  const end = c?.paused && c.deadline ? Date.parse(c.deadline) : NaN;
+  return Number.isFinite(end) && end > Date.now() ? end : 0;
+}
+/** Minuteur affiché sur le cadre d'un événement : le temps qu'il reste pour payer son inscription. */
+function eventPayTimer(ev: Detail, end: number): string {
+  if (!end || ev.state === "ended") return "";
+  return `<div class="pay-deadline ev-pay-timer"><span>Inscriptions : paie avant ${payDeadlineText(end)}</span><b data-paydeadline="${end}" role="timer">${payTimeLeft(end - Date.now())}</b></div>`;
+}
+
 function eventStateBadge(ev: Detail, big = false): string {
   const [label, color] = EVENT_STATE[ev.state] || EVENT_STATE.upcoming;
   const live = ev.state === "live";
   return `<span style="display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-size:${big ? 12 : 10.5}px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:${live ? "#04222a" : color};background:${live ? color : "rgba(11,11,17,.72)"};border:1px solid ${live ? color : color + "66"};border-radius:99px;padding:${big ? "6px 12px" : "4px 9px"};backdrop-filter:blur(6px)">${live ? `<span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>` : ""}${label}</span>`;
 }
 
-function eventCard(ev: Detail): string {
+function eventCard(ev: Detail, deadline = 0): string {
   const accent = evAccent(ev);
   const dates = fmtEventDates(ev);
   const chip = (icon: string, text: string) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--text-muted)">${ic(icon, 14)}${escHtml(text)}</span>`;
@@ -7084,6 +7137,7 @@ function eventCard(ev: Detail): string {
       <div style="font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--acc)">Événement</div>
       <h4 style="margin:0;font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3vw,34px);letter-spacing:1px;line-height:1.05;color:var(--text);overflow-wrap:break-word">${escHtml(ev.name)}</h4>
       ${ev.tagline ? `<div style="color:var(--text-muted);font-size:13.5px;line-height:1.5">${escHtml(ev.tagline)}</div>` : ""}
+      ${eventPayTimer(ev, deadline)}
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-top:auto">
         <div style="display:flex;flex-wrap:wrap;gap:6px 16px">${chip(I.calendar, dates || "Dates à venir")}${ev.place ? chip(I.pin, ev.place) : ""}${chip(I.flame, count)}</div>
         <span class="evcard-cta">Découvrir ${ic(I.arrow, 14)}</span>
@@ -7170,7 +7224,7 @@ function pEvenements(S: State) {
   const body = list === null
     ? `<div style="color:var(--text-muted);text-align:center;padding:60px 0">Chargement des événements…</div>`
     : list.length
-      ? `<div class="page-hpad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px;padding:8px 44px 44px">${list.map(eventCard).join("")}</div>`
+      ? `<div class="page-hpad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px;padding:8px 44px 44px">${list.map((e: Detail) => eventCard(e, payEnd(S))).join("")}</div>`
       : `<div style="color:var(--text-faint);text-align:center;padding:60px 20px;font-size:14px">Aucun événement pour le moment. Reviens bientôt !</div>`;
   return head + body;
 }
@@ -7210,6 +7264,7 @@ function pEvenement(S: State) {
         <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,8.2vw,84px);letter-spacing:1.2px;margin:0;line-height:.96;text-wrap:balance;overflow-wrap:break-word;color:${heroTitleColor};${heroHasCover ? "text-shadow:0 6px 40px rgba(0,0,0,.6)" : ""}">${escHtml(ev.name)}</h1>
         ${ev.tagline ? `<p style="color:${heroTaglineColor};font-size:clamp(15px,1.6vw,19px);margin:12px 0 0;max-width:720px;line-height:1.5">${escHtml(ev.tagline)}</p>` : ""}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">${chips}</div>
+        ${eventPayTimer(ev, payEnd(S))}
       </div>
       ${ev.posterUrl ? `<div class="ev-poster" style="position:relative;flex:none;width:clamp(150px,15vw,200px)"><img src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="display:block;width:100%;border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />${eventCountdown(ev, "poster")}</div>` : eventCountdown(ev, "poster")}
     </div></div>`;
@@ -9827,6 +9882,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (el?.dataset?.draft && el.id) REPORT_DRAFT[el.id] = el.value;
       const t = e.target as HTMLInputElement | null;
       if (t && t.tagName === "INPUT" && t.type === "file") fileChangeRef.current(t);
+      if (t && t.tagName === "SELECT" && t.id === "pay-tournament") setS((s) => ({ ...s, payTournament: t.value }));
       // Boutique : le sélecteur de catégorie (même raison : HTML injecté, pas de onChange React).
       if (t && t.tagName === "SELECT" && t.id === "shop-cat") setS((s) => ({ ...s, cat: t.value }));
       // Tournois : sélecteurs de statut et de catégorie (même raison).
@@ -9837,10 +9893,10 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // La recherche filtre à chaque frappe (« change » n'arrive qu'en quittant le champ).
     const onSearch = (e: Event) => {
       const el = e.target as HTMLInputElement | null;
-      if (el?.id !== "pend-search" && el?.id !== "people-search" && el?.id !== "cd-search") return;
+      if (!el || !["pend-search", "people-search", "cd-search", "pay-search"].includes(el.id)) return;
       REPORT_DRAFT[el.id] = el.value;
       if (el.id === "pend-search") filterPending(el.value);
-      else filterRows(el.id === "people-search" ? "people-list" : "cd-results", el.value);
+      else filterRows(el.id === "people-search" ? "people-list" : el.id === "pay-search" ? "pay-list" : "cd-results", el.value);
     };
     document.addEventListener("input", onSearch, true);
     return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("input", onSearch, true); document.removeEventListener("mouseover", onHover); };
@@ -10482,7 +10538,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Déconnexion", message: "Tu vas être déconnecté de ton compte Miabe.", okLabel: "Se déconnecter", action: "logout" } }));
       return;
     }
-    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
+    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
     if (!el) return;
     const d = el.dataset;
     if (d.stop !== undefined) return; // clic à l'intérieur d'une modale : ne pas fermer
@@ -11270,6 +11326,8 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       const n = S.admin?.news.find((x: Detail) => x.id === d.newsdel);
       setS((s) => ({ ...s, confirmBox: { title: "Supprimer l'article", message: `« ${n?.title || "Cet article"} » sera définitivement supprimé du site.`, okLabel: "Supprimer", action: `newsdel|${d.newsdel}` } }));
     }
+    else if (d.payview) setS((s) => ({ ...s, payView: d.payview as State["payView"], payAsk: null }));
+    else if (d.payask !== undefined) setS((s) => ({ ...s, payAsk: d.payask || null }));
     else if (d.peopletab) { delete REPORT_DRAFT["people-search"]; setS((s) => ({ ...s, peopleTab: d.peopletab as State["peopleTab"], peopleFilter: "" })); }
     else if (d.peoplefilter !== undefined) setS((s) => ({ ...s, peopleFilter: d.peoplefilter }));
     else if (d.sheetclose) { clearSheetDrafts(); setS((s) => ({ ...s, rosterEdit: null, clubEdit: null, clubDetail: null })); }
@@ -11409,7 +11467,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.reg) toggleReg(d.reg, true);
     else if (d.unreg) toggleReg(d.unreg, false);
     else if (d.paypick) { captureTeamDraft(); setS((s) => ({ ...s, payPick: d.paypick! })); }
-    else if (d.confirmpay) { const [tid, regId] = d.confirmpay.split("|"); confirmRegPayment(tid, regId); }
+    else if (d.confirmpay) { const [tid, regId] = d.confirmpay.split("|"); setS((s) => ({ ...s, payAsk: null })); confirmRegPayment(tid, regId); }
     else if (d.show) window.open(window.location.pathname + "#show=" + d.show, "_blank");
     else if (d.print) {
       if (!S.detail || S.detail.id !== d.print) return;

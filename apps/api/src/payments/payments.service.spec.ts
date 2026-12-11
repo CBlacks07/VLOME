@@ -64,16 +64,30 @@ describe('PaymentsService — plafond FedaPay et statuts automatiques', () => {
 
   it('compte FedaPay bloqué (quota hebdomadaire, sans champ en erreur) : on indique comment payer autrement', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ message: 'Vous avez excédé le nombre de transactions hebdomadaire requis. 10 transactions approuvées sont autorisées par semaine.\n', errors: {}, model: null }), { status: 400 }));
-    const { svc } = build();
+    const { svc } = build({ setting: { findUnique: jest.fn().mockResolvedValue({ value: { whatsapp: '+228 11 22 33 44' } }) } });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const refus = (svc as any).feda('POST', '/transactions', {});
-    await expect(refus).rejects.toThrow(/pas disponible pour le moment.*Flooz/);
+    await expect(refus).rejects.toThrow(/Flooz ou TMoney.*capture.*WhatsApp au \+228 11 22 33 44.*sur place/);
     await expect(refus).rejects.not.toThrow(/hebdomadaire/);
   });
 
-  it('plafond connu (FEDAPAY_MAX_XOF) : exposé à la config publique', () => {
+  it('plafond connu (FEDAPAY_MAX_XOF) : exposé à la config publique', async () => {
     process.env.FEDAPAY_MAX_XOF = '20000';
-    expect(build().svc.publicConfig()).toMatchObject({ fedapay: true, fedapayMaxXof: 20000 });
+    expect(await build().svc.publicConfig()).toMatchObject({ fedapay: true, fedapayMaxXof: 20000, paused: false });
+  });
+
+  it('compte bloqué : mémorisé, et la config publique grise le paiement en ligne', async () => {
+    const store: Record<string, unknown> = {};
+    const setting = {
+      findUnique: jest.fn(async ({ where }: { where: { key: string } }) => (store[where.key] ? { value: store[where.key] } : null)),
+      upsert: jest.fn(async ({ where, create }: { where: { key: string }; create: { value: unknown } }) => { store[where.key] = create.value; }),
+    };
+    jest.spyOn(global, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ message: 'quota', errors: {} }), { status: 400 }));
+    const { svc } = build({ setting });
+    expect((await svc.publicConfig()).paused).toBe(false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await expect((svc as any).feda('POST', '/transactions', {})).rejects.toThrow(/Flooz ou TMoney/);
+    expect(await svc.publicConfig()).toMatchObject({ paused: true, whatsapp: '+228 90 12 54 50' });
   });
 
   it('transaction refusée/annulée : tentative échouée ET commande annulée automatiquement', async () => {

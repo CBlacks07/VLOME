@@ -29,6 +29,44 @@ export class PaymentsService {
     this.log.warn(`Montant refusé : au-dessus du plafond FedaPay de ${max} F par transaction.`);
     return "Ce montant ne peut pas être réglé en ligne pour le moment. Choisis un autre moyen de paiement (Flooz, Mixx…) ou contacte l'équipe Miabe.";
   }
+  /** Numéro WhatsApp de l'équipe : celui du pied de page (Admin → Site → Contact). */
+  private async teamWhatsapp(): Promise<string> {
+    try {
+      const row = await this.prisma.setting.findUnique({ where: { key: 'contact' } });
+      const v = row?.value as { whatsapp?: string; phone?: string } | undefined;
+      const n = String(v?.whatsapp || v?.phone || '').trim();
+      if (n) return n;
+    } catch { /* réglage illisible : numéro par défaut */ }
+    return '+228 90 12 54 50';
+  }
+
+  /** Quand le paiement en ligne est bloqué : comment régler en direct. */
+  private async payDirectMessage(): Promise<string> {
+    return `Le paiement en ligne n'est pas disponible pour le moment. Paie directement par Flooz ou TMoney et envoie la capture de la transaction sur WhatsApp au ${await this.teamWhatsapp()}, ou paie sur place : nous validerons ton inscription.`;
+  }
+
+  /** État de l'interrupteur « paiement en ligne » : `paused` (choisi par l'admin) et `blockedUntil` (posé tout seul quand FedaPay bloque le compte). */
+  private async onlinePayState(): Promise<{ paused: boolean; blockedUntil: number }> {
+    try {
+      const row = await this.prisma.setting.findUnique({ where: { key: 'onlinePay' } });
+      const v = row?.value as { paused?: boolean; blockedUntil?: number } | undefined;
+      return { paused: !!v?.paused, blockedUntil: Number(v?.blockedUntil) || 0 };
+    } catch { return { paused: false, blockedUntil: 0 }; }
+  }
+
+  private async isPaused(): Promise<boolean> {
+    const s = await this.onlinePayState();
+    return s.paused || s.blockedUntil > Date.now();
+  }
+
+  /** Compte FedaPay bloqué : le bouton est grisé pour tout le monde pendant 3 h, puis on laisse réessayer. */
+  private async markBlocked(): Promise<void> {
+    try {
+      const value = { paused: (await this.onlinePayState()).paused, blockedUntil: Date.now() + 3 * 3600 * 1000 };
+      await this.prisma.setting.upsert({ where: { key: 'onlinePay' }, update: { value }, create: { key: 'onlinePay', value } });
+    } catch (e) { this.log.warn(`Blocage FedaPay non mémorisé : ${(e as Error).message}`); }
+  }
+
   private get siteUrl() { return (process.env.SITE_URL?.trim() || 'https://www.miabe-esport.community').replace(/\/$/, ''); }
 
   /** Origine de retour : celle du navigateur si elle est de confiance (site officiel, localhost, aperçus Vercel), sinon SITE_URL. */
@@ -45,10 +83,13 @@ export class PaymentsService {
     return this.siteUrl;
   }
 
-  publicConfig() {
+  async publicConfig() {
+    const paused = !!this.fedaKey && (await this.isPaused());
     return {
       fedapay: !!this.fedaKey,
       fedapayMaxXof: this.fedaMax || null,
+      paused,
+      whatsapp: paused ? await this.teamWhatsapp() : null,
     };
   }
 
@@ -109,6 +150,8 @@ export class PaymentsService {
     if (target.amountXof <= 0) throw new BadRequestException('Montant nul : rien à payer en ligne.');
 
     if (!this.fedaKey) throw new ServiceUnavailableException("FedaPay n'est pas configuré.");
+    // Paiement suspendu : inutile d'appeler FedaPay pour s'entendre dire non.
+    if (await this.isPaused()) throw new BadRequestException(await this.payDirectMessage());
     if (this.fedaMax && target.amountXof > this.fedaMax) throw new BadRequestException(this.limitMessage(this.fedaMax));
     const u = await this.prisma.user.findUnique({ where: { id: user.sub } });
     const callback = `${this.returnBase(dto.returnOrigin)}/?pay=fedapay&kind=${dto.kind}&ref=${encodeURIComponent(dto.refId)}`;
@@ -196,7 +239,8 @@ export class PaymentsService {
         // Aucun champ en cause : c'est le compte lui-même qui est bloqué (ex. quota de transactions par semaine atteint). La raison
         // est dans « message » (déjà journalisée ci-dessus) ; le client, lui, a seulement besoin de savoir comment payer autrement.
         if (!msgs.length) {
-          throw new BadRequestException("Le paiement en ligne n'est pas disponible pour le moment. Choisis Flooz, Mixx by Yas ou espèces. Inscription déjà enregistrée ? Annule-la, puis réinscris-toi avec l'un de ces moyens.");
+          await this.markBlocked();
+          throw new BadRequestException(await this.payDirectMessage());
         }
         throw new BadRequestException(`FedaPay a refusé la transaction : ${msgs.join(' ')}`);
       }

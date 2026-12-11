@@ -62,6 +62,15 @@ describe('PaymentsService — plafond FedaPay et statuts automatiques', () => {
     await expect((svc as any).feda('POST', '/transactions', {})).rejects.toThrow(/ne peut pas être réglé en ligne/);
   });
 
+  it('compte FedaPay bloqué (quota hebdomadaire, sans champ en erreur) : on indique comment payer autrement', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ message: 'Vous avez excédé le nombre de transactions hebdomadaire requis. 10 transactions approuvées sont autorisées par semaine.\n', errors: {}, model: null }), { status: 400 }));
+    const { svc } = build();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const refus = (svc as any).feda('POST', '/transactions', {});
+    await expect(refus).rejects.toThrow(/pas disponible pour le moment.*Flooz/);
+    await expect(refus).rejects.not.toThrow(/hebdomadaire/);
+  });
+
   it('plafond connu (FEDAPAY_MAX_XOF) : exposé à la config publique', () => {
     process.env.FEDAPAY_MAX_XOF = '20000';
     expect(build().svc.publicConfig()).toMatchObject({ fedapay: true, fedapayMaxXof: 20000 });

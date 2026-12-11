@@ -193,6 +193,11 @@ export class PaymentsService {
         const msgs: string[] = Object.values(data.errors as Record<string, unknown>).flat().map(String);
         const limit = msgs.map((m) => /maximum[^\d]*(\d[\d\s.]*)/i.exec(m)?.[1]).find(Boolean);
         if (limit) throw new BadRequestException(this.limitMessage(Number(limit.replace(/\D/g, ''))));
+        // Aucun champ en cause : c'est le compte lui-même qui est bloqué (ex. quota de transactions par semaine atteint). La raison
+        // est dans « message » (déjà journalisée ci-dessus) ; le client, lui, a seulement besoin de savoir comment payer autrement.
+        if (!msgs.length) {
+          throw new BadRequestException("Le paiement en ligne n'est pas disponible pour le moment. Choisis Flooz, Mixx by Yas ou espèces. Inscription déjà enregistrée ? Annule-la, puis réinscris-toi avec l'un de ces moyens.");
+        }
         throw new BadRequestException(`FedaPay a refusé la transaction : ${msgs.join(' ')}`);
       }
       throw new ServiceUnavailableException('Le paiement en ligne est momentanément indisponible.');

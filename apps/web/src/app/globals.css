@@ -296,6 +296,9 @@ tr:hover td { background: var(--hover-2); }
     transform: translateX(-100%); transition: transform .25s ease; box-shadow: 0 0 60px rgba(0,0,0,.5);
   }
   .console-sidebar.console-sidebar-open { transform: translateX(0); }
+  /* Le menu est plus long qu'un petit écran : il défile, sans écraser ses entrées. */
+  .console-sidebar { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .console-sidebar > * { flex-shrink: 0; }
   .console-backdrop.console-backdrop-open { display: block; position: fixed; inset: 0; z-index: 240; background: rgba(6,6,10,.6); backdrop-filter: blur(3px); }
 }
 
@@ -521,6 +524,28 @@ input:focus, select:focus { outline: none; border-color: #22D3EE !important; box
 
 /* Fiche tournoi : bouton d'inscription fixe, uniquement sur petit écran (au-dessus de la barre d'onglets du bas). */
 .reg-sticky { display: none; }
+@media (max-width: 1024px) {
+  /* le bouton fixe remplace celui du bloc d'inscription */
+  .reg-has-sticky .reg-inline { display: none !important; }
+  .reg-has-sticky { padding-bottom: 76px; }
+}
+
+/* ===== Paiement direct (quand le paiement en ligne est suspendu) ===== */
+.pay-direct { width: 100%; max-width: 420px; margin: 0 auto 14px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.pay-off { width: 100%; background: var(--surface-4); color: var(--text-faint); border: 1px dashed var(--border-strong); border-radius: 12px; padding: 11px 16px; font-weight: 750; font-size: 13.5px; cursor: not-allowed; font-family: inherit; }
+.pay-step { display: flex; align-items: center; gap: 9px; margin-top: 4px; font-size: 13.5px; font-weight: 750; color: var(--text); }
+.pay-step-n { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: rgba(34, 211, 238, .15); color: #22D3EE; font-size: 12px; font-weight: 800; }
+.pay-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pay-num { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px 6px 12px; }
+.pay-num-label { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.pay-num-value { font-family: 'JetBrains Mono', monospace; font-size: clamp(14px, 4.2vw, 17px); font-weight: 800; color: var(--text); white-space: nowrap; user-select: all; }
+.pay-wa { display: block; text-align: center; background: #25D366; color: #04220f; border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; text-decoration: none; }
+.pay-or { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--text-muted); text-align: center; }
+.pay-or b { color: var(--text); }
+.pay-deadline { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; border: 1px solid #FB718588; background: rgba(251, 113, 133, .1); border-radius: 12px; padding: 10px 14px; }
+.pay-deadline span { font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: #FB7185; }
+.pay-deadline b { font-family: 'JetBrains Mono', monospace; font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+.pay-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; width: 100%; }
 @media (max-width: 1024px) {
   .reg-sticky { display: block; position: fixed; left: 0; right: 0; bottom: 64px; z-index: 44; padding: 10px 16px; background: linear-gradient(180deg, transparent, var(--bar-bg-3) 40%); }
 }

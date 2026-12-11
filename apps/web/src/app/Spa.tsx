@@ -276,24 +276,23 @@ function payTimeLeft(ms: number): string {
   const days = Math.floor(s / 86400);
   return `${days ? `${days} j ` : ""}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
-/** Paiement en ligne suspendu : le bouton reste visible mais grisé, avec la marche à suivre pour payer en direct. */
+/** Paiement en ligne suspendu : bouton grisé, puis la marche à suivre — les numéros, la capture, ou sur place avant le délai. */
 function onlinePaused(S: State): string {
   const c = S.payConfig;
   if (!c?.fedapay || !c.paused) return "";
   const digits = String(c.whatsapp || "").replace(/\D/g, "");
-  const num = (label: string, value: string | null | undefined) => value ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 14px"><span style="font-size:12.5px;font-weight:700;color:var(--text-muted)">${label}</span><span style="font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:var(--text);user-select:all;white-space:nowrap">${escHtml(value)}</span></div>` : "";
   const end = c.deadline ? Date.parse(c.deadline) : NaN;
   const endText = Number.isFinite(end) ? payDeadlineText(end) : "";
-  const timer = endText ? `<div style="margin:12px 0 0;border:1px solid #FB718588;background:rgba(251,113,133,.1);border-radius:12px;padding:12px 14px">
-      <div style="font-size:11px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#FB7185">Délai limite de paiement : ${endText}</div>
-      <div data-paydeadline="${end}" role="timer" style="font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:800;color:var(--text);margin-top:4px;font-variant-numeric:tabular-nums">${payTimeLeft(end - Date.now())}</div>
-    </div>` : "";
-  return `<div style="width:100%;max-width:420px;margin:0 auto 12px;text-align:center">
-    <button disabled aria-disabled="true" style="width:100%;background:var(--surface-4);color:var(--text-faint);border:1px dashed var(--border-strong);border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:not-allowed;font-family:inherit">Paiement en ligne (FedaPay) indisponible</button>
-    <p style="margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--text-muted)">Paie directement par <b style="color:var(--text)">Flooz ou Yas</b> et envoie la capture de la transaction sur WhatsApp, ou <b style="color:var(--text)">paie sur place${endText ? " avant le délai limite" : ""}</b> : nous validerons ton inscription.</p>
-    ${timer}
-    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;text-align:left">${num("Flooz", c.flooz)}${num("Yas", c.yas)}</div>
-    ${digits ? `<a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px;background:#25D366;color:#04220f;border-radius:10px;padding:10px 18px;font-weight:800;font-size:13.5px;text-decoration:none">Envoyer la capture · WhatsApp ${escHtml(c.whatsapp || "")}</a>` : ""}
+  const num = (label: string, value: string | null | undefined, color: string) => value
+    ? `<div class="pay-num" style="border-top:3px solid ${color}"><span class="pay-num-label">${label}</span><span class="pay-num-value">${escHtml(value)}</span></div>` : "";
+  const step = (n: number, text: string) => `<div class="pay-step"><span class="pay-step-n">${n}</span>${text}</div>`;
+  return `<div class="pay-direct">
+    <button disabled aria-disabled="true" class="pay-off">Paiement en ligne indisponible</button>
+    ${step(1, "Envoie le montant par Flooz ou Yas")}
+    <div class="pay-nums">${num("Flooz", c.flooz, "#FB923C")}${num("Yas", c.yas, "#FBBF24")}</div>
+    ${digits ? `${step(2, "Envoie la capture sur WhatsApp")}<a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" class="pay-wa">Envoyer ma capture</a>` : ""}
+    <p class="pay-or">Ou <b>paie sur place${endText ? " avant le délai limite" : ""}</b>. Nous validerons ton inscription.</p>
+    ${endText ? `<div class="pay-deadline"><span>Délai limite : ${endText}</span><b data-paydeadline="${end}" role="timer">${payTimeLeft(end - Date.now())}</b></div>` : ""}
   </div>`;
 }
 /** Fenêtre de partage d'un tournoi ou d'un événement — le lien pointe vers sa page publique (/tournois/<id>
@@ -5788,10 +5787,11 @@ function pTournoi(S: State) {
     const isPending = myReg?.status === "pending";
     const fee: number = t.entryFeeXof || 0;
     let action: string;
+    let regDiscount = 0; // réduction en points fidélité en cours, reprise par le bouton fixe du téléphone
     if (manage) {
       action = `<button data-launch="${t.id}" ${S.detailBusy ? "disabled" : ""} style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${S.detailBusy ? "default" : "pointer"};opacity:${S.detailBusy ? ".6" : "1"};box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.bolt)}${S.detailBusy ? "Lancement…" : t.publication === "DRAFT" ? "Lancer en test" : "Lancer le tournoi"}</button>`;
     } else if (!S.user) {
-      action = `<button data-auth-open="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.user, 18)}Se connecter pour s'inscrire</button>`;
+      action = `<button class="reg-inline" data-auth-open="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.user, 18)}Se connecter pour s'inscrire</button>`;
     } else if (isPending) {
       action = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px;color:#FBBF24;font-weight:750;font-size:15px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);border-radius:12px;padding:12px 22px">${ic(I.warn, 17)}Paiement en attente de confirmation (${money(myReg!.amountXof)})</span>${onlinePaused(S)}${myReg!.regId && onlinePayOn(S) && ONLINE_PAY.includes(myReg!.method || "") ? `<button data-payretry="registration|${myReg!.regId}|${myReg!.method}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14.5px;cursor:pointer">Réessayer le paiement en ligne</button>` : ""}<button data-unreg="${t.id}" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:10px;padding:9px 16px;font-weight:700;font-size:12.5px;cursor:pointer">Annuler l'inscription</button></div>`;
     } else if (isReg) {
@@ -5803,6 +5803,7 @@ function pTournoi(S: State) {
       const maxPoints = Math.max(0, Math.min(S.loyaltyBalance, Math.floor(maxXof / ly.pointValueXof)));
       const chosenPoints = Math.min(S.regPointsToRedeem, maxPoints);
       const discount = chosenPoints * ly.pointValueXof;
+      regDiscount = discount;
       const netFee = Math.max(0, fee - discount);
       const loyaltyBox = maxPoints > 0 ? `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:12px 14px;width:100%;max-width:320px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
@@ -5819,25 +5820,25 @@ function pTournoi(S: State) {
       </div>` : "";
       action = `<div style="display:flex;flex-direction:column;align-items:center;gap:14px">
         ${netFee > 0 ? onlinePaused(S) : ""}
-        ${onlinePayOn(S, netFee) ? "" : `<div><div style="color:var(--text-muted);font-size:12.5px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${chips}</div></div>`}
+        ${onlinePayOn(S, netFee) ? "" : `<div style="width:100%;max-width:420px"><div style="color:var(--text-muted);font-size:12.5px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div><div class="pay-chips">${chips}</div></div>`}
         ${loyaltyBox}
-        <button ${onlinePayOn(S, netFee) && netFee > 0 ? `data-payopen="reg"` : `data-reg="${t.id}" ${S.payPick || netFee === 0 ? "" : "disabled"}`} style="display:inline-flex;align-items:center;gap:8px;background:${onlinePayOn(S) || S.payPick || netFee === 0 ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${onlinePayOn(S) || S.payPick || netFee === 0 ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${onlinePayOn(S) || S.payPick || netFee === 0 ? "pointer" : "default"};box-shadow:${onlinePayOn(S) || S.payPick || netFee === 0 ? "0 0 34px rgba(34,211,238,.24)" : "none"}">${ic(I.plus, 18)}${onlinePayOn(S) && netFee > 0 ? "Payer l'inscription" : "S'inscrire"} · ${discount > 0 ? `<span style="text-decoration:line-through;opacity:.6;font-weight:600;font-size:13px">${money(fee)}</span> ` : ""}${money(netFee)}</button>
+        <button class="reg-inline" ${onlinePayOn(S, netFee) && netFee > 0 ? `data-payopen="reg"` : `data-reg="${t.id}" ${S.payPick || netFee === 0 ? "" : "disabled"}`} style="display:inline-flex;align-items:center;gap:8px;background:${onlinePayOn(S) || S.payPick || netFee === 0 ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${onlinePayOn(S) || S.payPick || netFee === 0 ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${onlinePayOn(S) || S.payPick || netFee === 0 ? "pointer" : "default"};box-shadow:${onlinePayOn(S) || S.payPick || netFee === 0 ? "0 0 34px rgba(34,211,238,.24)" : "none"}">${ic(I.plus, 18)}${onlinePayOn(S) && netFee > 0 ? "Payer l'inscription" : "S'inscrire"} · ${discount > 0 ? `<span style="text-decoration:line-through;opacity:.6;font-weight:600;font-size:13px">${money(fee)}</span> ` : ""}${money(netFee)}</button>
       </div>`;
     } else {
-      action = `<button data-reg="${t.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.plus, 18)}S'inscrire au tournoi</button>`;
+      action = `<button class="reg-inline" data-reg="${t.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.plus, 18)}S'inscrire au tournoi</button>`;
     }
     const regClosed = !manage && !isReg && !isPending && t.publication === "CLOSED";
     if (regClosed) action = `<div style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#FBBF24;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px">${ic(I.warn, 18)}Inscriptions closes</div>`;
     const questions: Detail[] = regClosed ? [] : t.questions ?? [];
     if (questions.length && !manage && S.user && !isPending && !isReg) {
       const qInp = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;margin-top:6px";
-      action = `<div style="border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:18px;width:100%;max-width:380px;text-align:left;margin-bottom:6px">${questions.map((q: Detail, i: number) => `<label style="display:block;font-size:12.5px;color:var(--text-muted);font-weight:650;margin-bottom:10px">${escHtml(q.label)}${q.required ? ` <span style="color:#FB7185">*</span>` : ""}<input id="reg-q-${t.id}-${i}" data-draft="1" value="${escAttr(REPORT_DRAFT[`reg-q-${t.id}-${i}`] ?? "")}" maxlength="300" style="${qInp}" /></label>`).join("")}</div>${action}`;
+      action = `<div style="border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:16px;width:100%;max-width:420px;text-align:left;margin:0 auto 14px">${questions.map((q: Detail, i: number) => `<label style="display:block;font-size:12.5px;color:var(--text-muted);font-weight:650;margin-bottom:10px">${escHtml(q.label)}${q.required ? ` <span style="color:#FB7185">*</span>` : ""}<input id="reg-q-${t.id}-${i}" data-draft="1" value="${escAttr(REPORT_DRAFT[`reg-q-${t.id}-${i}`] ?? "")}" maxlength="300" style="${qInp}" /></label>`).join("")}</div>${action}`;
     }
     if (t.teamSize && !manage && !regClosed && S.user && !isPending && !isReg) {
       const draft = S.teamDraft || { name: "", members: [] as string[] };
       const inp = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px";
       const rows = Array.from({ length: t.teamSize }, (_, i) => `<input id="team-m-${i}" value="${escAttr(draft.members[i] ?? (i === 0 ? S.user?.displayName : ""))}" placeholder="${i === 0 ? "Toi (capitaine)" : `Joueur ${i + 1}`}" maxlength="40" style="${inp}" />`).join("");
-      action = `<div style="border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:18px;width:100%;max-width:380px;text-align:left;margin-bottom:6px">
+      action = `<div style="border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:16px;width:100%;max-width:420px;text-align:left;margin:0 auto 14px">
         <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:10px">Ton équipe (${t.teamSize} joueurs)</div>
         <input id="team-name" value="${escAttr(draft.name)}" placeholder="Nom de l'équipe" maxlength="40" style="${inp};margin-bottom:10px" />
         <div style="display:flex;flex-direction:column;gap:8px">${rows}</div>
@@ -6034,11 +6035,18 @@ function pTournoi(S: State) {
     </div>`;
     const left = `<div class="rise d1 detail-left tf-col" style="flex:1;min-width:0;padding:24px 40px 44px;border-right:1px solid var(--surface-3)">${statTiles}${formatInfo}${manage && t.status === "setup" ? setupConfigCard(S, t) : ""}${participantsAndPools}${pendingPanel}</div>`;
     const right = `<div class="rise d2 stack-sidebar tf-col" style="width:340px;flex:none;padding:24px 28px 44px">${actionRail}</div>`;
-    // Sur téléphone, le bloc d'inscription est tout en bas de la page : bouton fixe qui y mène (inscription encore possible seulement).
-    const regSticky = !manage && !isReg && !isPending && !full
-      ? `<div class="reg-sticky"><button data-act="scroll-reg" class="btn-primary" style="${BTN_PRIMARY};width:100%;justify-content:center;padding:14px 20px;font-size:15.5px">${ic(I.plus, 18)}${S.user ? "S'inscrire" : "Participer"}${fee > 0 ? ` · ${money(fee)}` : " · Gratuit"}</button></div>`
-      : "";
-    return `<main class="rise tf" style="width:100%"><div class="tf-head" style="padding:28px 44px 0">${head}${pubBar}${predictionsCard(S, t, manage)}${editCard}</div><div style="display:flex;align-items:flex-start;flex-wrap:wrap">${left}${right}</div>${wizModal}</main>${regSticky}`;
+    // Sur téléphone, un seul bouton d'inscription : fixe en bas de l'écran. Il agit directement ; s'il manque le choix du
+    // moyen de paiement, il y conduit. (Sur ordinateur, c'est le bouton du bloc d'inscription.)
+    let regSticky = "";
+    if (!manage && !isReg && !isPending && !full && !regClosed) {
+      const due = fee > 0 ? Math.max(0, fee - regDiscount) : 0;
+      const online = onlinePayOn(S, due) && due > 0;
+      const choose = !!S.user && due > 0 && !online && !S.payPick;
+      const attrs = !S.user ? `data-auth-open="1"` : choose ? `data-act="scroll-pay"` : online ? `data-payopen="reg"` : `data-reg="${t.id}"`;
+      const label = !S.user ? "Se connecter pour s'inscrire" : choose ? "Choisir mon moyen de paiement" : `${online ? "Payer l'inscription" : "S'inscrire"}${fee > 0 ? ` · ${money(due)}` : " · Gratuit"}`;
+      regSticky = `<div class="reg-sticky"><button ${attrs} class="btn-primary" style="${BTN_PRIMARY};width:100%;justify-content:center;padding:14px 20px;font-size:15.5px">${choose ? "" : ic(S.user ? I.plus : I.user, 18)}${label}</button></div>`;
+    }
+    return `<main class="rise tf" style="width:100%"><div class="tf-head" style="padding:28px 44px 0">${head}${pubBar}${predictionsCard(S, t, manage)}${editCard}</div><div class="${regSticky ? "reg-has-sticky" : ""}" style="display:flex;align-items:flex-start;flex-wrap:wrap">${left}${right}</div>${wizModal}</main>${regSticky}`;
   }
 
   const poolsHtml = `<div class="rise">${poolsPager(S, t, manage, t.pools)}</div>`;
@@ -11279,6 +11287,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setTimeout(() => window.print(), 60);
     }
     else if (d.showclose !== undefined) { goBack(() => { const id = S.openId; if (id) openDetail(id); else setS((s) => ({ ...s, page: "accueil", openId: null, detail: null })); }); }
+    else if (d.act === "scroll-pay") { (document.querySelector(".pay-chips") ?? document.getElementById("reg-rail"))?.scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (d.act === "scroll-reg") { document.getElementById("reg-rail")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (d.act === "dashrefresh") { void loadDashboard(); }
     else if (d.act === "totop") { window.scrollTo({ top: 0, behavior: "smooth" }); }

@@ -72,6 +72,14 @@ export class EventsController {
 
   /* ---------- Gestion (organisateur propriétaire ou admin) ---------- */
 
+  /** Toutes les inscriptions à confirmer des tournois de l'événement, rangées par jeu. */
+  @Get(':id/pending-registrations')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ORGANIZER', 'ADMIN')
+  pendingRegistrations(@Param('id') id: string, @CurrentUser() user: JwtUser) {
+    return this.events.pendingRegistrations(id, user);
+  }
+
   @Get(':id/manage')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ORGANIZER', 'ADMIN')

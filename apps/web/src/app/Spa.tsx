@@ -128,7 +128,7 @@ type State = {
   creditsMe: { balance: number; freeTournamentsUsed: number; freeTournaments: number; priceXof: number; history: Detail[]; purchases: Detail[] } | null;
   creditBuyQty: number; creditBuyPay: string; creditBuyBusy: boolean;
   // Passerelles de paiement en ligne activées côté API (GET /api/payments/config) — null tant que non chargé.
-  payConfig: { fedapay: boolean; fedapayMaxXof?: number | null; paused?: boolean; whatsapp?: string | null; flooz?: string | null; yas?: string | null } | null;
+  payConfig: { fedapay: boolean; fedapayMaxXof?: number | null; paused?: boolean; whatsapp?: string | null; flooz?: string | null; yas?: string | null; deadline?: string | null } | null;
   // Fenêtre « Choisis ton moyen de paiement » ouverte depuis l'inscription, le panier ou l'achat de crédits.
   payModal: "reg" | "cart" | "credit" | null;
   // Événements : liste publique, page ouverte, et gestion (console organisateur/admin).
@@ -182,6 +182,8 @@ type State = {
   orgData: Detail | null;
   poolFinal: Detail | null;
   preview: Detail | null;
+  /** Fenêtre « Inscriptions en attente » d'un événement ; `ask` : inscription dont on demande de confirmer le paiement. */
+  pending?: { eventId: string; data: Detail | null; error?: string; ask?: string | null; busy?: string | null } | null;
   stageOpen?: boolean; // panneau « second tour de poules » déplié
   scoreReports: Detail | null;
   // Match DÉJÀ joué en cours de correction (crayon) — id de son entrée de journal (t.log), ou null.
@@ -261,15 +263,35 @@ function onlinePayOn(S: State, amount = 0): boolean {
   if (!c) return false;
   return !!(c.fedapay && !c.paused && !(c.fedapayMaxXof && amount > c.fedapayMaxXof));
 }
+/** « aujourd'hui à 20h00 », sinon « le 11/12 à 20h00 » (heure de Lomé = UTC). */
+function payDeadlineText(end: number): string {
+  const d = new Date(end);
+  const hm = `${String(d.getUTCHours()).padStart(2, "0")}h${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  const sameDay = d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10);
+  return sameDay ? `aujourd'hui à ${hm}` : `le ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")} à ${hm}`;
+}
+function payTimeLeft(ms: number): string {
+  if (ms <= 0) return "Délai dépassé";
+  const s = Math.floor(ms / 1000), p = (n: number) => String(n).padStart(2, "0");
+  const days = Math.floor(s / 86400);
+  return `${days ? `${days} j ` : ""}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
 /** Paiement en ligne suspendu : le bouton reste visible mais grisé, avec la marche à suivre pour payer en direct. */
 function onlinePaused(S: State): string {
   const c = S.payConfig;
   if (!c?.fedapay || !c.paused) return "";
   const digits = String(c.whatsapp || "").replace(/\D/g, "");
   const num = (label: string, value: string | null | undefined) => value ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 14px"><span style="font-size:12.5px;font-weight:700;color:var(--text-muted)">${label}</span><span style="font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:var(--text);user-select:all;white-space:nowrap">${escHtml(value)}</span></div>` : "";
+  const end = c.deadline ? Date.parse(c.deadline) : NaN;
+  const endText = Number.isFinite(end) ? payDeadlineText(end) : "";
+  const timer = endText ? `<div style="margin:12px 0 0;border:1px solid #FB718588;background:rgba(251,113,133,.1);border-radius:12px;padding:12px 14px">
+      <div style="font-size:11px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#FB7185">Délai limite de paiement : ${endText}</div>
+      <div data-paydeadline="${end}" role="timer" style="font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:800;color:var(--text);margin-top:4px;font-variant-numeric:tabular-nums">${payTimeLeft(end - Date.now())}</div>
+    </div>` : "";
   return `<div style="width:100%;max-width:420px;margin:0 auto 12px;text-align:center">
     <button disabled aria-disabled="true" style="width:100%;background:var(--surface-4);color:var(--text-faint);border:1px dashed var(--border-strong);border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:not-allowed;font-family:inherit">Paiement en ligne (FedaPay) indisponible</button>
-    <p style="margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--text-muted)">Paie directement par <b style="color:var(--text)">Flooz ou Yas</b> et envoie la capture de la transaction sur WhatsApp, ou <b style="color:var(--text)">paie sur place</b> : nous validerons ton inscription.</p>
+    <p style="margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--text-muted)">Paie directement par <b style="color:var(--text)">Flooz ou Yas</b> et envoie la capture de la transaction sur WhatsApp, ou <b style="color:var(--text)">paie sur place${endText ? " avant le délai limite" : ""}</b> : nous validerons ton inscription.</p>
+    ${timer}
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;text-align:left">${num("Flooz", c.flooz)}${num("Yas", c.yas)}</div>
     ${digits ? `<a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px;background:#25D366;color:#04220f;border-radius:10px;padding:10px 18px;font-weight:800;font-size:13.5px;text-decoration:none">Envoyer la capture · WhatsApp ${escHtml(c.whatsapp || "")}</a>` : ""}
   </div>`;
@@ -3159,6 +3181,7 @@ function adminSite(S: State) {
   const onlinePaySec = sec("Paiement en ligne (FedaPay)", `
     <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px"><input id="op-paused" type="checkbox" ${op.paused ? "checked" : ""} style="width:18px;height:18px" />Suspendre le paiement en ligne : le bouton est grisé, les joueurs paient par Flooz, Yas ou sur place.</label>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px"><label style="${lbl}">Numéro qui reçoit les paiements Flooz<input id="op-flooz" value="${escAttr(op.flooz ?? "99 35 50 94")}" maxlength="30" style="${adminInp}" /></label><label style="${lbl}">Numéro qui reçoit les paiements Yas<input id="op-yas" value="${escAttr(op.yas ?? "90 12 54 50")}" maxlength="30" style="${adminInp}" /></label></div>
+    <label style="${lbl};display:block;margin-top:14px;max-width:320px">Délai limite de paiement (heure de Lomé, vide = aucun)<input id="op-deadline" type="datetime-local" value="${escAttr(String(op.deadline ?? "2026-12-11T20:00:00Z").slice(0, 16))}" style="${adminInp}" /></label>
     ${autoBlocked ? `<p style="margin:10px 0 0;font-size:12.5px;color:#FBBF24">Suspendu automatiquement : FedaPay a bloqué le compte. Nouvel essai possible à ${new Date(Number(op.blockedUntil)).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.</p>` : ""}`);
 
   const heroSec = sec("Accueil · section principale (héro)", `
@@ -6963,6 +6986,49 @@ function eventCard(ev: Detail): string {
     </div></div>`;
 }
 
+/** Toutes les inscriptions à confirmer d'un événement, jeu par jeu. */
+function pendingModal(S: State): string {
+  const p = S.pending;
+  if (!p) return "";
+  const d = p.data;
+  const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const btn = "border-radius:9px;padding:9px 13px;font-weight:750;font-size:12.5px;cursor:pointer;font-family:inherit";
+  const row = (r: Detail) => {
+    const digits = String(r.whatsapp || "").replace(/\D/g, "");
+    // Numéro saisi sans indicatif : on suppose le Togo (8 chiffres).
+    const wa = digits.length === 8 ? `228${digits}` : digits;
+    const action = r.started
+      ? `<span style="font-size:12px;color:var(--text-faint)">Tournoi déjà démarré</span>`
+      : p.busy === r.id
+        ? `<span style="font-size:12.5px;color:var(--text-muted)">Confirmation…</span>`
+        : p.ask === r.id
+          ? `<button data-pendconfirm="${r.tournamentId}|${r.id}" style="${btn};background:#34D399;color:#04220f;border:0">Oui, argent reçu</button><button data-pendask="" style="${btn};background:transparent;color:var(--text-muted);border:1px solid var(--border-strong)">Non</button>`
+          : `<button data-pendask="${r.id}" style="${btn};background:#22D3EE;color:#04222a;border:0">Confirmer le paiement</button>`;
+    return `<div style="display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--surface-4)">
+      <div style="flex:1;min-width:190px">
+        <div style="font-weight:750;font-size:14px;overflow-wrap:anywhere">${escHtml(r.playerName)}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;line-height:1.6">${money(r.amountXof)}${r.paymentMethod ? " · " + escHtml(r.paymentMethod) : ""} · ${when(r.createdAt)}<br>${escHtml(r.tournamentName)} · ${escHtml(r.email)}</div>
+      </div>
+      ${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer" style="${btn};background:transparent;border:1px solid #25D36688;color:#25D366;text-decoration:none">WhatsApp ${escHtml(r.whatsapp)}</a>` : ""}
+      <span style="display:flex;gap:7px;align-items:center">${action}</span>
+    </div>`;
+  };
+  const body = p.error ? `<p style="color:#FB7185;margin:20px 0">${escHtml(p.error)}</p>`
+    : !d ? `<p style="color:var(--text-muted);text-align:center;margin:30px 0">Chargement…</p>`
+    : !d.total ? `<p style="color:var(--text-muted);text-align:center;margin:30px 0">Aucune inscription en attente. Tout est à jour.</p>`
+    : `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px">${d.games.map((g: Detail) => `<span style="font-size:12px;font-weight:750;border:1px solid var(--border-strong);border-radius:99px;padding:5px 11px;color:var(--text-muted)">${escHtml(g.game)} <b style="color:#FBBF24">${g.registrations.length}</b></span>`).join("")}</div>
+      ${d.games.map((g: Detail) => `<section style="margin-top:18px"><h4 style="font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1px;margin:0 0 6px">${escHtml(g.game)} <span style="color:#FBBF24">· ${g.registrations.length}</span></h4>${g.registrations.map(row).join("")}</section>`).join("")}`;
+  return `<div data-pendclose="1" style="position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,6,10,.76);backdrop-filter:blur(6px)">
+    <div data-stop="1" style="width:100%;max-width:720px;max-height:92vh;display:flex;flex-direction:column;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:18px;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)">
+        <div style="flex:1;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:25px;letter-spacing:1px;line-height:1.05">Inscriptions en attente</div>
+        ${d?.total ? `<div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">${d.total} à confirmer · ${money(d.totalXof)}</div>` : ""}</div>
+        <button data-pendclose="1" aria-label="Fermer" style="display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 15)}</button>
+      </div>
+      <div id="pend-body" style="padding:16px 20px 20px;overflow-y:auto">${body}</div>
+    </div></div>`;
+}
+
 /** Page publique « Événements » : tous les événements publiés, en direct d'abord. */
 function pEvenements(S: State) {
   const list = S.events;
@@ -6991,6 +7057,7 @@ function pEvenement(S: State) {
   const shareEvBtn = `<button data-share="evenement|${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.share, 15)}Partager</button>`;
   const actions = isOwner
     ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${shareEvBtn}${showBtn}
+        <button data-evpending="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.5);color:#FBBF24;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.user, 15)}Inscriptions en attente</button>
         <button data-evedit="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.edit, 15)}Gérer l'événement</button>
         <button data-act="create-open" data-evid="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:${accent};color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Créer un tournoi ici</button>
         ${ev.status !== "PUBLISHED" ? `<span style="align-self:center;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FBBF24">Brouillon — non visible du public</span>` : ""}
@@ -7297,7 +7364,7 @@ function renderPageBody(S: State) {
   if (S.page === "tournoi" && canManage(S) && S.detail && S.detail.status === "live") return `<div data-force-theme="dark">${regiePage(S)}</div>`;
   if (RAIL_PAGES[S.page]) {
     const activeKey = S.page === "tournoi" ? "tournois" : S.page === "evenement" ? "evenements" : S.page === "club" ? "classements" : S.page;
-    return railShell(S, activeKey, RAIL_PAGES[S.page](S)) + cartDrawer(S) + confirmModal(S) + matchCorrectModal(S) + poolFinalModal(S) + previewModal(S);
+    return railShell(S, activeKey, RAIL_PAGES[S.page](S)) + cartDrawer(S) + confirmModal(S) + matchCorrectModal(S) + poolFinalModal(S) + previewModal(S) + pendingModal(S);
   }
   const body = S.page === "auth" ? pAuth(S)
     : S.page === "mentions-legales" ? pLegal(S, "legal")
@@ -8748,7 +8815,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     for (const p of partnerRows) { const im = await tryUpload(`pt-${p.key}-logo`); if (im) p.logoUrl = im; }
     for (const a of adRows) { const im = await tryUpload(`ad-${a.key}-img`); if (im) a.imageUrl = im; }
     const brand = { name1: val("b-name1").trim() || "Miabe", name2: val("b-name2").trim(), logoUrl };
-    const onlinePay = { paused: !!(document.getElementById("op-paused") as HTMLInputElement | null)?.checked, blockedUntil: Number(S.site?.onlinePay?.blockedUntil || 0), flooz: val("op-flooz").trim(), yas: val("op-yas").trim() };
+    const onlinePay = { paused: !!(document.getElementById("op-paused") as HTMLInputElement | null)?.checked, blockedUntil: Number(S.site?.onlinePay?.blockedUntil || 0), flooz: val("op-flooz").trim(), yas: val("op-yas").trim(), deadline: val("op-deadline") ? `${val("op-deadline")}:00Z` : "" };
     const contact = Object.fromEntries(["email", "phone", "whatsapp", ...SOCIALS.map(([k]) => k)].map((k) => [k, val(`ct-${k}`).trim()]));
     const hero = {
       kicker: val("h-kicker").trim(), title: val("h-title"), subtitle: val("h-sub").trim(),
@@ -9119,6 +9186,23 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       else setS((s) => ({ ...s, siteMsg: "Enregistrement impossible." }));
     } catch { setS((s) => ({ ...s, siteMsg: "API injoignable." })); }
   }
+  async function openPending(eventId: string) {
+    setS((s) => ({ ...s, pending: { eventId, data: s.pending?.eventId === eventId ? s.pending.data : null } }));
+    try {
+      const r = await fetch(`${API}/api/events/${eventId}/pending-registrations`, { headers: authHeaders() });
+      const data = await r.json().catch(() => null);
+      setS((s) => (s.pending?.eventId === eventId ? { ...s, pending: r.ok ? { eventId, data } : { eventId, data: null, error: data?.message || "Chargement impossible." } } : s));
+    } catch { setS((s) => (s.pending ? { ...s, pending: { eventId, data: null, error: "API injoignable." } } : s)); }
+  }
+  async function confirmPending(eventId: string, tid: string, regId: string) {
+    setS((s) => (s.pending ? { ...s, pending: { ...s.pending, ask: null, busy: regId } } : s));
+    try {
+      const r = await fetch(`${API}/api/tournaments/${tid}/registrations/${regId}/confirm`, { method: "POST", headers: authHeaders() });
+      if (!r.ok) { const d = await r.json().catch(() => null); alert(d?.message || "Confirmation impossible."); }
+    } catch { alert("API injoignable."); }
+    await openPending(eventId);
+  }
+
   async function confirmRegPayment(tid: string, regId: string) {
     try {
       const r = await fetch(`${API}/api/tournaments/${tid}/registrations/${regId}/confirm`, { method: "POST", headers: authHeaders() });
@@ -9369,6 +9453,12 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.page, S.adminTab, S.user?.role]);
+
+  // Minuteur du délai de paiement.
+  useEffect(() => {
+    const id = setInterval(() => document.querySelectorAll<HTMLElement>("[data-paydeadline]").forEach((el) => { el.textContent = payTimeLeft(Number(el.dataset.paydeadline) - Date.now()); }), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // Comptes à rebours des événements : chiffres mis à jour à la seconde directement dans la page (sans re-rendu).
   useEffect(() => {
@@ -10251,7 +10341,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Déconnexion", message: "Tu vas être déconnecté de ton compte Miabe.", okLabel: "Se déconnecter", action: "logout" } }));
       return;
     }
-    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
+    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
     if (!el) return;
     const d = el.dataset;
     if (d.stop !== undefined) return; // clic à l'intérieur d'une modale : ne pas fermer
@@ -10833,6 +10923,10 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.preview) { const [tid, kind] = d.preview.split("|"); void openPreview(tid, kind === "finals"); }
     else if (d.stageopen !== undefined) { setS((s) => ({ ...s, stageOpen: !s.stageOpen })); }
     else if (d.previewclose !== undefined) { setS((s) => ({ ...s, preview: null })); }
+    else if (d.evpending) { void openPending(d.evpending); }
+    else if (d.pendclose !== undefined) { setS((s) => ({ ...s, pending: null })); }
+    else if (d.pendask !== undefined) { setS((s) => (s.pending ? { ...s, pending: { ...s.pending, ask: d.pendask || null } } : s)); }
+    else if (d.pendconfirm && S.pending) { const [tid, rid] = d.pendconfirm.split("|"); void confirmPending(S.pending.eventId, tid, rid); }
     else if (d.callmatch) { const [tid, key] = d.callmatch.split("|"); void notifyMatch(tid, key); }
     else if (d.uncall) { const [tid, key] = d.uncall.split("|"); act(`${API}/api/tournaments/${tid}/match-uncall`, { key }); }
     else if (d.boardplay) {

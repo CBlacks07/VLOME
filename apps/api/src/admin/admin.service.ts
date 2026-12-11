@@ -15,7 +15,7 @@ export const SETTING_KEYS = ['brand', 'hero', 'slides', 'partners', 'ads', 'loya
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
   brand: { name1: 'Miabe', name2: 'ESPORT', logoUrl: null },
   // paused : suspendu par l'admin ; blockedUntil : suspendu tout seul quand FedaPay bloque le compte.
-  onlinePay: { paused: false, blockedUntil: 0, flooz: '99 35 50 94', yas: '90 12 54 50' },
+  onlinePay: { paused: false, blockedUntil: 0, flooz: '99 35 50 94', yas: '90 12 54 50', deadline: '2026-12-11T20:00:00Z' },
   // Coordonnées affichées en pied de page (celles des mentions légales) ; un champ vide n'est pas affiché.
   contact: { email: 'miabeapeto@miabe-esport.community', phone: '+228 90 12 54 50', whatsapp: '', facebook: '', instagram: '', tiktok: '', youtube: '', discord: '' },
   loyalty: DEFAULT_LOYALTY_SETTINGS,

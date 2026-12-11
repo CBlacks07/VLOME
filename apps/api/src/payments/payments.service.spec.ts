@@ -64,10 +64,10 @@ describe('PaymentsService — plafond FedaPay et statuts automatiques', () => {
 
   it('compte FedaPay bloqué (quota hebdomadaire, sans champ en erreur) : on indique comment payer autrement', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ message: 'Vous avez excédé le nombre de transactions hebdomadaire requis. 10 transactions approuvées sont autorisées par semaine.\n', errors: {}, model: null }), { status: 400 }));
-    const { svc } = build({ setting: { findUnique: jest.fn().mockResolvedValue({ value: { whatsapp: '+228 11 22 33 44' } }) } });
+    const { svc } = build({ setting: { findUnique: jest.fn().mockResolvedValue({ value: { whatsapp: '+228 11 22 33 44', deadline: '2099-12-11T20:00:00Z' } }) } });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const refus = (svc as any).feda('POST', '/transactions', {});
-    await expect(refus).rejects.toThrow(/Flooz au 99 35 50 94 ou Yas au 90 12 54 50.*capture.*WhatsApp au \+228 11 22 33 44.*sur place/);
+    await expect(refus).rejects.toThrow(/Flooz au 99 35 50 94 ou Yas au 90 12 54 50.*capture.*WhatsApp au \+228 11 22 33 44.*sur place, avant le délai limite \(11\/12.*20:00\)/);
     await expect(refus).rejects.not.toThrow(/hebdomadaire/);
   });
 
@@ -77,7 +77,7 @@ describe('PaymentsService — plafond FedaPay et statuts automatiques', () => {
   });
 
   it('compte bloqué : mémorisé, et la config publique grise le paiement en ligne', async () => {
-    const store: Record<string, unknown> = {};
+    const store: Record<string, unknown> = { onlinePay: { deadline: '2099-12-11T20:00:00Z' } };
     const setting = {
       findUnique: jest.fn(async ({ where }: { where: { key: string } }) => (store[where.key] ? { value: store[where.key] } : null)),
       upsert: jest.fn(async ({ where, create }: { where: { key: string }; create: { value: unknown } }) => { store[where.key] = create.value; }),

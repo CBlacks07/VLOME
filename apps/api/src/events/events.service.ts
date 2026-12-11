@@ -95,6 +95,37 @@ export class EventsService {
     return Promise.all(rows.map(async (r) => this.view(r, await this.cardsOf(r.id))));
   }
 
+  /** Inscriptions en attente de paiement de tout l'événement, rangées par jeu (la plus ancienne d'abord). */
+  async pendingRegistrations(id: string, user: JwtUser) {
+    const ev = await this.prisma.event.findUnique({ where: { id }, select: { createdById: true } });
+    if (!ev) throw new NotFoundException('Événement introuvable.');
+    this.assertCanManage(ev, user);
+    const regs = await this.prisma.registration.findMany({
+      where: { paymentStatus: 'pending', tournament: { eventId: id } },
+      orderBy: { createdAt: 'asc' },
+      include: { user: { select: { email: true, phone: true } }, tournament: { select: { id: true, name: true, game: true, status: true } } },
+    });
+    const games = new Map<string, unknown[]>();
+    for (const r of regs) {
+      const game = r.tournament.game?.trim() || r.tournament.name;
+      const answers = Array.isArray(r.answers) ? (r.answers as { label?: string; value?: string }[]) : [];
+      const list = games.get(game) ?? [];
+      list.push({
+        id: r.id, tournamentId: r.tournament.id, tournamentName: r.tournament.name,
+        started: r.tournament.status !== 'DRAFT', // un tournoi démarré n'accepte plus de confirmation
+        playerName: r.playerName, amountXof: r.amountXof, paymentMethod: r.paymentMethod, createdAt: r.createdAt,
+        email: r.user.email,
+        whatsapp: answers.find((a) => /whats/i.test(a.label ?? ''))?.value || r.user.phone || null,
+      });
+      games.set(game, list);
+    }
+    return {
+      total: regs.length,
+      totalXof: regs.reduce((sum, r) => sum + r.amountXof, 0),
+      games: [...games.entries()].map(([game, registrations]) => ({ game, registrations })).sort((a, b) => b.registrations.length - a.registrations.length || a.game.localeCompare(b.game)),
+    };
+  }
+
   async detailForManager(id: string, user: JwtUser) {
     const ev = await this.prisma.event.findUnique({ where: { id } });
     if (!ev) throw new NotFoundException('Événement introuvable.');

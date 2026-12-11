@@ -232,7 +232,9 @@ type State = {
   usersFilter: string; roleMenu: string | null; // liste des comptes (admin) : filtre par rôle et menu de changement de rôle ouvert
   mailStatus: Detail | null; mailTest: { busy: boolean; ok: boolean; msg: string } | null;
   attachModal: { clubId: string; name: string; replace: boolean; email: string; busy: boolean; error: string; result: { email: string; password: string | null; created: boolean; emailed: boolean } | null } | null;
-  rosterEdit: Detail | null; clubEdit: Detail | null; rosterTab: "joueurs" | "clubs" | "jeux";
+  rosterEdit: Detail | null; clubEdit: Detail | null;
+  /** Admin « Joueurs & clubs » : onglet affiché (par défaut « À traiter » s'il y a quelque chose) et filtre de la liste. */
+  peopleTab?: "todo" | "players" | "clubs"; peopleFilter?: string;
   classementView: "joueurs" | "clubs" | "equipes" | "pronos"; // bascule joueurs / clubs sur la page Classements
   // Catalogue des jeux (site-wide, géré depuis l'admin) — noms canoniques proposés à la création
   // d'un tournoi pour éviter les doublons de casse/orthographe qui fausseraient classements/stats.
@@ -2715,7 +2717,7 @@ function consoleAccountHeader(S: State) {
 }
 
 const ADMIN_TABS: [string, string][] = [
-  ["apercu", "Pilotage"], ["events", "Événements"], ["site", "Site"], ["users", "Utilisateurs"], ["organisateurs", "Organisateurs"], ["clubs", "Clubs & associations"], ["joueurs", "Joueurs & jeux"], ["news", "Actualités"], ["galerie", "Galerie"], ["produits", "Produits"], ["fidelite", "Fidélité"], ["pronostics", "Pronostics"], ["paliers", "Paliers"], ["credits", "Crédits organisateur"], ["paiements", "Paiements"], ["commandes", "Commandes"],
+  ["apercu", "Pilotage"], ["events", "Événements"], ["site", "Site"], ["users", "Utilisateurs"], ["organisateurs", "Organisateurs"], ["clubs", "Joueurs & clubs"], ["jeux", "Jeux"], ["news", "Actualités"], ["galerie", "Galerie"], ["produits", "Produits"], ["fidelite", "Fidélité"], ["pronostics", "Pronostics"], ["paliers", "Paliers"], ["credits", "Crédits organisateur"], ["paiements", "Paiements"], ["commandes", "Commandes"],
   // Un administrateur reste un membre : il doit pouvoir modifier son profil et son mot de passe,
   // ce que seuls les joueurs et organisateurs pouvaient faire jusqu'ici.
   ["legal", "Pages légales"], ["compte", "Mon compte"],
@@ -2748,7 +2750,7 @@ const CLUB_TABS: [string, string][] = [["club", "Mon club"], ["integration", "In
 const ORG_TABS: [string, string][] = [["apercu", "Tableau de bord"], ["events", "Événements"], ["credits", "Crédits"], ["compte", "Mon compte"]];
 /** Icônes de la sidebar console par clé d'onglet — réutilise l'objet I déjà défini (aucune nouvelle icône). */
 const CONSOLE_TAB_ICON: Record<string, string> = {
-  apercu: I.bolt, events: I.crown, site: I.edit, users: I.user, organisateurs: I.crown, joueurs: I.crown, news: I.flame, galerie: I.image,
+  apercu: I.bolt, events: I.crown, site: I.edit, users: I.user, organisateurs: I.crown, joueurs: I.crown, jeux: I.bolt, news: I.flame, galerie: I.image,
   produits: I.cart, fidelite: I.medal, credits: I.cart, paiements: I.warn, commandes: I.cart, legal: I.edit, compte: I.user, club: I.crown, integration: I.extlink, clubs: I.crown, tournois: I.flame,
 };
 
@@ -3130,8 +3132,8 @@ function consolePage(S: State): string {
       S.adminTab === "site" ? adminSite(S) :
       S.adminTab === "users" ? adminUsers(S) :
       S.adminTab === "organisateurs" ? adminOrganizers(S) :
-      S.adminTab === "joueurs" ? adminRoster(S) :
-      S.adminTab === "clubs" ? adminClubs(S) :
+      S.adminTab === "jeux" ? adminGamesView(S) :
+      S.adminTab === "clubs" ? adminPeople(S) :
       S.adminTab === "news" ? adminNews(S) :
       S.adminTab === "galerie" ? adminGallery(S) :
       S.adminTab === "produits" ? adminProducts(S) :
@@ -3156,7 +3158,7 @@ function consolePage(S: State): string {
   // Une association arrive sur « Mon club » : on surligne cet onglet tant qu'aucun des siens n'est choisi.
   const shownTab = isAssoc && !ASSOC_TABS.some(([k]) => k === S.adminTab) ? "club" : S.adminTab;
   const shell = consoleShell({ ...S, adminTab: shownTab }, tabs, activeLabel, editor + body);
-  return shell + (S.creating ? tournamentWizard(S) : "") + cartDrawer(S) + confirmModal(S) + attachModal(S) + matchCorrectModal(S) + playerDetailModal(S);
+  return shell + (S.creating ? tournamentWizard(S) : "") + cartDrawer(S) + peopleSheet(S) + playerDetailModal(S) + confirmModal(S) + attachModal(S) + matchCorrectModal(S);
 }
 
 /** Onglet Site : identité (logo/nom), héro, slider « À la une », partenaires. */
@@ -3495,60 +3497,91 @@ function adminUsers(S: State) {
 }
 
 /** Onglet Joueurs : base de joueurs (roster) + clubs, gérée depuis l'admin — sert aussi à pré-remplir les participants à la création d'un tournoi. */
-function adminRoster(S: State) {
-  // inline-flex + nowrap + flex:none : sans ça, dès que la ligne manque de place, le bouton se
-  // rétrécit et son contenu se replie — l'icône se retrouvait au-dessus du libellé au lieu d'être
-  // à côté. C'est la rangée d'onglets qui passe à la ligne (flex-wrap), pas l'intérieur des boutons.
-  const tabBtn = (k: "joueurs" | "jeux", label: string) => `<button data-rostertab="${k}" style="display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none;font-size:12.5px;font-weight:700;border-radius:999px;padding:8px 15px;cursor:pointer;background:${S.rosterTab === k ? "rgba(34,211,238,.1)" : "var(--surface)"};border:1px solid ${S.rosterTab === k ? "#22D3EE" : "var(--border)"};color:${S.rosterTab === k ? "#22D3EE" : "var(--text-muted)"}">${label}</button>`;
-  const tabs = `<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">${tabBtn("joueurs", `${ic(I.user, 14)}Joueurs`)}${tabBtn("jeux", `${ic(I.bolt, 14)}Jeux`)}</div>`;
-  return tabs + (S.rosterTab === "jeux" ? adminGamesView(S) : adminRosterPlayers(S));
+/* ================= Admin · Joueurs & clubs : une liste à onglets, et la fiche de la ligne touchée sur le côté ================= */
+
+/** Filtre une liste à la frappe, directement dans la page (le champ garde le curseur). `needQuery` : liste cachée tant que rien n'est tapé. */
+function filterRows(listId: string, query: string) {
+  const list = document.getElementById(listId);
+  if (!list) return;
+  const q = coverKey(query);
+  const needQuery = list.dataset.needquery === "1";
+  const max = Number(list.dataset.max || 0);
+  let shown = 0;
+  list.querySelectorAll<HTMLElement>("[data-key]").forEach((row) => {
+    const ok = (!needQuery || !!q) && (!q || (row.dataset.key || "").includes(q)) && (!max || shown < max);
+    row.style.display = ok ? "flex" : "none";
+    if (ok) shown++;
+  });
+  const none = list.querySelector<HTMLElement>("[data-none]");
+  if (none) none.style.display = !shown && (!needQuery || !!q) ? "block" : "none";
 }
 
-function adminRosterPlayers(S: State) {
-  const roster: Detail[] = S.roster ?? [];
-  const clubs: Detail[] = S.clubs ?? [];
-  const e = S.rosterEdit;
-  const editor = e ? `<div style="border:1px solid rgba(34,211,238,.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">${e.id ? "Modifier le joueur" : "Ajouter un joueur"}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
-      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom<input id="ro-name" value="${escAttr(e.name)}" placeholder="Nom du joueur" style="${adminInp}" /></label>
-      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Ville<input id="ro-city" value="${escAttr(e.city)}" placeholder="Lomé, Kara…" style="${adminInp}" /></label>
-      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Club<select id="ro-club" style="${adminInp}"><option value="">— Sans club —</option>${clubs.map((c: Detail) => `<option value="${c.id}" ${e.clubId === c.id ? "selected" : ""}>${escAttr(c.name)}</option>`).join("")}</select></label>
-    </div>
-    <div style="display:flex;gap:10px;margin-top:14px"><button data-rostersave="${e.id || "new"}" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">${e.id ? "Enregistrer" : "Ajouter"}</button><button data-rostercancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
-  </div>` : "";
-  const q = S.adminSearch.trim().toLowerCase();
-  const filtered = q ? roster.filter((p: Detail) => `${p.name} ${p.clubName || ""} ${p.city || ""}`.toLowerCase().includes(q)) : roster;
-  const rows = filtered.length ? filtered.map((p: Detail) => `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--surface-4);flex-wrap:wrap">
-      ${avatar(p.name, p.avatarUrl, "width:36px;height:36px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:13px;font-weight:800;color:var(--text-muted);flex:none")}
-      <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${escHtml(p.name)}</div><div style="font-size:11.5px;color:var(--text-faint)">${[p.city, p.clubName].filter(Boolean).map(escHtml).join(" · ") || "—"}</div></div>
-      <span title="Points gagnés en tournoi (tous jeux)" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none;font-size:11px;color:${p.points > 0 ? "#22D3EE" : "var(--text-faint)"};font-weight:700">${ic(I.bolt, 11)}${p.points ?? 0} pts</span>
-      <div style="display:inline-flex;gap:6px">${btnSm(`data-playerview="${p.id}"`, "Voir le profil", "#7C82FF", "#7C82FF55")}${btnSm(`data-rosteredit="${p.id}"`, "Modifier", "#22D3EE", "#22D3EE55")}${btnSm(`data-rosterdel="${p.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)")}</div></div>`).join("")
-    : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${q ? "Aucun joueur trouvé." : "Base vide. Ajoute des joueurs ici, ou crée un tournoi — pense à les y ajouter aussi."}</div>`;
-  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`Base de joueurs (${roster.length})`)}<button data-rosteredit="new" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Ajouter un joueur</button></div>`;
-  return editor + `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px">${head}${adminSearchBar(S, "Nom, ville ou club…")}${scrollBox(rows)}<p style="color:var(--text-faint);font-size:11.5px;margin-top:12px">Ces joueurs sont proposés à la création d'un tournoi (« Depuis la base de joueurs »).</p></div>`;
+const peopleKey = (...parts: unknown[]) => parts.map((v) => coverKey(String(v ?? ""))).join("|");
+const CLUB_STATUS: Record<string, [string, string]> = { APPROVED: ["Actif", "#34D399"], PENDING: ["En attente", "#FBBF24"], REJECTED: ["Refusé", "#FB7185"] };
+const clubBadge = (status: string) => { const [label, color] = CLUB_STATUS[status] || [status, "var(--text-muted)"]; return `<span style="font-size:10.5px;font-weight:800;color:${color};border:1px solid ${color};border-radius:99px;padding:1px 8px;white-space:nowrap">${label}</span>`; };
+
+function searchField(id: string, placeholder: string): string {
+  return `<input id="${id}" data-draft="1" type="search" autocomplete="off" aria-label="${escAttr(placeholder)}" placeholder="${escAttr(placeholder)}" value="${escAttr(REPORT_DRAFT[id] ?? "")}" style="width:100%;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:10px;color:var(--text);font-family:inherit;font-size:16px;padding:10px 13px" />`;
 }
 
-/** Admin : un seul endroit pour les clubs et les associations — à traiter, liste, responsable, membres, fusion. */
-function adminClubs(S: State): string {
+/** Liste cliquable filtrable : chaque ligne entière ouvre sa fiche. */
+function pickList(rows: { key: string; attr: string; lead: string; title: string; sub: string; side: string }[], empty: string): string {
+  const q = coverKey(REPORT_DRAFT["people-search"] ?? "");
+  const visible = rows.filter((r) => !q || r.key.includes(q)).length;
+  return `<div id="people-list">${rows.map((r) => `<button type="button" class="people-row" data-key="${escAttr(r.key)}" ${r.attr} style="display:${!q || r.key.includes(q) ? "flex" : "none"}">${r.lead}<span class="people-row-main"><span class="people-row-title">${r.title}</span><span class="people-row-sub">${r.sub}</span></span><span class="people-row-side">${r.side}</span><span aria-hidden="true" class="people-row-go">›</span></button>`).join("")}
+    <p data-none="1" style="display:${visible ? "none" : "block"};color:var(--text-faint);font-size:13.5px;text-align:center;margin:22px 0">${rows.length ? "Aucun résultat." : empty}</p></div>`;
+}
+
+function adminPeople(S: State): string {
   const o = S.adminClubs;
-  if (!o) return `<div style="color:var(--text-muted);text-align:center;padding:40px 0">Chargement…</div>`;
-  if (o.error) return card(`<div style="color:#FB7185;font-size:14px">${escHtml(o.error)}</div>`);
-  const clubs: Detail[] = o.clubs ?? [];
-  const claims: Detail[] = o.claims ?? [];
-  const waiting: Detail[] = o.waiting ?? [];
+  const roster: Detail[] = S.roster ?? [];
+  const clubs: Detail[] = o?.clubs ?? [];
+  const claims: Detail[] = o?.claims ?? [];
+  const waiting: Detail[] = o?.waiting ?? [];
   const pendingClubs = clubs.filter((c: Detail) => c.status === "PENDING");
-  const e = S.clubEdit;
-  const lbl = "font-size:12px;color:var(--text-muted);font-weight:600";
-  const editor = e ? `<div style="border:1px solid rgba(124,130,255,.35);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px">
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">${e.id ? "Modifier le club" : "Nouveau club"}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
-      <label style="${lbl}">Nom<input id="cl-name" value="${escAttr(e.name)}" placeholder="Team 228" style="${adminInp}" /></label>
-      <label style="${lbl}">Ville<input id="cl-city" value="${escAttr(e.city)}" placeholder="Lomé" style="${adminInp}" /></label>
-    </div>
-    <div style="margin-top:14px"><div style="${lbl};margin-bottom:2px">Logo du club (optionnel)</div>${filePicker("cl-logo", "Choisir le logo", "image/*", e.logoUrl)}</div>
-    <div style="display:flex;gap:10px;margin-top:14px">${primaryBtn(`data-clubsave="${e.id || "new"}"`, e.id ? "Enregistrer" : "Créer le club")}<button data-clubcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 18px;font-weight:700;font-size:13px;cursor:pointer">Annuler</button></div>
-  </div>` : "";
+  const todo = pendingClubs.length + claims.length;
+  const tab = S.peopleTab ?? (todo ? "todo" : "players");
+  const filter = S.peopleFilter ?? "";
+
+  const tabBtn = (k: string, label: string, count: number, alert = false) => `<button type="button" data-peopletab="${k}" class="people-tab${tab === k ? " people-tab-on" : ""}">${label}<span class="people-count${alert && count ? " people-count-alert" : ""}">${count}</span></button>`;
+  const tabs = `<div class="people-tabs">${tabBtn("todo", "À traiter", todo, true)}${tabBtn("players", "Joueurs", roster.length)}${tabBtn("clubs", "Clubs", clubs.length)}</div>`;
+
+  if (!o) return tabs + `<div style="color:var(--text-muted);text-align:center;padding:40px 0">Chargement…</div>`;
+  if (o.error) return tabs + card(`<div style="color:#FB7185;font-size:14px">${escHtml(o.error)}</div>`);
+
+  const chips = (options: [string, string][]) => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 4px">${options.map(([k, label]) => `<button type="button" data-peoplefilter="${k}" class="people-chip${filter === k ? " people-chip-on" : ""}">${label}</button>`).join("")}</div>`;
+  const bar = (placeholder: string, add: string) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px">${searchField("people-search", placeholder)}</div>${add}</div>`;
+
+  if (tab === "players") {
+    const list = roster.filter((p: Detail) => (filter === "noclub" ? !p.clubName : filter === "noaccount" ? !p.hasAccount : filter === "account" ? p.hasAccount : true));
+    const rows = list.map((p: Detail) => ({
+      key: peopleKey(p.name, p.clubName, p.city),
+      attr: `data-rosteredit="${p.id}"`,
+      lead: avatar(p.name, p.avatarUrl, "width:38px;height:38px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:14px;font-weight:800;color:var(--text-muted);flex:none"),
+      title: escHtml(p.name),
+      sub: [p.clubName || "Sans club", p.city].filter(Boolean).map(escHtml).join(" · "),
+      side: `${p.points ?? 0} pts`,
+    }));
+    return tabs + card(bar("Rechercher un joueur, un club, une ville…", primaryBtn('data-rosteredit="new"', "Ajouter un joueur"))
+      + chips([["", "Tous"], ["noclub", "Sans club"], ["account", "Avec compte"], ["noaccount", "Sans compte"]])
+      + pickList(rows, "Aucun joueur pour le moment."), "16px");
+  }
+
+  if (tab === "clubs") {
+    const list = clubs.filter((c: Detail) => (filter === "noowner" ? !c.owner : filter === "requests" ? c.requests > 0 : true));
+    const rows = list.map((c: Detail) => ({
+      key: peopleKey(c.name, c.city, c.owner?.displayName, c.owner?.email),
+      attr: `data-adminclubopen="${c.id}"`,
+      lead: clubLogo(c, 38),
+      title: `${escHtml(c.name)} ${c.status !== "APPROVED" ? clubBadge(c.status) : ""}`,
+      sub: [c.city, c.owner ? c.owner.displayName : "Sans responsable"].filter(Boolean).map(escHtml).join(" · "),
+      side: `${c.members} membre${c.members > 1 ? "s" : ""}${c.requests ? ` <b style="color:#FBBF24">· ${c.requests} demande${c.requests > 1 ? "s" : ""}</b>` : ""}`,
+    }));
+    return tabs + card(bar("Rechercher un club, une ville, un responsable…", primaryBtn('data-clubedit="new"', "Nouveau club"))
+      + chips([["", "Tous"], ["noowner", "Sans responsable"], ["requests", "Avec demandes"]])
+      + pickList(rows, "Aucun club. Crée le premier !"), "16px");
+  }
+
   const assocBox = pendingClubs.length ? card(`${boxTitle("#34D399", "Associations à intégrer", pendingClubs.length)}
     ${pendingClubs.map((c: Detail) => listRow(`<div style="font-weight:700;color:#34D399">${escHtml(c.name)}${c.city ? ` <span style="font-size:12px;color:var(--text-faint);font-weight:500">· ${escHtml(c.city)}</span>` : ""}</div>${subLine(`${escHtml(c.owner?.displayName || "")} · ${escHtml(c.owner?.email || "")}${c.owner?.phone ? ` · ${escHtml(c.owner.phone)}` : ""}${c.website ? ` · <a href="${escAttr(c.website)}" target="_blank" rel="noopener" style="color:#22D3EE">${escHtml(c.website)}</a>` : ""}`)}${c.description ? subLine(escHtml(c.description)) : ""}`,
       btnSm(`data-assocadmin="${c.id}|reject"`, "Refuser", "#FB7185", "rgba(251,113,133,.35)") + btnSm(`data-assocadmin="${c.id}|approve"`, "Intégrer", "#34D399", "rgba(52,211,153,.4)"))).join("")}`) : "";
@@ -3558,42 +3591,96 @@ function adminClubs(S: State): string {
       btnSm(`data-adminclaim="${c.playerId}|reject"`, "Ce n'est pas lui", "#FB7185", "rgba(251,113,133,.35)") + btnSm(`data-adminclaim="${c.playerId}|approve"`, "Attribuer la fiche", "#34D399", "rgba(52,211,153,.4)"))).join("")}`) : "";
   const WAIT: Record<string, string> = { WAITING: "e-mail à envoyer", INFORMED: "prévenu : club attendu", AVAILABLE: "prévenu : le club est arrivé" };
   const waitBox = waiting.length ? card(`${boxTitle("#7C82FF", "Joueurs qui attendent leur club", waiting.length)}
-    <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted);line-height:1.5">Rien à valider ici. Ces joueurs sont prévenus par e-mail : ils enverront leur demande quand leur club aura un gestionnaire, et c'est lui qui les admettra.</p>
+    <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted);line-height:1.5">Pour information, rien à valider ici : ces joueurs sont prévenus par e-mail et c'est le responsable de leur club qui les admettra.</p>
     ${waiting.map((r: Detail) => listRow(`<div style="font-weight:650">${escHtml(r.name)} <span style="font-size:12px;color:var(--text-faint);font-weight:500">${escHtml(r.email)}</span></div>${subLine(`Attend <b style="color:var(--text)">${escHtml(r.clubName || "")}</b> · ${WAIT[r.status] || ""}`)}`)).join("")}`) : "";
-  const STATUS: Record<string, [string, string]> = { APPROVED: ["Actif", "#34D399"], PENDING: ["En attente", "#FBBF24"], REJECTED: ["Refusé", "#FB7185"] };
-  const q = S.adminSearch.trim().toLowerCase();
-  const shown = clubs.filter((c: Detail) => !q || `${c.name} ${c.city || ""} ${c.owner?.email || ""}`.toLowerCase().includes(q));
-  const detailOf = (c: Detail): string => {
-    const d = S.clubDetail?.data;
-    if (!d) return `<div style="color:var(--text-muted);font-size:13px;padding:12px 0">Chargement…</div>`;
-    const requests: Detail[] = d.requests ?? [], members: Detail[] = d.members ?? [], invites: Detail[] = d.invites ?? [], history: Detail[] = d.history ?? [];
-    const inClub = new Set(members.map((m: Detail) => m.id));
-    // Club avec gestionnaire : l'équipe n'ajoute que les fiches sans compte (les autres sont admis par le gestionnaire).
-    const addable: Detail[] = (S.roster ?? []).filter((p: Detail) => !inClub.has(p.id) && (!c.owner || !p.hasAccount));
-    const others = clubs.filter((x: Detail) => x.id !== c.id);
-    const sub = (title: string, inner: string) => `<div style="margin-top:16px"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:4px">${title}</div>${inner}</div>`;
-    return `<div style="background:var(--surface-3);border:1px solid var(--border);border-radius:14px;padding:16px;margin:0 0 12px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${btnSm(`data-assocattach="${c.id}"`, c.owner ? "Changer de responsable" : "Rattacher un responsable", "#7C82FF", "#7C82FF55")}${c.owner ? btnSm(`data-adminowner="${c.id}"`, "Retirer le responsable", "#FBBF24", "rgba(251,191,36,.4)") : ""}${btnSm(`data-clubedit="${c.id}"`, "Modifier", "#22D3EE", "#22D3EE55")}${c.status === "REJECTED" ? btnSm(`data-assocadmin="${c.id}|approve"`, "Réactiver", "#34D399", "rgba(52,211,153,.4)") : ""}${c.status === "APPROVED" ? btnSm(`data-clubname="${escAttr(c.name)}"`, "Page publique") : ""}${c.owner ? "" : btnSm(`data-adminclubdel="${c.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div>
-      ${requests.length ? sub(`Demandes en attente (${requests.length})`, subLine(c.owner ? "C'est le responsable du club qui les valide, depuis son espace « Mon club »." : "Elles seront validées par le responsable dès que le club en aura un.") + requests.map((r: Detail) => listRow(`<span style="font-weight:650">${escHtml(r.name)}</span>${subLine(`${r.email ? `${escHtml(r.email)} · ` : ""}le ${dayFr(r.createdAt)}`)}`)).join("")) : ""}
-      ${sub(`Membres (${members.length})`, (members.length ? scrollBox(members.map((m: Detail) => listRow(`<span style="font-weight:650">${escHtml(m.name)}</span>${subLine(`depuis le ${dayFr(m.since)} · ${m.points} pts${m.hasAccount ? "" : " · sans compte"}`)}`, btnSm(`data-adminmemberrm="${c.id}|${m.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)"))).join(""), 300) : subLine("Aucun membre."))
-        + `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px"><label style="${lbl};flex:1;min-width:200px">${c.owner ? "Ajouter une fiche sans compte (les joueurs inscrits passent par le responsable)" : "Ajouter un joueur de la base"}<select id="cd-player" style="${adminInp}"><option value="">— Choisir —</option>${addable.map((p: Detail) => `<option value="${p.id}">${escHtml(p.name)}${p.clubName ? ` (quittera ${escHtml(p.clubName)})` : ""}</option>`).join("")}</select></label>${primaryBtn(`data-adminmember="${c.id}"`, "Ajouter")}</div>`)}
-      ${invites.length ? sub(`Invitations en attente (${invites.length})`, invites.map((i: Detail) => listRow(`<span style="font-weight:650">${escHtml(i.name)}</span>${subLine(`le ${dayFr(i.createdAt)}`)}`)).join("")) : ""}
-      ${history.length ? sub("Anciens membres", history.map((h: Detail) => listRow(`<span style="font-weight:650">${escHtml(h.name)}</span>${subLine(`${dayFr(h.since)} → ${dayFr(h.endedAt)} · ${h.status === "removed" ? "retiré" : "parti"}`)}`)).join("")) : ""}
-      ${others.length ? sub("Doublon ? Fusionner ce club dans un autre", `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label style="${lbl};flex:1;min-width:200px">Club qui reste<select id="mg-target" style="${adminInp}"><option value="">— Choisir —</option>${others.map((x: Detail) => `<option value="${x.id}">${escHtml(x.name)}</option>`).join("")}</select></label>${btnSm(`data-adminmerge="${c.id}"`, "Fusionner", "#FBBF24", "rgba(251,191,36,.4)")}</div>`) : ""}
-    </div>`;
-  };
-  const rows = shown.length ? shown.map((c: Detail) => {
-    const [label, color] = STATUS[c.status] || [c.status, "var(--text-muted)"];
-    const open = S.clubDetail?.id === c.id;
-    return `<div style="border-top:1px solid var(--surface-4)"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0">${clubLogo(c, 36)}
-      <div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:14.5px">${escHtml(c.name)} <span style="font-size:10.5px;font-weight:800;color:${color};border:1px solid ${color};border-radius:99px;padding:1px 8px;white-space:nowrap">${label}</span></div>
-      ${subLine(`${c.city ? `${escHtml(c.city)} · ` : ""}${c.owner ? `Responsable : ${escHtml(c.owner.displayName)} (${escHtml(c.owner.email)})` : "Sans responsable"}`)}</div>
-      <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">${c.members} membre${c.members > 1 ? "s" : ""}</span>
-      ${c.requests ? `<span style="font-size:11px;font-weight:800;color:#FBBF24;white-space:nowrap">${c.requests} demande${c.requests > 1 ? "s" : ""}</span>` : ""}
-      ${btnSm(`data-adminclubopen="${c.id}"`, open ? "Fermer" : "Gérer", "#7C82FF", "#7C82FF55")}</div>${open ? detailOf(c) : ""}</div>`;
-  }).join("") : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${q ? "Aucun club trouvé." : "Aucun club. Crée le premier !"}</div>`;
-  const listBox = card(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">${secTitle(`Clubs & associations (${clubs.length})`)}${primaryBtn('data-clubedit="new"', "Nouveau club")}</div>${adminSearchBar(S, "Nom, ville ou responsable…")}${rows}`);
-  return `<div style="display:flex;flex-direction:column;gap:16px">${editor}${assocBox}${claimBox}${waitBox}${listBox}</div>`;
+  const nothing = todo ? "" : card(`<div style="text-align:center;color:var(--text-muted);font-size:14px;padding:10px 0">Rien à traiter pour le moment.</div>`);
+  return tabs + `<div style="display:flex;flex-direction:column;gap:16px">${nothing}${assocBox}${claimBox}${waitBox}</div>`;
+}
+
+const sheetSection = (title: string, inner: string) => `<section style="margin-top:22px"><div style="font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:6px">${title}</div>${inner}</section>`;
+const ghostBtn = (attr: string, label: string) => `<button type="button" ${attr} style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">${label}</button>`;
+
+function sheetFrame(lead: string, title: string, sub: string, body: string): string {
+  return `<div class="sheet-back"><aside class="sheet" data-stop="1" role="dialog" aria-label="${escAttr(title)}">
+    <header class="sheet-head">${lead}<div style="flex:1;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;line-height:1.1;overflow-wrap:anywhere">${escHtml(title)}</div>${sub ? `<div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${sub}</div>` : ""}</div>
+      <button type="button" data-sheetclose="1" aria-label="Fermer" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 16)}</button></header>
+    <div class="sheet-body" id="sheet-body">${body}</div>
+  </aside></div>`;
+}
+
+function playerSheet(S: State): string {
+  const e = S.rosterEdit!;
+  const clubs: Detail[] = S.clubs ?? [];
+  const lbl = "display:block;font-size:12px;color:var(--text-muted);font-weight:600;margin-top:12px";
+  const form = `<label style="${lbl}">Nom<input id="ro-name" data-draft="1" value="${escAttr(e.name)}" placeholder="Nom du joueur" style="${adminInp}" /></label>
+    <label style="${lbl}">Ville<input id="ro-city" data-draft="1" value="${escAttr(e.city)}" placeholder="Lomé, Kara…" style="${adminInp}" /></label>
+    <label style="${lbl}">Club<select id="ro-club" style="${adminInp}"><option value="">— Sans club —</option>${clubs.map((c: Detail) => `<option value="${c.id}" ${e.clubId === c.id ? "selected" : ""}>${escAttr(c.name)}</option>`).join("")}</select></label>
+    <div style="display:flex;gap:10px;margin-top:16px">${primaryBtn(`data-rostersave="${e.id || "new"}"`, e.id ? "Enregistrer" : "Ajouter")}</div>`;
+  if (!e.id) return sheetFrame("", "Nouveau joueur", "Il sera proposé à la création des tournois.", form);
+  const tile = (label: string, value: unknown) => `<div style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:10px;text-align:center"><div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700">${escHtml(String(value ?? 0))}</div><div style="font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--text-faint);font-weight:700;margin-top:2px">${label}</div></div>`;
+  const body = `<div style="display:flex;gap:8px">${tile("Points", e.points)}${tile("Matchs", e.matches)}${tile("Titres", e.titles)}</div>
+    <div style="margin-top:12px">${ghostBtn(`data-playerview="${e.id}"`, e.hasAccount ? "Voir le compte et l'historique" : "Voir la fiche complète")}</div>
+    ${sheetSection("Informations", form)}
+    ${sheetSection("Zone sensible", btnSm(`data-rosterdel="${e.id}"`, "Retirer de la base de joueurs", "#FB7185", "rgba(251,113,133,.35)"))}`;
+  return sheetFrame(avatar(e.name, e.avatarUrl, "width:44px;height:44px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:17px;font-weight:800;color:var(--text-muted);flex:none"),
+    e.name, e.hasAccount ? "Compte relié" : "Sans compte (ajouté à la main)", body);
+}
+
+function clubForm(e: Detail): string {
+  const lbl = "display:block;font-size:12px;color:var(--text-muted);font-weight:600;margin-top:12px";
+  return `<label style="${lbl}">Nom<input id="cl-name" data-draft="1" value="${escAttr(e.name)}" placeholder="Team 228" style="${adminInp}" /></label>
+    <label style="${lbl}">Ville<input id="cl-city" data-draft="1" value="${escAttr(e.city)}" placeholder="Lomé" style="${adminInp}" /></label>
+    <div style="margin-top:14px"><div style="font-size:12px;color:var(--text-muted);font-weight:600">Logo du club (optionnel)</div>${filePicker("cl-logo", "Choisir le logo", "image/*", e.logoUrl)}</div>
+    <div style="display:flex;gap:10px;margin-top:16px">${primaryBtn(`data-clubsave="${e.id || "new"}"`, e.id ? "Enregistrer" : "Créer le club")}${ghostBtn('data-clubcancel="1"', "Annuler")}</div>`;
+}
+
+function clubSheet(S: State): string {
+  const clubs: Detail[] = S.adminClubs?.clubs ?? [];
+  const c = clubs.find((x: Detail) => x.id === S.clubDetail?.id);
+  if (!c) return "";
+  const head: [string, string] = [clubLogo(c, 44), [c.city, `${c.members} membre${c.members > 1 ? "s" : ""}`].filter(Boolean).map(escHtml).join(" · ")];
+  if (S.clubEdit) return sheetFrame(head[0], c.name, head[1], clubForm(S.clubEdit));
+  const d = S.clubDetail?.data;
+  if (!d) return sheetFrame(head[0], c.name, head[1], `<div style="color:var(--text-muted);text-align:center;padding:30px 0">Chargement…</div>`);
+  const requests: Detail[] = d.requests ?? [], members: Detail[] = d.members ?? [], invites: Detail[] = d.invites ?? [], history: Detail[] = d.history ?? [];
+  const inClub = new Set(members.map((m: Detail) => m.id));
+  // Club avec gestionnaire : l'équipe n'ajoute que les fiches sans compte (les autres sont admis par le gestionnaire).
+  const addable: Detail[] = (S.roster ?? []).filter((p: Detail) => !inClub.has(p.id) && (!c.owner || !p.hasAccount));
+  const others = clubs.filter((x: Detail) => x.id !== c.id);
+  const q = coverKey(REPORT_DRAFT["cd-search"] ?? "");
+  let found = 0;
+  const candidates = addable.map((p: Detail) => {
+    const key = peopleKey(p.name, p.city, p.clubName);
+    const show = !!q && key.includes(q) && found < 8;
+    if (show) found++;
+    return `<button type="button" class="people-row" data-key="${escAttr(key)}" data-adminaddmember="${c.id}|${p.id}" style="display:${show ? "flex" : "none"}"><span class="people-row-main"><span class="people-row-title">${escHtml(p.name)}</span><span class="people-row-sub">${p.clubName ? `Quittera ${escHtml(p.clubName)}` : "Sans club"}</span></span><span class="people-row-add">+ Ajouter</span></button>`;
+  }).join("");
+  const add = `${searchField("cd-search", "Taper un nom pour ajouter un joueur…")}
+    <div id="cd-results" data-needquery="1" data-max="8">${candidates}<p data-none="1" style="display:${q && !found ? "block" : "none"};color:var(--text-faint);font-size:13px;margin:10px 0">Aucun joueur à ajouter sous ce nom.</p></div>
+    ${c.owner ? `<p style="margin:6px 0 0;font-size:12px;color:var(--text-faint);line-height:1.5">Seules les fiches sans compte peuvent être ajoutées ici : les joueurs inscrits sont admis par le responsable.</p>` : ""}`;
+  const memberList = members.length
+    ? members.map((m: Detail) => listRow(`<span style="font-weight:650">${escHtml(m.name)}</span>${subLine(`depuis le ${dayFr(m.since)} · ${m.points} pts${m.hasAccount ? "" : " · sans compte"}`)}`, btnSm(`data-adminmemberrm="${c.id}|${m.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)"))).join("")
+    : subLine("Aucun membre pour le moment.");
+  const owner = `<div style="font-size:13.5px">${c.owner ? `<b>${escHtml(c.owner.displayName)}</b>${subLine(escHtml(c.owner.email))}` : `<span style="color:var(--text-muted)">Aucun responsable : personne ne peut encore admettre de membres.</span>`}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${btnSm(`data-assocattach="${c.id}"`, c.owner ? "Changer de responsable" : "Rattacher un responsable", "#7C82FF", "#7C82FF55")}${c.owner ? btnSm(`data-adminowner="${c.id}"`, "Retirer le responsable", "#FBBF24", "rgba(251,191,36,.4)") : ""}</div>`;
+  const decide = c.status === "PENDING" ? `<div style="display:flex;gap:8px;margin-bottom:12px">${btnSm(`data-assocadmin="${c.id}|approve"`, "Intégrer", "#34D399", "rgba(52,211,153,.4)")}${btnSm(`data-assocadmin="${c.id}|reject"`, "Refuser", "#FB7185", "rgba(251,113,133,.35)")}</div>` : "";
+  const body = `${decide}<div style="display:flex;gap:8px;flex-wrap:wrap">${ghostBtn(`data-clubedit="${c.id}"`, "Modifier")}${c.status === "APPROVED" ? ghostBtn(`data-clubname="${escAttr(c.name)}"`, "Page publique") : ""}${c.status === "REJECTED" ? btnSm(`data-assocadmin="${c.id}|approve"`, "Réactiver", "#34D399", "rgba(52,211,153,.4)") : ""}</div>
+    ${requests.length ? sheetSection(`Demandes en attente (${requests.length})`, subLine(c.owner ? "C'est le responsable qui les valide, depuis son espace « Mon club »." : "Elles seront validées par le responsable dès que le club en aura un.") + requests.map((r: Detail) => listRow(`<span style="font-weight:650">${escHtml(r.name)}</span>${subLine(`${r.email ? `${escHtml(r.email)} · ` : ""}le ${dayFr(r.createdAt)}`)}`)).join("")) : ""}
+    ${sheetSection(`Membres (${members.length})`, add + `<div style="margin-top:10px">${memberList}</div>`)}
+    ${sheetSection("Responsable", owner)}
+    ${invites.length ? sheetSection(`Invitations en attente (${invites.length})`, invites.map((i: Detail) => listRow(`<span style="font-weight:650">${escHtml(i.name)}</span>${subLine(`le ${dayFr(i.createdAt)}`)}`)).join("")) : ""}
+    ${history.length ? sheetSection("Anciens membres", history.map((h: Detail) => listRow(`<span style="font-weight:650">${escHtml(h.name)}</span>${subLine(`${dayFr(h.since)} → ${dayFr(h.endedAt)} · ${h.status === "removed" ? "retiré" : "parti"}`)}`)).join("")) : ""}
+    ${others.length || !c.owner ? sheetSection("Zone sensible", `${others.length ? `<label style="display:block;font-size:12px;color:var(--text-muted);font-weight:600">Doublon ? Fusionner ce club dans<select id="mg-target" style="${adminInp}"><option value="">— Choisir le club qui reste —</option>${others.map((x: Detail) => `<option value="${x.id}">${escHtml(x.name)}</option>`).join("")}</select></label><div style="margin-top:8px">${btnSm(`data-adminmerge="${c.id}"`, "Fusionner", "#FBBF24", "rgba(251,191,36,.4)")}</div>` : ""}${c.owner ? "" : `<div style="margin-top:12px">${btnSm(`data-adminclubdel="${c.id}"`, "Supprimer le club", "#FB7185", "rgba(251,113,133,.35)")}</div>`}`) : ""}`;
+  return sheetFrame(head[0], c.name, `${head[1]} ${clubBadge(c.status)}`, body);
+}
+
+/** Fiche ouverte (joueur ou club), par-dessus la liste qui reste en place. */
+function peopleSheet(S: State): string {
+  if (S.user?.role !== "ADMIN" || S.adminTab !== "clubs") return "";
+  if (S.rosterEdit) return playerSheet(S);
+  if (S.clubDetail) return clubSheet(S);
+  if (S.clubEdit && !S.clubEdit.id) return sheetFrame("", "Nouveau club", "", clubForm(S.clubEdit));
+  return "";
 }
 
 /** Catalogue des jeux — noms canoniques proposés à la création d'un tournoi (évite les doublons
@@ -7004,6 +7091,9 @@ function eventCard(ev: Detail): string {
     </div></div>`;
 }
 
+/** Les saisies d'une fiche ne doivent pas réapparaître dans la suivante. */
+function clearSheetDrafts() { for (const k of ["ro-name", "ro-city", "cl-name", "cl-city", "cd-search"]) delete REPORT_DRAFT[k]; }
+
 /** Filtre la fenêtre des inscriptions en attente, directement dans la page (le champ garde le curseur). */
 function filterPending(query: string) {
   const q = coverKey(query);
@@ -7443,7 +7533,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     wizStep: 1,
     wizData: { teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
     wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
-    roster: null, clubs: null, publicClubs: null, assoc: null, assocMsg: "", assocSearch: null, myClub: null, adminClubs: null, clubDetail: null, openClubSlug: "", clubPage: null, ordersArchived: false, usersFilter: "ALL", roleMenu: null, mailStatus: null, mailTest: null, attachModal: null, rosterEdit: null, clubEdit: null, rosterTab: "joueurs", classementView: "joueurs",
+    roster: null, clubs: null, publicClubs: null, assoc: null, assocMsg: "", assocSearch: null, myClub: null, adminClubs: null, clubDetail: null, openClubSlug: "", clubPage: null, ordersArchived: false, usersFilter: "ALL", roleMenu: null, mailStatus: null, mailTest: null, attachModal: null, rosterEdit: null, clubEdit: null, classementView: "joueurs",
     games: null, gameEdit: null, playerDetail: null, playerDetailBusy: false,
   });
   const html = useMemo(() => renderPage(S), [S]);
@@ -9747,9 +9837,10 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // La recherche filtre à chaque frappe (« change » n'arrive qu'en quittant le champ).
     const onSearch = (e: Event) => {
       const el = e.target as HTMLInputElement | null;
-      if (el?.id !== "pend-search") return;
+      if (el?.id !== "pend-search" && el?.id !== "people-search" && el?.id !== "cd-search") return;
       REPORT_DRAFT[el.id] = el.value;
-      filterPending(el.value);
+      if (el.id === "pend-search") filterPending(el.value);
+      else filterRows(el.id === "people-search" ? "people-list" : "cd-results", el.value);
     };
     document.addEventListener("input", onSearch, true);
     return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("input", onSearch, true); document.removeEventListener("mouseover", onHover); };
@@ -9958,9 +10049,9 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     if (h === "#panier") { setS((s) => ({ ...s, cartOpen: true, cartItems: [{ name: "Maillot officiel Miabe", price: 15000 }, { name: "Casquette Miabe", price: 8000 }] })); return; }
     // Console : #profil/<onglet> rouvre directement l'onglet où l'on était (un rechargement ne renvoie plus à l'aperçu).
     if (h.startsWith("#profil/")) {
-      const tab = decodeURIComponent(h.slice(8));
-      setS((s) => ({ ...s, page: "profil", adminTab: tab }));
-      if (tab === "joueurs") loadRoster();
+      const asked = decodeURIComponent(h.slice(8));
+      const tab = asked === "joueurs" ? "clubs" : asked; // ancien onglet « Joueurs & jeux »
+      setS((s) => ({ ...s, page: "profil", adminTab: tab, ...(asked === "joueurs" ? { peopleTab: "players" as const } : {}) }));
       if (tab === "events") loadMyEvents();
       return;
     }
@@ -10391,7 +10482,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Déconnexion", message: "Tu vas être déconnecté de ton compte Miabe.", okLabel: "Se déconnecter", action: "logout" } }));
       return;
     }
-    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
+    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
     if (!el) return;
     const d = el.dataset;
     if (d.stop !== undefined) return; // clic à l'intérieur d'une modale : ne pas fermer
@@ -11076,8 +11167,9 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.associnvcancel) { void assocAct(`invites/${d.associnvcancel}`, "DELETE"); }
     else if (d.adminclubopen) {
       const id = d.adminclubopen;
-      if (S.clubDetail?.id === id) setS((s) => ({ ...s, clubDetail: null }));
-      else { setS((s) => ({ ...s, clubDetail: { id, data: null } })); void loadClubDetail(id); }
+      clearSheetDrafts();
+      setS((s) => ({ ...s, clubDetail: { id, data: null }, clubEdit: null, rosterEdit: null }));
+      void loadClubDetail(id);
     }
     else if (d.adminowner) {
       const c = (S.adminClubs?.clubs ?? []).find((x: Detail) => x.id === d.adminowner);
@@ -11146,7 +11238,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       const u = S.admin?.users.find((x: Detail) => x.id === d.userdel);
       setS((s) => ({ ...s, confirmBox: { title: "Supprimer le compte", message: `« ${u?.displayName || "Ce compte"} » (${u?.email || ""}) sera définitivement supprimé, avec ses inscriptions et commandes. Les tournois créés depuis ce compte sont conservés.`, okLabel: "Supprimer", action: `userdel|${d.userdel}` } }));
     }
-    else if (d.admintab) { setS((s) => ({ ...s, adminTab: d.admintab!, newsEdit: null, prodEdit: null, siteMsg: "", adminSearch: "", prodCat: "Tous", prodSort: "", consoleMenuOpen: false })); if (d.admintab === "joueurs" && !S.roster) loadRoster(); if (d.admintab === "events") loadMyEvents(); }
+    else if (d.admintab) { setS((s) => ({ ...s, adminTab: d.admintab!, rosterEdit: null, clubEdit: null, clubDetail: null, newsEdit: null, prodEdit: null, siteMsg: "", adminSearch: "", prodCat: "Tous", prodSort: "", consoleMenuOpen: false })); if (d.admintab === "events") loadMyEvents(); }
     else if (d.consolemenu !== undefined) setS((s) => ({ ...s, consoleMenuOpen: d.consolemenu === "1" }));
     else if (d.admsearchclear !== undefined) setS((s) => ({ ...s, adminSearch: "" }));
     else if (d.sitesave !== undefined) saveSite();
@@ -11178,8 +11270,18 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       const n = S.admin?.news.find((x: Detail) => x.id === d.newsdel);
       setS((s) => ({ ...s, confirmBox: { title: "Supprimer l'article", message: `« ${n?.title || "Cet article"} » sera définitivement supprimé du site.`, okLabel: "Supprimer", action: `newsdel|${d.newsdel}` } }));
     }
-    else if (d.rostertab) setS((s) => ({ ...s, rosterTab: d.rostertab as "joueurs" | "clubs", adminSearch: "" }));
+    else if (d.peopletab) { delete REPORT_DRAFT["people-search"]; setS((s) => ({ ...s, peopleTab: d.peopletab as State["peopleTab"], peopleFilter: "" })); }
+    else if (d.peoplefilter !== undefined) setS((s) => ({ ...s, peopleFilter: d.peoplefilter }));
+    else if (d.sheetclose) { clearSheetDrafts(); setS((s) => ({ ...s, rosterEdit: null, clubEdit: null, clubDetail: null })); }
+    else if (d.adminaddmember) {
+      const [cid, pid] = d.adminaddmember.split("|");
+      const p = S.roster?.find((x: Detail) => x.id === pid);
+      // Un joueur déjà dans un club en change : on le confirme.
+      if (p?.clubName) setS((s) => ({ ...s, confirmBox: { title: "Changer de club", message: `« ${p.name} » quittera ${p.clubName} pour rejoindre ce club.`, okLabel: "Ajouter", action: `adminaddmember|${cid}|${pid}` } }));
+      else { delete REPORT_DRAFT["cd-search"]; void adminClubAct(`clubs/${cid}/members`, "POST", { playerId: pid }); }
+    }
     else if (d.rosteredit) {
+      clearSheetDrafts();
       if (d.rosteredit === "new") setS((s) => ({ ...s, rosterEdit: { name: "", city: "", clubId: "" } }));
       else { const p = S.roster?.find((x: Detail) => x.id === d.rosteredit); if (p) setS((s) => ({ ...s, rosterEdit: p })); }
     }
@@ -11190,8 +11292,9 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Retirer le joueur", message: `« ${p?.name || "Ce joueur"} » sera retiré de la base de joueurs (les tournois passés ne sont pas affectés).`, okLabel: "Retirer", action: `rosterdel|${d.rosterdel}` } }));
     }
     else if (d.clubedit) {
-      if (d.clubedit === "new") setS((s) => ({ ...s, clubEdit: { name: "", city: "" } }));
-      else { const c = (S.adminClubs?.clubs ?? []).find((x: Detail) => x.id === d.clubedit); if (c) setS((s) => ({ ...s, clubEdit: c })); window.scrollTo({ top: 0 }); }
+      clearSheetDrafts();
+      if (d.clubedit === "new") setS((s) => ({ ...s, clubEdit: { name: "", city: "" }, clubDetail: null, rosterEdit: null }));
+      else { const c = (S.adminClubs?.clubs ?? []).find((x: Detail) => x.id === d.clubedit); if (c) setS((s) => ({ ...s, clubEdit: c })); }
     }
     else if (d.clubcancel !== undefined) setS((s) => ({ ...s, clubEdit: null }));
     else if (d.clubsave) saveClub(d.clubsave);
@@ -11278,6 +11381,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         else if (kind === "assocadmin") { const [aid, decision] = arg.split("|"); void adminClubAct(`associations/${aid}/${decision}`, "POST"); }
         else if (kind === "draw") reportDraw(arg);
         else if (kind === "myclubleave") { void myClubAct("leave", "POST"); }
+        else if (kind === "adminaddmember") { const [cid, pid] = arg.split("|"); delete REPORT_DRAFT["cd-search"]; void adminClubAct(`clubs/${cid}/members`, "POST", { playerId: pid }); }
         else if (kind === "adminowner") { void adminClubAct(`associations/${arg}/owner`, "DELETE"); }
         else if (kind === "adminclubdel") { void adminClubAct(`clubs/${arg}`, "DELETE"); }
         else if (kind === "adminmemberrm") { const [cid, pid] = arg.split("|"); void adminClubAct(`clubs/${cid}/members/${pid}`, "DELETE"); }

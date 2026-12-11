@@ -869,3 +869,25 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
   .show-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .show-foot { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ===== Admin · Joueurs & clubs ===== */
+.people-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.people-tab { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); border-radius: 11px; padding: 10px 16px; font-family: inherit; font-weight: 750; font-size: 13.5px; cursor: pointer; }
+.people-tab-on { border-color: #22D3EE; color: var(--text); background: rgba(34, 211, 238, .1); }
+.people-count { min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--surface-4); font-size: 11.5px; text-align: center; }
+.people-count-alert { background: #FBBF24; color: #1a1200; }
+.people-chip { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 99px; padding: 6px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.people-chip-on { border-color: #22D3EE; color: #22D3EE; }
+.people-row { display: flex; align-items: center; gap: 12px; width: 100%; background: transparent; border: 0; border-top: 1px solid var(--surface-4); padding: 11px 4px; text-align: left; font-family: inherit; color: var(--text); cursor: pointer; }
+.people-row:hover { background: var(--surface-3); }
+.people-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.people-row-title { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-row-sub { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-row-side { flex: none; font-size: 12px; color: var(--text-muted); text-align: right; }
+.people-row-go { flex: none; font-size: 20px; color: var(--text-faint); }
+.people-row-add { flex: none; font-size: 12.5px; font-weight: 800; color: #22D3EE; }
+.sheet-back { position: fixed; inset: 0; z-index: 280; background: rgba(6, 6, 10, .6); display: flex; justify-content: flex-end; }
+.sheet { width: min(480px, 100%); height: 100%; display: flex; flex-direction: column; background: var(--surface-2); border-left: 1px solid var(--border-strong); box-shadow: -20px 0 60px rgba(0, 0, 0, .45); }
+.sheet-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); }
+.sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 40px; }
+@media (max-width: 640px) { .people-tab { flex: 1; justify-content: center; padding: 10px 8px; } .people-row-side { display: none; } }

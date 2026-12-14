@@ -40,8 +40,11 @@ export class PaymentsService {
     return '+228 90 12 54 50';
   }
 
-  /** Quand le paiement en ligne est bloqué : comment régler en direct. */
-  private async payDirectMessage(): Promise<string> {
+  /** Quand le paiement en ligne est bloqué : comment régler en direct. `kind` adapte le dernier mot
+   *  (inscription / commande / achat) au bon contexte — ce message sert à l'inscription à un tournoi,
+   *  au panier boutique et à l'achat de crédits organisateur. */
+  private async payDirectMessage(kind: Kind = 'registration'): Promise<string> {
+    const noun = { registration: 'ton inscription', order: 'ta commande', credit: 'ton achat' }[kind];
     const { flooz, yas, deadline } = await this.onlinePayState();
     const end = deadline ? Date.parse(deadline) : NaN;
     // Heure de Lomé = UTC.
@@ -49,7 +52,7 @@ export class PaymentsService {
     if (when && end <= Date.now()) {
       return `Le paiement en ligne n'est pas disponible et le délai de paiement (${when}) est dépassé. Contacte-nous sur WhatsApp au ${await this.teamWhatsapp()}.`;
     }
-    return `Le paiement en ligne n'est pas disponible pour le moment. Paie directement par Flooz au ${flooz} ou Yas au ${yas} et envoie la capture de la transaction sur WhatsApp au ${await this.teamWhatsapp()}, ou paie sur place${when ? `, avant le délai limite (${when})` : ''} : nous validerons ton inscription.`;
+    return `Le paiement en ligne n'est pas disponible pour le moment. Paie directement par Flooz au ${flooz} ou Yas au ${yas} et envoie la capture de la transaction sur WhatsApp au ${await this.teamWhatsapp()}, ou paie sur place${when ? `, avant le délai limite (${when})` : ''} : nous validerons ${noun}.`;
   }
 
   /** État de l'interrupteur « paiement en ligne » : `paused` (choisi par l'admin), `blockedUntil` (posé tout seul quand FedaPay
@@ -167,7 +170,7 @@ export class PaymentsService {
 
     if (!this.fedaKey) throw new ServiceUnavailableException("FedaPay n'est pas configuré.");
     // Paiement suspendu : inutile d'appeler FedaPay pour s'entendre dire non.
-    if (await this.isPaused()) throw new BadRequestException(await this.payDirectMessage());
+    if (await this.isPaused()) throw new BadRequestException(await this.payDirectMessage(dto.kind));
     if (this.fedaMax && target.amountXof > this.fedaMax) throw new BadRequestException(this.limitMessage(this.fedaMax));
     const u = await this.prisma.user.findUnique({ where: { id: user.sub } });
     const callback = `${this.returnBase(dto.returnOrigin)}/?pay=fedapay&kind=${dto.kind}&ref=${encodeURIComponent(dto.refId)}`;
@@ -177,11 +180,11 @@ export class PaymentsService {
       currency: { iso: 'XOF' },
       callback_url: callback,
       customer: { firstname: u?.displayName || 'Client', lastname: 'Miabe', email: u?.email },
-    });
+    }, dto.kind);
     const tx = created['v1/transaction'] ?? created.transaction ?? created;
     const txId = String(tx?.id ?? '');
     if (!txId) throw new ServiceUnavailableException("FedaPay n'a pas créé la transaction.");
-    const tok = await this.feda('POST', `/transactions/${txId}/token`, {});
+    const tok = await this.feda('POST', `/transactions/${txId}/token`, {}, dto.kind);
     const url: string | undefined = tok?.url;
     if (!url) throw new ServiceUnavailableException("FedaPay n'a pas fourni de lien de paiement.");
     await this.prisma.onlinePayment.create({
@@ -237,7 +240,7 @@ export class PaymentsService {
   }
 
   /* ---------- appels prestataires ---------- */
-  private async feda(method: 'GET' | 'POST', path: string, body?: unknown): Promise<any> {
+  private async feda(method: 'GET' | 'POST', path: string, body?: unknown, kind: Kind = 'registration'): Promise<any> {
     const r = await fetch(this.fedaBase + path, {
       method,
       headers: { Authorization: `Bearer ${this.fedaKey}`, 'Content-Type': 'application/json' },
@@ -256,7 +259,7 @@ export class PaymentsService {
         // est dans « message » (déjà journalisée ci-dessus) ; le client, lui, a seulement besoin de savoir comment payer autrement.
         if (!msgs.length) {
           await this.markBlocked();
-          throw new BadRequestException(await this.payDirectMessage());
+          throw new BadRequestException(await this.payDirectMessage(kind));
         }
         throw new BadRequestException(`FedaPay a refusé la transaction : ${msgs.join(' ')}`);
       }

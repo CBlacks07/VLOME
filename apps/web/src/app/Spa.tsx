@@ -285,10 +285,13 @@ function payTimeLeft(ms: number): string {
   return `${days ? `${days} j ` : ""}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
 /** Paiement en ligne suspendu : bouton grisé, puis la marche à suivre — les numéros, la capture, ou sur place avant le délai.
- *  Avec `choice`, les cartes Flooz, Yas et « sur place » sont les boutons qui choisissent le moyen de paiement. */
-function onlinePaused(S: State, choice?: { attr: "paypick" | "cartpaypick" | "creditbuypay"; value: string }): string {
+ *  Avec `choice`, les cartes Flooz, Yas et « sur place » sont les boutons qui choisissent le moyen de paiement.
+ *  `kind` adapte le texte « on validera... » au bon objet (inscription / commande / achat de crédits) — ce
+ *  bloc est partagé entre inscription à un tournoi, panier boutique et achat de crédits organisateur. */
+function onlinePaused(S: State, choice?: { attr: "paypick" | "cartpaypick" | "creditbuypay"; value: string }, kind: "registration" | "order" | "credit" = "registration"): string {
   const c = S.payConfig;
   if (!c?.fedapay || !c.paused) return "";
+  const noun = { registration: "ton inscription", order: "ta commande", credit: "ton achat" }[kind];
   const digits = String(c.whatsapp || "").replace(/\D/g, "");
   const end = c.deadline ? Date.parse(c.deadline) : NaN;
   const endText = Number.isFinite(end) ? payDeadlineText(end) : "";
@@ -302,8 +305,8 @@ function onlinePaused(S: State, choice?: { attr: "paypick" | "cartpaypick" | "cr
   };
   const step = (n: number, text: string) => `<div class="pay-step"><span class="pay-step-n">${n}</span>${text}</div>`;
   const onSite = choice
-    ? `<button ${pick("Espèces")} class="pay-site pay-pick${choice.value === "Espèces" ? " pay-pick-on" : ""}"><b>${choice.value === "Espèces" ? "✓ " : ""}Payer sur place (espèces)</b><span>${endText ? "Avant le délai limite" : "Nous validerons ton inscription"}</span></button>`
-    : `<p class="pay-or">Ou <b>paie sur place${endText ? " avant le délai limite" : ""}</b>. Nous validerons ton inscription.</p>`;
+    ? `<button ${pick("Espèces")} class="pay-site pay-pick${choice.value === "Espèces" ? " pay-pick-on" : ""}"><b>${choice.value === "Espèces" ? "✓ " : ""}Payer sur place (espèces)</b><span>${endText ? "Avant le délai limite" : `Nous validerons ${noun}`}</span></button>`
+    : `<p class="pay-or">Ou <b>paie sur place${endText ? " avant le délai limite" : ""}</b>. Nous validerons ${noun}.</p>`;
   return `<div class="pay-direct">
     <button disabled aria-disabled="true" class="pay-off">Paiement en ligne indisponible</button>
     ${step(1, choice ? "Choisis Flooz ou Yas et envoie le montant" : "Envoie le montant par Flooz ou Yas")}
@@ -2538,7 +2541,7 @@ function organizerCredits(S: State) {
       <button data-creditbuyqty="${qty + 1}" style="width:36px;height:36px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:16px">+</button>
       <span style="flex:1;text-align:right;color:var(--text-muted);font-size:13px">Total : <b style="color:#22D3EE;font-family:'JetBrains Mono',monospace">${money(total)}</b></span>
     </div>
-    ${onlinePaused(S, { attr: "creditbuypay", value: S.creditBuyPay })}${onlinePayOn(S, total) || S.payConfig?.paused ? "" : `<div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
+    ${onlinePaused(S, { attr: "creditbuypay", value: S.creditBuyPay }, "credit")}${onlinePayOn(S, total) || S.payConfig?.paused ? "" : `<div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px">${payChips}</div>`}
     <button ${onlinePayOn(S, total) ? `data-payopen="credit"` : `data-creditbuy="1"`} ${canBuy ? "" : "disabled"} style="background:${canBuy ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${canBuy ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:${canBuy ? "pointer" : "default"}">${S.creditBuyBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Demander"}</button>
     <p style="color:var(--text-faint);font-size:12px;margin:12px 0 0">${onlinePayOn(S, total) ? "Tes crédits sont ajoutés dès que le paiement est confirmé." : "Pas de paiement en ligne : l'équipe Miabe te contacte pour confirmer, puis crédite ton compte."}</p>
@@ -6662,7 +6665,7 @@ function cartDrawer(S: State) {
   const rows = S.cartItems.length
     ? S.cartItems.map((i, idx) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--surface-4)"><div><div style="font-weight:600;font-size:14px">${escHtml(i.name)}</div><div style="font-size:12.5px;color:#22D3EE;font-weight:700;font-family:'JetBrains Mono',monospace">${money(i.price)}</div></div><button data-cart-remove="${idx}" style="display:grid;place-items:center;width:32px;height:32px;background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--text-muted);cursor:pointer">${ic(I.trash, 15)}</button></div>`).join("")
     : `<div style="color:var(--text-faint);font-size:14px;text-align:center;padding:40px 0">Ton panier est vide.<br>Ajoute des articles depuis la boutique.</div>`;
-  const payChips = S.cartItems.length && S.payConfig?.paused ? onlinePaused(S, { attr: "cartpaypick", value: S.cartPayPick }) : S.cartItems.length && !onlinePayOn(S, total) ? `<div style="margin-bottom:14px">
+  const payChips = S.cartItems.length && S.payConfig?.paused ? onlinePaused(S, { attr: "cartpaypick", value: S.cartPayPick }, "order") : S.cartItems.length && !onlinePayOn(S, total) ? `<div style="margin-bottom:14px">
     <div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap">${payMethods(S, total).map((m) => `<button data-cartpaypick="${m}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 12px;cursor:pointer;background:${S.cartPayPick === m ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${S.cartPayPick === m ? "#22D3EE" : "var(--border)"};color:${S.cartPayPick === m ? "#22D3EE" : "var(--text-muted)"}">${m}</button>`).join("")}</div>
   </div>` : "";

@@ -4506,15 +4506,64 @@ function roundRobinSchedule(n: number): [number, number][][] {
   }
   return rounds;
 }
+/** Aller-retour (ou plus) : un seul cadre, une ligne par affiche avec le score de chaque manche entre les deux noms.
+ *  Les noms suivent l'ordre du match aller ; le score des autres manches est remis dans ce sens. */
+function legsCalendar(names: { id: string; name: string }[], matches: Detail[], legs: number[], manage: boolean, reportAttr: (m: Detail, playerId: string) => string | null, highlightCurrent: boolean, logByMatch: Record<string, string>, scorePool?: string): string {
+  const byPair = new Map<string, Detail[]>();
+  for (const m of matches) {
+    if (!m.aId || !m.bId) continue;
+    const key = [m.aId, m.bId].sort().join("|");
+    byPair.set(key, [...(byPair.get(key) ?? []), m]);
+  }
+  const columns = `grid-template-columns:minmax(0,1fr) repeat(${legs.length},clamp(62px,18vw,82px)) minmax(0,1fr);align-items:center;gap:8px`;
+  const legName = (leg: number) => (leg === 1 ? "Aller" : leg === 2 ? "Retour" : `Manche ${leg}`);
+  const num = (v: number, win: boolean) => `<span style="color:${win ? "#34D399" : "var(--text-muted)"}">${v}</span>`;
+  const row = (list: Detail[]) => {
+    const first = list.find((m) => m.leg === legs[0]) ?? list[0];
+    const cell = (leg: number) => {
+      const m = list.find((x) => x.leg === leg);
+      if (!m) return "";
+      const same = m.aId === first.aId;
+      const [left, right] = same ? [m.sa, m.sb] : [m.sb, m.sa];
+      const leftId = same ? m.aId : m.bId, rightId = same ? m.bId : m.aId;
+      const logId = logByMatch[m.matchId];
+      const pencil = m.winnerId && manage && logId
+        ? `<button data-editmatch="${logId}" title="Corriger ce match" style="display:grid;place-items:center;width:18px;height:18px;border:0;background:transparent;color:var(--text-faint);cursor:pointer;padding:0">${ic(I.edit, 11)}</button>`
+        : "";
+      if (left !== null && left !== undefined && right !== null && right !== undefined) {
+        return `<span style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:15px;white-space:nowrap">${num(left, m.winnerId === leftId)}<span style="color:var(--text-faint)">–</span>${num(right, m.winnerId === rightId)}</span>${pencil}`;
+      }
+      if (m.winnerId) return `<span style="font-size:10px;font-weight:800;color:#34D399">${m.winnerId === leftId ? "← V" : "V →"}</span>${pencil}`;
+      if (manage && scorePool !== undefined && m.matchId && m.aName && m.bName) return scoreButton(scorePool, m);
+      const attr = manage ? reportAttr(m, m.aId) : null;
+      if (attr) return `<button ${attr} style="background:transparent;border:1px solid var(--border-strong);border-radius:8px;color:var(--text-muted);font-family:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;cursor:pointer">vs</button>`;
+      return highlightCurrent && m.playable ? `<span style="font-size:11px;font-weight:800;color:#22D3EE">VS</span>` : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
+    };
+    const player = (name: string, align: string) => `<div data-hl="${escAttr(name || "")}" style="text-align:${align};min-width:0;overflow-wrap:anywhere;font-weight:600">${escHtml(name)}</div>`;
+    return `<div style="display:grid;${columns};padding:8px 12px;border-bottom:1px solid #15151f">
+      ${player(first.aName, "left")}
+      ${legs.map((leg) => `<div style="display:flex;align-items:center;justify-content:center;gap:3px">${cell(leg)}</div>`).join("")}
+      ${player(first.bName, "right")}
+    </div>`;
+  };
+  const head = `<div style="display:grid;${columns};padding:8px 12px;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:1"><span></span>${legs.map((leg) => `<span style="text-align:center;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#22D3EE">${legName(leg)}</span>`).join("")}<span></span></div>`;
+  const body = roundRobinSchedule(names.length).map((round, ri) => {
+    const rows = round.map(([ia, ib]) => {
+      const list = byPair.get([names[ia]?.id, names[ib]?.id].sort().join("|"));
+      return list ? row(list) : "";
+    }).join("");
+    return rows ? `<div style="margin-bottom:10px"><div style="font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text-faint);padding:6px 12px">Manche ${ri + 1}</div>${rows}</div>` : "";
+  }).join("");
+  return `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;max-height:560px;overflow-y:auto">${head}${body}</div>`;
+}
 /** Calendrier round robin par journées — remplace la grille plate de toutes les rencontres (poules
  * ET Round Robin de phase finale) par un vrai calendrier de championnat, groupé journée par journée,
  * chaque rencontre cliquable si `reportAttr` en renvoie un (les poules ne savent rapporter que le
  * prochain match jouable — Engine.currentMatch ; la phase finale accepte n'importe lequel via son
  * matchId, donc tout y est cliquable dès qu'il est jouable). */
 function journeeCalendar(names: { id: string; name: string }[], matches: Detail[], manage: boolean, reportAttr: (m: Detail, playerId: string) => string | null, highlightCurrent = true, logByMatch: Record<string, string> = {}, scorePool?: string): string {
-  // Aller-retour : un calendrier par manche (aller, retour, 3e), chacun avec ses journées.
   const legs = [...new Set(matches.map((m) => m.leg).filter(Boolean))].sort() as number[];
-  if (legs.length > 1) return legs.map((leg) => `<div style="margin-bottom:16px"><div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#22D3EE;font-weight:800;margin-bottom:8px">${leg === 1 ? "Matchs aller" : leg === 2 ? "Matchs retour" : `Manche ${leg}`}</div>${journeeCalendar(names, matches.filter((m) => m.leg === leg).map((m) => ({ ...m, leg: null })), manage, reportAttr, highlightCurrent, logByMatch, scorePool)}</div>`).join("");
+  if (legs.length > 1) return legsCalendar(names, matches, legs, manage, reportAttr, highlightCurrent, logByMatch, scorePool);
   const byPair = new Map<string, Detail>();
   matches.forEach((m) => { if (m.aId && m.bId) byPair.set([m.aId, m.bId].sort().join("|"), m); });
   const schedule = roundRobinSchedule(names.length);

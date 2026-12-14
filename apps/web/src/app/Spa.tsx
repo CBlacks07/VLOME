@@ -333,7 +333,7 @@ function shareModal(S: State): string {
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><span style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px">Partager</span><span data-shareclose="1" style="color:var(--text-muted);cursor:pointer">${ic(I.x, 18)}</span></div>
       <div style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:9px 10px;margin-bottom:14px">
         <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">${escHtml(s.url)}</span>
-        <button data-sharecopy="1" style="flex:none;background:${s.copied ? "#34D399" : "#22D3EE"};color:#04222a;border:0;border-radius:9px;padding:8px 13px;font-weight:750;font-size:12.5px;cursor:pointer">${s.copied ? "Copié !" : "Copier"}</button>
+        <button data-sharecopy="1" style="flex:none;background:${s.copied ? "#34D399" : "var(--accent)"};color:#04222a;border:0;border-radius:9px;padding:8px 13px;font-weight:750;font-size:12.5px;cursor:pointer">${s.copied ? "Copié !" : "Copier"}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
         ${row(`https://wa.me/?text=${text}%20${enc}`, "#25D366", "WhatsApp", ic(I.share, 15))}
@@ -361,7 +361,7 @@ function embedModal(S: State): string {
       <div style="display:flex;align-items:flex-start;gap:8px;border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:10px">
         <textarea readonly style="flex:1;min-width:0;height:84px;resize:none;background:transparent;border:0;color:var(--text-muted);font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.5" onclick="this.select()">${escHtml(e.code)}</textarea>
       </div>
-      <button data-embedcopy="1" style="width:100%;margin-top:12px;background:${e.copied ? "#34D399" : "#22D3EE"};color:#04222a;border:0;border-radius:9px;padding:10px;font-weight:750;font-size:13px;cursor:pointer">${e.copied ? "Copié !" : "Copier le code"}</button>
+      <button data-embedcopy="1" style="width:100%;margin-top:12px;background:${e.copied ? "#34D399" : "var(--accent)"};color:#04222a;border:0;border-radius:9px;padding:10px;font-weight:750;font-size:13px;cursor:pointer">${e.copied ? "Copié !" : "Copier le code"}</button>
     </div></div>`;
 }
 
@@ -371,9 +371,9 @@ function payChoiceModal(S: State): string {
   const opt = (key: string, title: string, sub: string, color: string) => `<button data-paychoose="${key}" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;cursor:pointer;font-family:inherit;color:var(--text)">
       <span style="flex:none;width:8px;align-self:stretch;border-radius:99px;background:${color}"></span>
       <span style="flex:1;min-width:0"><span style="display:block;font-weight:750;font-size:15px">${title}</span><span style="display:block;font-size:12.5px;color:var(--text-muted);margin-top:3px;line-height:1.5">${sub}</span></span>
-      <span style="flex:none;color:#22D3EE;font-weight:800">›</span></button>`;
+      <span style="flex:none;color:var(--accent);font-weight:800">›</span></button>`;
   const options = [
-    c?.fedapay ? opt("FedaPay", "FedaPay", "Paiement mobile de la sous-région (Mobile Money : Flooz, Mixx by Yas, MTN, Moov…).", "#22D3EE") : "",
+    c?.fedapay ? opt("FedaPay", "FedaPay", "Paiement mobile de la sous-région (Mobile Money : Flooz, Mixx by Yas, MTN, Moov…).", "var(--accent)") : "",
     c?.fedapay ? opt("Visa", "Visa · carte bancaire", "Carte Visa ou Mastercard, réglée sur la page sécurisée de FedaPay.", "#34D399") : "",
   ].join("");
   return `<div data-payclose="1" style="position:fixed;inset:0;z-index:320;display:grid;place-items:center;padding:20px;background:rgba(6,6,10,.72);backdrop-filter:blur(6px)">
@@ -509,7 +509,7 @@ function normPartners(S: State): { name: string; logoUrl: string | null; display
 function brandLogo(S: State, size = 34, iconSize = 20) {
   const url = S.site?.brand?.logoUrl;
   if (url) return `<img src="${mediaUrl(url)}" alt="logo" style="width:${size}px;height:${size}px;object-fit:contain;flex:none" />`; // entier, sans cadre : le logo peut être un symbole détouré
-  return `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.3)}px;background:linear-gradient(140deg,#22D3EE,#7C82FF);color:#04222a;box-shadow:0 0 30px rgba(34,211,238,.35)">${ic(I.bolt, iconSize)}</span>`;
+  return `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.3)}px;background:linear-gradient(140deg,var(--accent),var(--accent-2));color:#04222a;box-shadow:0 0 30px rgba(var(--accent-rgb),.35)">${ic(I.bolt, iconSize)}</span>`;
 }
 
 /* ================= En-tête ================= */
@@ -520,13 +520,13 @@ function header(S: State) {
     const key = n.toLowerCase(); const on = S.page === key || (key === "profil" && S.page === "profil");
     const label = n === "Profil" ? "Mon espace" : n;
     return `<button class="hbtn" data-go="${key}" style="position:relative;background:transparent;border:0;padding:10px 14px;cursor:pointer">
-      <span style="color:${on ? "#22D3EE" : "var(--text-muted)"};font-weight:${on ? 700 : 600};font-size:13.5px;letter-spacing:.3px">${label}</span>
-      ${on ? '<span style="position:absolute;left:14px;right:14px;bottom:-14px;height:2px;background:#22D3EE;border-radius:2px"></span>' : ""}</button>`;
+      <span style="color:${on ? "var(--accent)" : "var(--text-muted)"};font-weight:${on ? 700 : 600};font-size:13.5px;letter-spacing:.3px">${label}</span>
+      ${on ? '<span style="position:absolute;left:14px;right:14px;bottom:-14px;height:2px;background:var(--accent);border-radius:2px"></span>' : ""}</button>`;
   }).join("");
   return `<header style="position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:13px 22px;border-bottom:1px solid var(--border);background:var(--bar-bg-1);backdrop-filter:blur(12px)">
     <div data-go="accueil" style="display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none">
       ${brandLogo(S, 34, 20)}
-      <span style="font-family:'Bebas Neue',sans-serif;font-size:25px;letter-spacing:1.6px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:#22D3EE">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
+      <span style="font-family:'Bebas Neue',sans-serif;font-size:25px;letter-spacing:1.6px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
     <nav style="display:flex;gap:2px;flex-wrap:wrap">${nav}</nav>
     <div style="flex:1;min-width:12px"></div>
     <div style="position:relative;min-width:170px">
@@ -534,10 +534,10 @@ function header(S: State) {
       <input id="hsearch" value="${(S.q || "").replace(/"/g, "&quot;")}" placeholder="Tournoi, jeu… (Entrée)" style="width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px 9px 36px" /></div>
     ${themeToggleBtn(S, 42, 18)}
     <button data-cart-open="1" style="position:relative;display:grid;place-items:center;width:42px;height:42px;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:11px;color:var(--text);cursor:pointer">${ic(I.cart, 19)}
-      ${S.cartItems.length ? `<span style="position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;background:#F43F7E;color:#fff;font-size:11px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>
+      ${S.cartItems.length ? `<span style="position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;background:var(--accent-3);color:#fff;font-size:11px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>
     ${S.user
-      ? `<button data-menu-user="1" style="display:inline-flex;align-items:center;gap:9px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:7px 13px 7px 8px;font-weight:700;font-size:13.5px;cursor:pointer">${avatar(S.user.displayName, S.user.avatarUrl, "width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#22D3EE,#7C82FF);color:#04222a;font-weight:800;font-size:13px")}${escHtml(S.user.displayName)}<span data-logout="1" title="Déconnexion" style="color:var(--text-muted);margin-left:2px">${ic(I.logout, 15)}</span></button>`
-      : `<button data-auth-open="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer;box-shadow:0 0 30px rgba(34,211,238,.22)">Connexion</button>`}
+      ? `<button data-menu-user="1" style="display:inline-flex;align-items:center;gap:9px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:7px 13px 7px 8px;font-weight:700;font-size:13.5px;cursor:pointer">${avatar(S.user.displayName, S.user.avatarUrl, "width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:13px")}${escHtml(S.user.displayName)}<span data-logout="1" title="Déconnexion" style="color:var(--text-muted);margin-left:2px">${ic(I.logout, 15)}</span></button>`
+      : `<button data-auth-open="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer;box-shadow:0 0 30px rgba(var(--accent-rgb),.22)">Connexion</button>`}
     </header>`;
 }
 
@@ -555,8 +555,8 @@ const RAIL_NAV: [string, string, string][] = [
 function railLiveBar(S: State): string {
   const live = (S.tourns ?? []).find((t) => t.live && !t.archived && !isDraftCard(t));
   if (!live) return "";
-  return `<div data-open="${live.id}" class="rise live-bar" style="display:flex;align-items:center;gap:14px;height:46px;padding:0 20px;background:#04222a;border-bottom:1px solid rgba(34,211,238,.35);cursor:pointer;flex:none;overflow:hidden">
-    <span style="display:inline-flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font-size:11.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#22D3EE"><span style="width:7px;height:7px;border-radius:50%;background:#22D3EE;animation:blink 1.2s infinite"></span>En direct</span>
+  return `<div data-open="${live.id}" class="rise live-bar" style="display:flex;align-items:center;gap:14px;height:46px;padding:0 20px;background:#04222a;border-bottom:1px solid rgba(var(--accent-rgb),.35);cursor:pointer;flex:none;overflow:hidden">
+    <span style="display:inline-flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font-size:11.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent)"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span>En direct</span>
     <span style="color:#D5F6FC;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(live.name)}${live.game ? " · " + escHtml(live.game) : ""}</span>
     <span style="flex:1"></span>
     <span style="font-size:12.5px;color:#63C6DA;font-weight:700;white-space:nowrap;flex:none">Suivre →</span>
@@ -573,15 +573,15 @@ function themeToggleBtn(S: State, size = 38, iconSize = 17): string {
 function railNav(S: State, activeKey: string): string {
   const items = RAIL_NAV.map(([key, label, icon]) => {
     const on = key === activeKey;
-    return `<button data-go="${key}" class="hbtn" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;padding:11px 0;border:0;border-left:2px solid ${on ? "#22D3EE" : "transparent"};background:${on ? "linear-gradient(90deg,rgba(34,211,238,.12),transparent)" : "transparent"};cursor:pointer">
-      <span style="color:${on ? "#22D3EE" : "var(--text-muted)"}">${ic(icon, 22)}</span>
-      <span style="font-size:10.5px;font-weight:${on ? 800 : 700};letter-spacing:.4px;color:${on ? "#22D3EE" : "var(--text-muted)"};text-transform:uppercase">${label}</span>
+    return `<button data-go="${key}" class="hbtn" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;padding:11px 0;border:0;border-left:2px solid ${on ? "var(--accent)" : "transparent"};background:${on ? "linear-gradient(90deg,rgba(var(--accent-rgb),.12),transparent)" : "transparent"};cursor:pointer">
+      <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${ic(icon, 22)}</span>
+      <span style="font-size:10.5px;font-weight:${on ? 800 : 700};letter-spacing:.4px;color:${on ? "var(--accent)" : "var(--text-muted)"};text-transform:uppercase">${label}</span>
     </button>`;
   }).join("");
   const cartBtn = `<button data-cart-open="1" data-tip="Panier${S.cartItems.length ? ` (${S.cartItems.length})` : ""}" aria-label="Panier" style="position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer">${ic(I.cart, 17)}
-    ${S.cartItems.length ? `<span style="position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;background:#F43F7E;color:#fff;font-size:10px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>`;
+    ${S.cartItems.length ? `<span style="position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;background:var(--accent-3);color:#fff;font-size:10px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>`;
   const userBtn = S.user
-    ? `<button data-go="profil" data-tip="Mon espace · ${escAttr(S.user.displayName)}" aria-label="Mon espace" style="display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#22D3EE,#7C82FF);color:#04222a;font-weight:800;font-size:15px;border:0;cursor:pointer">${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</button>`
+    ? `<button data-go="profil" data-tip="Mon espace · ${escAttr(S.user.displayName)}" aria-label="Mon espace" style="display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:15px;border:0;cursor:pointer">${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</button>`
     : `<button data-auth-open="1" data-tip="Connexion" aria-label="Connexion" style="display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer">${ic(I.user, 18)}</button>`;
   // Le survol des 3 icônes du bas affiche une infobulle qui déborde à droite du rail (88px) — elle doit
   // rester dans un ancêtre à overflow:visible. Seule la liste de nav (jamais d'infobulle, déjà libellée)
@@ -600,19 +600,19 @@ function railNav(S: State, activeKey: string): string {
  * (les 5 destinations de RAIL_NAV). Toujours émis, masqué en CSS au-dessus de 1024px (voir globals.css). */
 function railMobileBars(S: State, activeKey: string): string {
   const top = `<div class="rail-mobile-top" style="position:sticky;top:0;z-index:45;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--surface-3);background:var(--bar-bg-2);backdrop-filter:blur(10px)">
-    <div data-go="accueil" style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0">${brandLogo(S, 28, 16)}<span style="font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:#22D3EE">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
+    <div data-go="accueil" style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0">${brandLogo(S, 28, 16)}<span style="font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
     ${themeToggleBtn(S, 36, 15)}
     <button data-cart-open="1" title="Panier" aria-label="Panier" style="position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer;flex:none">${ic(I.cart, 16)}
-      ${S.cartItems.length ? `<span style="position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;background:#F43F7E;color:#fff;font-size:9.5px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>
+      ${S.cartItems.length ? `<span style="position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;background:var(--accent-3);color:#fff;font-size:9.5px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>
     ${S.user
-      ? `<button data-go="profil" title="${escAttr(S.user.displayName)}" aria-label="Mon espace" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22D3EE,#7C82FF);color:#04222a;font-weight:800;font-size:14px;border:0;cursor:pointer;flex:none">${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</button>`
+      ? `<button data-go="profil" title="${escAttr(S.user.displayName)}" aria-label="Mon espace" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:14px;border:0;cursor:pointer;flex:none">${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</button>`
       : `<button data-auth-open="1" title="Connexion" aria-label="Connexion" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer;flex:none">${ic(I.user, 16)}</button>`}
   </div>`;
   const tabs = RAIL_NAV.map(([key, label, icon]) => {
     const on = key === activeKey;
     return `<button data-go="${key}" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1 1 0;min-width:0;height:100%;border:0;background:transparent;cursor:pointer;padding:0">
-      <span style="color:${on ? "#22D3EE" : "var(--text-muted)"}">${ic(icon, 19)}</span>
-      <span style="font-size:10px;font-weight:${on ? 800 : 600};letter-spacing:-.3px;color:${on ? "#22D3EE" : "var(--text-muted)"};max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap">${label}</span>
+      <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${ic(icon, 19)}</span>
+      <span style="font-size:10px;font-weight:${on ? 800 : 600};letter-spacing:-.3px;color:${on ? "var(--accent)" : "var(--text-muted)"};max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap">${label}</span>
     </button>`;
   }).join("");
   const bottom = `<div class="rail-mobile-bottom" style="position:fixed;left:0;right:0;bottom:0;z-index:45;height:64px;border-top:1px solid var(--surface-3);background:var(--bar-bg-3);backdrop-filter:blur(10px);padding-bottom:env(safe-area-inset-bottom)">${tabs}</div>`;
@@ -654,7 +654,7 @@ function footerContact(c: Detail | undefined): string {
   if (!c) return "";
   const val = (k: string) => String(c[k] ?? "").trim();
   const link = (href: string, icon: string, label: string, out = false) =>
-    `<a href="${escAttr(href)}" class="foot-link"${out ? ` target="_blank" rel="noopener noreferrer"` : ""}><span style="color:#22D3EE;display:inline-flex;flex:none">${ic(icon, 15)}</span><span style="overflow-wrap:anywhere">${escHtml(label)}</span></a>`;
+    `<a href="${escAttr(href)}" class="foot-link"${out ? ` target="_blank" rel="noopener noreferrer"` : ""}><span style="color:var(--accent);display:inline-flex;flex:none">${ic(icon, 15)}</span><span style="overflow-wrap:anywhere">${escHtml(label)}</span></a>`;
   const rows: string[] = [];
   const email = val("email"), phone = val("phone"), wa = val("whatsapp").replace(/\D/g, "");
   if (email) rows.push(link(`mailto:${email}`, I.mail, email));
@@ -670,7 +670,7 @@ function footerContact(c: Detail | undefined): string {
 
 function siteFooter(S?: State): string {
   const nav = RAIL_NAV.filter(([k]) => k !== "accueil").map(([key, label, icon]) =>
-    `<button data-go="${key}" class="foot-link"><span style="color:#22D3EE;display:inline-flex">${ic(icon, 15)}</span>${label}</button>`).join("");
+    `<button data-go="${key}" class="foot-link"><span style="color:var(--accent);display:inline-flex">${ic(icon, 15)}</span>${label}</button>`).join("");
   const legal = (page: string, label: string) => `<button data-go="${page}" class="foot-link">${label}</button>`;
   const name1 = escHtml(S?.site?.brand?.name1 ?? "Miabe");
   const name2 = escHtml(S?.site?.brand?.name2 ?? "ESPORT");
@@ -683,9 +683,9 @@ function siteFooter(S?: State): string {
     <div class="foot-inner">
       <div class="foot-grid">
         <div class="foot-brand">
-          <div style="display:flex;align-items:center;gap:12px">${logo}<span style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1.2px;color:var(--text);line-height:1">${name1} <span style="color:#22D3EE">${name2}</span></span></div>
+          <div style="display:flex;align-items:center;gap:12px">${logo}<span style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1.2px;color:var(--text);line-height:1">${name1} <span style="color:var(--accent)">${name2}</span></span></div>
           <p style="margin:14px 0 0;line-height:1.6;max-width:460px;text-wrap:pretty">Le hub de l'esport togolais &amp; ouest-africain&nbsp;: compétitions, classements, communauté et boutique.</p>
-          <p style="margin:10px 0 0;display:flex;align-items:center;gap:7px;color:var(--text-muted)"><span style="color:#22D3EE;display:inline-flex">${ic(I.pin, 15)}</span>Lomé, Togo</p>
+          <p style="margin:10px 0 0;display:flex;align-items:center;gap:7px;color:var(--text-muted)"><span style="color:var(--accent);display:inline-flex">${ic(I.pin, 15)}</span>Lomé, Togo</p>
           ${cta}
         </div>
         <nav class="foot-explore" aria-label="Pied de page : explorer"><h4 class="foot-h">Explorer</h4><div class="foot-links foot-links-two">${nav}</div></nav>
@@ -764,11 +764,11 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
   const hidden = !!t.playersHidden;
   const isFull = !hidden && !!cap && t.players >= cap && !t.live && !finished;
   const capPct = !hidden && cap ? Math.min(100, (t.players / cap) * 100) : 0;
-  const capColor = isFull ? "#FB7185" : capPct >= 80 ? "#FBBF24" : "#22D3EE";
+  const capColor = isFull ? "#FB7185" : capPct >= 80 ? "#FBBF24" : "var(--accent)";
   const draft = isDraftCard(t);
   const live = !!t.live && !draft; // un essai n'est jamais présenté comme un direct
   const closed = !draft && !t.live && !finished && t.publication === "CLOSED";
-  const [stLabel, stColor] = draft ? [draftLabel(t), "#CBD5E1"] : live ? ["En direct", "#22D3EE"] : finished ? ["Terminé", "#FBBF24"] : isFull ? ["Complet", "#FB7185"] : closed ? ["Inscriptions closes", "#FBBF24"] : ["À venir", "#C4C7FF"];
+  const [stLabel, stColor] = draft ? [draftLabel(t), "#CBD5E1"] : live ? ["En direct", "var(--accent)"] : finished ? ["Terminé", "#FBBF24"] : isFull ? ["Complet", "#FB7185"] : closed ? ["Inscriptions closes", "#FBBF24"] : ["À venir", "#C4C7FF"];
   // La carte montre l'affiche (portrait) en priorité — la couverture (paysage, pensée pour le fond
   // large de la page détail) y serait mal cadrée. Elle ne sert ici qu'en dernier repli avant le dégradé généré.
   const cover = t.imageUrl || t.bannerUrl || gameCover(t.game || main);
@@ -781,7 +781,7 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
     ? `<span aria-hidden="true" style="position:absolute;inset:-18px;background:url('${mediaUrl(cover)}') center/cover;filter:blur(18px) brightness(.65) saturate(1.2)"></span><span aria-hidden="true" style="position:absolute;inset:0;background-image:linear-gradient(180deg,rgba(8,8,14,.05) 35%,rgba(8,8,14,.85)),url('${mediaUrl(cover)}');background-size:100% 100%,contain;background-position:center,center;background-repeat:no-repeat"></span>`
     : "";
   const mark = cover ? "" : `<span aria-hidden="true" style="position:absolute;right:-6px;bottom:-22px;font-family:'Bebas Neue',sans-serif;font-size:118px;line-height:1;letter-spacing:-2px;color:#fff;opacity:.09;pointer-events:none;user-select:none">${escHtml(gameAbbrev(t.game || t.name))}</span>`;
-  const statusChip = `<span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:${live ? "#04222a" : stColor};background:${live ? "#22D3EE" : "rgba(8,8,14,.55)"};border:1px solid ${live ? "#22D3EE" : stColor + "66"};backdrop-filter:blur(6px);border-radius:99px;padding:4px 10px;white-space:nowrap">${live ? '<span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>' : ""}${stLabel}</span>`;
+  const statusChip = `<span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:${live ? "#04222a" : stColor};background:${live ? "var(--accent)" : "rgba(8,8,14,.55)"};border:1px solid ${live ? "var(--accent)" : stColor + "66"};backdrop-filter:blur(6px);border-radius:99px;padding:4px 10px;white-space:nowrap">${live ? '<span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>' : ""}${stLabel}</span>`;
   const elite = t.tier === "ELITE" ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#04222a;background:linear-gradient(135deg,#FBBF24,#F59E0B);border-radius:99px;padding:4px 10px">${ic(I.crown, 10)}Élite</span>` : "";
   const paid = !!t.entryFeeXof && t.entryFeeXof > 0;
   const fee = paid ? money(t.entryFeeXof!) : "Gratuit";
@@ -821,7 +821,7 @@ function filePicker(id: string, label = "Choisir une image", accept = "image/*",
   return `<div style="display:flex;align-items:center;gap:10px;margin-top:6px;min-width:0;flex-wrap:wrap">
     ${preview}
     <input id="${id}" type="file" accept="${accept}" ${multiple ? "multiple" : ""} style="display:none" />
-    <button data-filepick="${id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#22D3EE;border-radius:11px;padding:11px 16px;font-weight:700;font-size:13px;cursor:pointer;flex:none">${ic(I.image, 16)}${label}</button>
+    <button data-filepick="${id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:11px;padding:11px 16px;font-weight:700;font-size:13px;cursor:pointer;flex:none">${ic(I.image, 16)}${label}</button>
     <span id="${id}-name" style="font-size:12.5px;color:${existingUrl ? "#34D399" : "var(--text-faint)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${existingUrl ? "Image enregistrée" : "Aucun fichier"}</span>
   </div>`;
 }
@@ -830,7 +830,7 @@ function filePicker(id: string, label = "Choisir une image", accept = "image/*",
 function emptyState(icon: string, title: string, text: string, actions = "", pad = "40px 24px"): string {
   return `<div class="empty-state" style="padding:${pad}"><span class="empty-ico">${ic(icon, 26)}</span><div style="font-weight:750;font-size:16px;color:var(--text)">${title}</div><p style="margin:0;max-width:420px;color:var(--text-muted);font-size:13.5px;line-height:1.55">${text}</p>${actions ? `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px">${actions}</div>` : ""}</div>`;
 }
-const BTN_PRIMARY = "display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer";
+const BTN_PRIMARY = "display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer";
 const BTN_GHOST = "display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--border-strong);color:var(--text);border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer";
 // Clé datée (pas juste "festive") : le bandeau de vœux revient de lui-même l'année suivante sans retoucher le code.
 const FESTIVE_KEY = "vlome_festive_2027_dismissed";
@@ -856,7 +856,7 @@ function pAccueil(S: State) {
   const heroSub = escHtml(hero0?.subtitle ?? "Compétitions, classements, communauté et boutique — une seule plateforme pour fédérer les gamers du Togo et professionnaliser l'esport de la région.");
   const heroStats: { v: string; k: string }[] = hero0?.stats?.length ? hero0.stats : [{ v: "2 400+", k: "Joueurs" }, { v: "18", k: "Tournois / an" }, { v: "24", k: "Clubs" }];
   const tourns = (S.tourns ?? []).filter((t) => !isDraftCard(t) && !t.archived);
-  const dots = slides.map((_, i) => { const on = i === S.slide; return `<span data-slide="${i}" style="width:${on ? 26 : 10}px;height:6px;border-radius:99px;background:${on ? "#22D3EE" : "var(--border-strong)"};cursor:pointer"></span>`; }).join("");
+  const dots = slides.map((_, i) => { const on = i === S.slide; return `<span data-slide="${i}" style="width:${on ? 26 : 10}px;height:6px;border-radius:99px;background:${on ? "var(--accent)" : "var(--border-strong)"};cursor:pointer"></span>`; }).join("");
   // Fond du héro : vidéo ou image (réglages admin), sinon halos lumineux animés.
   const heroBg = hero0?.bgUrl as string | undefined;
   const heroIsVideo = !!heroBg && /\.(mp4|webm)$/i.test(heroBg);
@@ -875,30 +875,30 @@ function pAccueil(S: State) {
       + `<div style="position:absolute;inset:0;background:linear-gradient(105deg,rgba(11,11,17,.92) 25%,rgba(11,11,17,.55) 60%,rgba(11,11,17,.3));pointer-events:none"></div>`
     : `<span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>`;
   const hero = `<section class="grid2 rise" style="display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:stretch;margin-bottom:20px">
-    <div style="display:flex;flex-direction:column;justify-content:center;padding:34px 32px;border-radius:20px;border:1px solid var(--border);background:linear-gradient(150deg,rgba(34,211,238,.10),rgba(124,130,255,.06) 55%,var(--surface-2));position:relative;overflow:hidden">
+    <div style="display:flex;flex-direction:column;justify-content:center;padding:34px 32px;border-radius:20px;border:1px solid var(--border);background:linear-gradient(150deg,rgba(var(--accent-rgb),.10),rgba(var(--accent-2-rgb),.06) 55%,var(--surface-2));position:relative;overflow:hidden">
       ${heroMedia}
       <div style="position:relative;z-index:1">
-      <span class="enter-up" style="animation-delay:.02s;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#22D3EE;font-weight:800">${heroKicker}</span>
+      <span class="enter-up" style="animation-delay:.02s;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:800">${heroKicker}</span>
       <h1 class="enter-up" style="animation-delay:.1s;font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,6vw,72px);letter-spacing:1.5px;line-height:.92;margin:12px 0 0;color:${heroTextColor}">${heroTitle}</h1>
       <p class="enter-up" style="animation-delay:.18s;color:${heroSubColor};font-size:15px;line-height:1.6;max-width:560px;margin:16px 0 24px">${heroSub}</p>
       <div class="enter-up" style="animation-delay:.26s;display:flex;gap:12px;flex-wrap:wrap">
-        <button data-go="tournois" class="glow btn-primary" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:13px;padding:17px 30px;font-weight:800;font-size:16.5px;cursor:pointer">Voir les tournois ${ic(I.arrow)}</button>
+        <button data-go="tournois" class="glow btn-primary" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:13px;padding:17px 30px;font-weight:800;font-size:16.5px;cursor:pointer">Voir les tournois ${ic(I.arrow)}</button>
         ${S.user ? `<button data-go="profil" class="btn-ghost" style="background:transparent;border:1.5px solid ${heroBg ? "rgba(255,255,255,.4)" : "var(--border-strong)"};color:${heroTextColor};border-radius:13px;padding:15px 22px;font-weight:700;font-size:14.5px;cursor:pointer">Mon espace</button>` : `<button data-auth-open="1" class="btn-ghost" style="background:transparent;border:1.5px solid ${heroBg ? "rgba(255,255,255,.4)" : "var(--border-strong)"};color:${heroTextColor};border-radius:13px;padding:15px 22px;font-weight:700;font-size:14.5px;cursor:pointer">Rejoindre la communauté</button>`}</div>
       <div class="enter-up" style="animation-delay:.34s;display:flex;gap:36px;margin-top:32px;flex-wrap:wrap;padding-top:22px;border-top:1px solid ${heroBg ? "rgba(255,255,255,.14)" : "var(--border)"}">
-        ${heroStats.map((st, i) => `<div><div class="hero-stat-v" style="font-family:'Bebas Neue',sans-serif;font-size:46px;line-height:1;color:${i === 0 ? "#22D3EE" : heroTextColor}">${escHtml(st.v)}</div><div style="font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:${heroStatColor};font-weight:700;margin-top:4px">${escHtml(st.k)}</div></div>`).join("")}</div>
+        ${heroStats.map((st, i) => `<div><div class="hero-stat-v" style="font-family:'Bebas Neue',sans-serif;font-size:46px;line-height:1;color:${i === 0 ? "var(--accent)" : heroTextColor}">${escHtml(st.v)}</div><div style="font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:${heroStatColor};font-weight:700;margin-top:4px">${escHtml(st.k)}</div></div>`).join("")}</div>
       </div></div>
     <div style="border-radius:20px;border:1px solid var(--border);background:linear-gradient(180deg,var(--surface),var(--surface-2));display:flex;flex-direction:column;position:relative;overflow:hidden">
       ${s.imageUrl
         ? `<div style="position:relative;flex:none;height:clamp(180px,24vw,280px);overflow:hidden;background:var(--surface-4)">
             <div aria-hidden="true" style="position:absolute;inset:-24px;background:url('${mediaUrl(s.imageUrl)}') center/cover no-repeat;filter:blur(24px) brightness(.62) saturate(1.25)"></div>
             <img src="${mediaUrl(s.imageUrl)}" alt="${escAttr(s.title)}" style="position:relative;display:block;width:100%;height:100%;object-fit:contain" />
-            <div style="position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none"><span style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#22D3EE;font-weight:800;background:rgba(11,11,17,.72);backdrop-filter:blur(6px);border-radius:99px;padding:5px 11px">À la une</span><span style="font-size:11px;color:#E8E9F4;font-weight:700;background:rgba(11,11,17,.72);backdrop-filter:blur(6px);border-radius:99px;padding:5px 10px">${S.slide + 1} / ${slides.length}</span></div>
+            <div style="position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none"><span style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);font-weight:800;background:rgba(11,11,17,.72);backdrop-filter:blur(6px);border-radius:99px;padding:5px 11px">À la une</span><span style="font-size:11px;color:#E8E9F4;font-weight:700;background:rgba(11,11,17,.72);backdrop-filter:blur(6px);border-radius:99px;padding:5px 10px">${S.slide + 1} / ${slides.length}</span></div>
           </div>`
-        : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(34,211,238,.14),transparent 55%);pointer-events:none"></div>`}
+        : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(var(--accent-rgb),.14),transparent 55%);pointer-events:none"></div>`}
       <div style="display:flex;flex-direction:column;flex:1;padding:${s.imageUrl ? "18px 22px 20px" : "22px"};position:relative;z-index:1">
-      ${s.imageUrl ? "" : `<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#22D3EE;font-weight:800">À la une</span><span style="font-size:11px;color:var(--text-faint);font-weight:600">${S.slide + 1} / ${slides.length}</span></div>`}
+      ${s.imageUrl ? "" : `<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);font-weight:800">À la une</span><span style="font-size:11px;color:var(--text-faint);font-weight:600">${S.slide + 1} / ${slides.length}</span></div>`}
       <div class="slidein" style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:${s.imageUrl ? "0 0 14px" : "26px 4px"};min-height:${s.imageUrl ? "0" : "240px"}">
-        <span style="align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:5px 11px">${escHtml(s.tag)}</span>
+        <span style="align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:5px 11px">${escHtml(s.tag)}</span>
         <h2 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,3.6vw,42px);letter-spacing:1px;line-height:.95;margin:12px 0 8px;color:${slideTextColor}">${escHtml(s.title)}</h2>
         <p style="color:${slideSubColor};font-size:14px;line-height:1.55;margin:0">${escHtml(s.sub)}</p>
         ${s.linkUrl
@@ -909,7 +909,7 @@ function pAccueil(S: State) {
   // Bandeau de vœux de fin d'année, gaming — fermé une fois par visiteur (mémorisé, voir FESTIVE_KEY),
   // revient de lui-même l'an prochain (clé datée). La neige qui tombe derrière vit hors de ce rendu
   // (voir l'effet de montage "#snow-layer") : ce bandeau, lui, se contente de l'habillage visuel.
-  const festiveBanner = S.festiveDismissed ? "" : `<div class="rise festive-banner shine-sweep" style="position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid rgba(251,191,36,.4);border-radius:16px;background:linear-gradient(100deg,rgba(251,191,36,.12),rgba(34,211,238,.1) 55%,rgba(124,130,255,.12));margin-bottom:20px;padding:18px 22px">
+  const festiveBanner = S.festiveDismissed ? "" : `<div class="rise festive-banner shine-sweep" style="position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid rgba(251,191,36,.4);border-radius:16px;background:linear-gradient(100deg,rgba(251,191,36,.12),rgba(var(--accent-rgb),.1) 55%,rgba(var(--accent-2-rgb),.12));margin-bottom:20px;padding:18px 22px">
     <span style="flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#FBBF24,#F59E0B);font-size:22px;line-height:1">🎮</span>
     <div style="flex:1;min-width:220px">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.6px;line-height:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Joyeuses fêtes et GG pour 2027 ! <span aria-hidden="true">🎉✨</span></div>
@@ -920,12 +920,12 @@ function pAccueil(S: State) {
 
   // Tournoi en direct : barre fixe bien visible (au lieu du bandeau défilant) — sinon repli sur le bandeau des tournois à venir.
   const liveT = tourns.filter((t) => t.live);
-  const liveBar = liveT.length ? `<div data-open="${liveT[0].id}" class="rise d1" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid rgba(34,211,238,.4);border-radius:14px;background:rgba(34,211,238,.08);margin-bottom:30px;padding:13px 18px;cursor:pointer">
-    <span style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:5px 11px;flex:none"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span>
+  const liveBar = liveT.length ? `<div data-open="${liveT[0].id}" class="rise d1" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid rgba(var(--accent-rgb),.4);border-radius:14px;background:rgba(var(--accent-rgb),.08);margin-bottom:30px;padding:13px 18px;cursor:pointer">
+    <span style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:5px 11px;flex:none"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span>
     <b style="font-size:14.5px">${escHtml(liveT[0].name)}</b>
     <span style="color:var(--text-muted);font-size:13px">${escHtml(liveT[0].game)}${liveT[0].place ? " · " + escHtml(liveT[0].place) : ""}</span>
     <span style="flex:1"></span>
-    <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#22D3EE;flex:none">Suivre en direct ${ic(I.arrow, 14)}</span>
+    <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--accent);flex:none">Suivre en direct ${ic(I.arrow, 14)}</span>
   </div>` : "";
   const tickerItems = tourns.slice(0, 4).map((t) =>
     `<span style="display:inline-flex;align-items:center;gap:8px;margin:0 26px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);background:var(--surface-4);border-radius:99px;padding:3px 9px">À venir</span><span style="font-weight:700;font-size:13px;color:var(--text)">${t.name}</span><span style="font-size:12px;color:var(--text-faint)">${t.game}${t.place ? " · " + t.place : ""}</span></span>`
@@ -936,14 +936,14 @@ function pAccueil(S: State) {
   // Événements à la une : les publiés, en direct d'abord (l'API les trie déjà), trois au maximum.
   const homeEvents = (S.events ?? []).filter((e: Detail) => e.state !== "ended").slice(0, 3);
   const eventsSec = homeEvents.length
-    ? `<div class="rise d1" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:#F43F7E;display:inline-block"></span>Événements${homeEvents.some((e: Detail) => e.state === "live") ? ` <span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:4px 10px"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span>` : ""}</h3><a data-go="evenements" style="font-size:13px;font-weight:700;cursor:pointer">Tout voir →</a></div>
+    ? `<div class="rise d1" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:var(--accent-3);display:inline-block"></span>Événements${homeEvents.some((e: Detail) => e.state === "live") ? ` <span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 10px"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span>` : ""}</h3><a data-go="evenements" style="font-size:13px;font-weight:700;cursor:pointer">Tout voir →</a></div>
       <div class="rise d1" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px;margin-bottom:40px">${homeEvents.map((e: Detail, i: number) => `<div class="enter-up" style="animation-delay:${(i * 0.08).toFixed(2)}s;min-width:0">${eventCard(e, payEnd(S))}</div>`).join("")}</div>`
     : "";
   // « Tournois en cours » : seulement les tournois réellement démarrés (live) — une carte « À venir »
   // n'a rien à faire sous ce titre. Section entière masquée s'il n'y en a aucun (déjà couverte par
   // la barre « En direct » ci-dessus pour le premier, et par le bandeau défilant pour les à venir).
-  const tournSec = liveT.length ? `${`<div class="rise d1" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:#22D3EE;display:inline-block"></span>Tournois en cours</h3><a data-go="tournois" style="font-size:13px;font-weight:700;cursor:pointer">Tout voir <span class="more-arrow" style="display:inline-block;animation:nudge 1.2s ease-in-out infinite">→</span></a></div>`}
-    <div class="rise d2" style="display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-bottom:40px">${liveT.slice(0, 3).map((t, i) => `<div class="enter-up" style="animation-delay:${(i * 0.08 + 0.1).toFixed(2)}s;flex:1 1 280px;max-width:380px;min-width:0">${tournCard(t, false)}</div>`).join("")}${liveT.length > 3 ? `<div data-go="tournois" class="more-cta" style="flex:1 1 280px;max-width:380px;min-width:0;cursor:pointer;border:1px dashed #22D3EE99;border-radius:14px;background:rgba(34,211,238,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center"><span style="font-family:'Bebas Neue',sans-serif;font-size:38px;color:#22D3EE;line-height:1">+${liveT.length - 3}</span><span style="font-size:14px;font-weight:700">autre${liveT.length - 3 > 1 ? "s" : ""} tournoi${liveT.length - 3 > 1 ? "s" : ""} en direct</span><span style="font-size:13px;font-weight:750;color:#22D3EE">Tout voir <span class="more-arrow">→</span></span></div>` : ""}</div>` : "";
+  const tournSec = liveT.length ? `${`<div class="rise d1" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:var(--accent);display:inline-block"></span>Tournois en cours</h3><a data-go="tournois" style="font-size:13px;font-weight:700;cursor:pointer">Tout voir <span class="more-arrow" style="display:inline-block;animation:nudge 1.2s ease-in-out infinite">→</span></a></div>`}
+    <div class="rise d2" style="display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-bottom:40px">${liveT.slice(0, 3).map((t, i) => `<div class="enter-up" style="animation-delay:${(i * 0.08 + 0.1).toFixed(2)}s;flex:1 1 280px;max-width:380px;min-width:0">${tournCard(t, false)}</div>`).join("")}${liveT.length > 3 ? `<div data-go="tournois" class="more-cta" style="flex:1 1 280px;max-width:380px;min-width:0;cursor:pointer;border:1px dashed rgba(var(--accent-rgb),.6);border-radius:14px;background:rgba(var(--accent-rgb),.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center"><span style="font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--accent);line-height:1">+${liveT.length - 3}</span><span style="font-size:14px;font-weight:700">autre${liveT.length - 3 > 1 ? "s" : ""} tournoi${liveT.length - 3 > 1 ? "s" : ""} en direct</span><span style="font-size:13px;font-weight:750;color:var(--accent)">Tout voir <span class="more-arrow">→</span></span></div>` : ""}</div>` : "";
 
   // Teaser d'accueil : la meilleure performance de chaque joueur (un seul jeu à la fois, jamais de points additionnés entre jeux).
   let rankSource: Detail[] = [];
@@ -953,7 +953,7 @@ function pAccueil(S: State) {
     rankSource = Array.from(bestByPlayer.values()).sort(byElo);
   }
   const rankRows = rankSource.length
-    ? rankSource.slice(0, 5).map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--border)"><td style="padding:9px 6px;font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--text-faint);width:30px">${i + 1}</td><td style="padding:9px 6px"><div style="display:flex;align-items:center;gap:9px">${avatar(r.name, r.avatarUrl, "width:26px;height:26px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);flex:none")}<div><div style="font-weight:650">${escHtml(r.name)}</div><div style="font-size:11px;color:var(--text-faint)">${escHtml(r.city) || r.game || ""}</div></div></div></td><td style="padding:9px 6px;color:var(--text-muted);font-size:12.5px">${escHtml(r.game)}</td><td style="padding:9px 6px;text-align:right;font-weight:750;color:#22D3EE;font-family:'JetBrains Mono',monospace">${r.elo ?? "—"}</td></tr>`).join("")
+    ? rankSource.slice(0, 5).map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--border)"><td style="padding:9px 6px;font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--text-faint);width:30px">${i + 1}</td><td style="padding:9px 6px"><div style="display:flex;align-items:center;gap:9px">${avatar(r.name, r.avatarUrl, "width:26px;height:26px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);flex:none")}<div><div style="font-weight:650">${escHtml(r.name)}</div><div style="font-size:11px;color:var(--text-faint)">${escHtml(r.city) || r.game || ""}</div></div></div></td><td style="padding:9px 6px;color:var(--text-muted);font-size:12.5px">${escHtml(r.game)}</td><td style="padding:9px 6px;text-align:right;font-weight:750;color:var(--accent);font-family:'JetBrains Mono',monospace">${r.elo ?? "—"}</td></tr>`).join("")
     : `<tr><td style="padding:6px" colspan="4">${emptyState(I.medal, "Le classement se remplit bientôt", "Dès les premiers matchs joués, les meilleurs joueurs apparaîtront ici.", "", "18px 10px")}</td></tr>`;
   // Prochains tournois : dérivé des vrais tournois à venir (aucune donnée inventée) — les deux
   // premiers segments de la date déjà formatée côté API ("12 juil.") alimentent le badge jour/mois.
@@ -962,7 +962,7 @@ function pAccueil(S: State) {
     ? upcoming.map((t) => {
         const [d, moRaw] = t.date.split(" ");
         const mo = (moRaw || "").replace(/\.$/, "");
-        return `<div data-open="${t.id}" style="display:flex;gap:13px;align-items:center;cursor:pointer"><div style="flex:none;width:52px;text-align:center;border:1px solid var(--border);border-radius:11px;padding:7px 4px;background:var(--surface)"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;color:#22D3EE">${escHtml(d) || "—"}</div><div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);font-weight:700;text-transform:uppercase">${escHtml(mo)}</div></div><div style="min-width:0"><div title="${escAttr(t.name)}" style="font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(tournTitleParts(t).main)}</div><div style="font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml([tournTitleParts(t).sub, t.format].filter(Boolean).join(" · "))}</div></div></div>`;
+        return `<div data-open="${t.id}" style="display:flex;gap:13px;align-items:center;cursor:pointer"><div style="flex:none;width:52px;text-align:center;border:1px solid var(--border);border-radius:11px;padding:7px 4px;background:var(--surface)"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;color:var(--accent)">${escHtml(d) || "—"}</div><div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);font-weight:700;text-transform:uppercase">${escHtml(mo)}</div></div><div style="min-width:0"><div title="${escAttr(t.name)}" style="font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(tournTitleParts(t).main)}</div><div style="font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml([tournTitleParts(t).sub, t.format].filter(Boolean).join(" · "))}</div></div></div>`;
       }).join("")
     : emptyState(I.flame, "Pas de tournoi annoncé", "Les prochaines dates arrivent bientôt. Crée ton compte pour ne rien rater.", S.user ? "" : `<button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY}">Créer mon compte</button>`, "18px 10px");
   // Rien à montrer ni côté classement ni côté tournois : un seul bloc d'invitation plutôt que deux cases vides côte à côte.
@@ -973,7 +973,7 @@ function pAccueil(S: State) {
 
   const newsItems: { cat: string; ph: string; t: string; date: string; img?: string | null }[] =
     (S.news ?? []).slice(0, 3).map((n: Detail) => ({ cat: n.category, ph: n.slug, t: n.title, date: n.date, img: n.imageUrl }));
-  const newsGrid = !newsItems.length ? "" : `<div class="rise d4" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:#7C82FF;display:inline-block"></span>Actualités</h3></div>` + `<div class="rise d4" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:44px">${newsItems.map((a, i) => `<div class="hcard enter-up" style="animation-delay:${(i * 0.08).toFixed(2)}s;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--surface),var(--surface-2))">${a.img ? `<div class="zoom" style="height:132px;background-image:url('${mediaUrl(a.img)}');background-size:cover;background-position:center"></div>` : `<div class="zoom" style="height:132px;background:repeating-linear-gradient(45deg,var(--surface-6),var(--surface-6) 12px,var(--surface) 12px,var(--surface) 24px);display:grid;place-items:center;color:var(--text-faint);font-family:monospace;font-size:11px;letter-spacing:1px">// ${a.ph}</div>`}<div style="padding:14px 15px 16px"><span style="font-size:11px;font-weight:700;color:#7C82FF;letter-spacing:.5px">${escHtml(a.cat)}</span><h4 style="margin:6px 0 0;font-size:15.5px;line-height:1.35">${escHtml(a.t)}</h4><div style="font-size:12px;color:var(--text-faint);margin-top:8px">${escHtml(a.date)}</div></div></div>`).join("")}</div>`;
+  const newsGrid = !newsItems.length ? "" : `<div class="rise d4" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:var(--accent-2);display:inline-block"></span>Actualités</h3></div>` + `<div class="rise d4" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:44px">${newsItems.map((a, i) => `<div class="hcard enter-up" style="animation-delay:${(i * 0.08).toFixed(2)}s;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--surface),var(--surface-2))">${a.img ? `<div class="zoom" style="height:132px;background-image:url('${mediaUrl(a.img)}');background-size:cover;background-position:center"></div>` : `<div class="zoom" style="height:132px;background:repeating-linear-gradient(45deg,var(--surface-6),var(--surface-6) 12px,var(--surface) 12px,var(--surface) 24px);display:grid;place-items:center;color:var(--text-faint);font-family:monospace;font-size:11px;letter-spacing:1px">// ${a.ph}</div>`}<div style="padding:14px 15px 16px"><span style="font-size:11px;font-weight:700;color:var(--accent-2);letter-spacing:.5px">${escHtml(a.cat)}</span><h4 style="margin:6px 0 0;font-size:15.5px;line-height:1.35">${escHtml(a.t)}</h4><div style="font-size:12px;color:var(--text-faint);margin-top:8px">${escHtml(a.date)}</div></div></div>`).join("")}</div>`;
 
   const shopProducts: { name: string; price: number; ph: string; img?: string | null; showOnHome?: boolean }[] = S.products ?? [];
   // Carrousel défilant en continu (pause au survol) — ne garde que les produits cochés
@@ -981,7 +981,7 @@ function pAccueil(S: State) {
   const shopHome = shopProducts.filter((p) => p.showOnHome);
   const shopSeen = new Set<string>();
   const shopFeatured = (shopHome.length ? shopHome : shopProducts).filter((p) => { const k = String(p.name).trim().toLowerCase(); if (shopSeen.has(k)) return false; shopSeen.add(k); return true; }).slice(0, 14);
-  const shopCard = (p: Detail) => `<div data-go="boutique" class="hcard" style="flex:none;width:190px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface);cursor:pointer;display:flex;flex-direction:column">${p.img ? `<div style="position:relative;height:120px;overflow:hidden;background:var(--surface-3)"><div class="zoom" style="position:absolute;inset:0;background-image:url('${mediaUrl(p.img)}');background-size:cover;background-position:center"></div><div style="position:absolute;inset:auto 0 0 0;height:36px;background:linear-gradient(180deg,transparent,rgba(11,11,17,.32));pointer-events:none"></div></div>` : `<div class="zoom" style="height:120px;background:repeating-linear-gradient(45deg,var(--surface-6),var(--surface-6) 12px,var(--surface) 12px,var(--surface) 24px);display:grid;place-items:center;color:var(--text-faint);font-family:monospace;font-size:10px;letter-spacing:1px">// ${p.ph}</div>`}<div style="padding:12px 13px;display:flex;flex-direction:column;flex:1"><div class="clamp2" style="font-weight:650;font-size:13.5px;line-height:1.3;min-height:35px;white-space:normal" title="${escAttr(p.name)}">${escHtml(p.name)}</div><div style="font-weight:800;color:#22D3EE;font-size:14px;margin-top:auto;padding-top:6px">${money(p.price)}</div></div></div>`;
+  const shopCard = (p: Detail) => `<div data-go="boutique" class="hcard" style="flex:none;width:190px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface);cursor:pointer;display:flex;flex-direction:column">${p.img ? `<div style="position:relative;height:120px;overflow:hidden;background:var(--surface-3)"><div class="zoom" style="position:absolute;inset:0;background-image:url('${mediaUrl(p.img)}');background-size:cover;background-position:center"></div><div style="position:absolute;inset:auto 0 0 0;height:36px;background:linear-gradient(180deg,transparent,rgba(11,11,17,.32));pointer-events:none"></div></div>` : `<div class="zoom" style="height:120px;background:repeating-linear-gradient(45deg,var(--surface-6),var(--surface-6) 12px,var(--surface) 12px,var(--surface) 24px);display:grid;place-items:center;color:var(--text-faint);font-family:monospace;font-size:10px;letter-spacing:1px">// ${p.ph}</div>`}<div style="padding:12px 13px;display:flex;flex-direction:column;flex:1"><div class="clamp2" style="font-weight:650;font-size:13.5px;line-height:1.3;min-height:35px;white-space:normal" title="${escAttr(p.name)}">${escHtml(p.name)}</div><div style="font-weight:800;color:var(--accent);font-size:14px;margin-top:auto;padding-top:6px">${money(p.price)}</div></div></div>`;
   const shopSec = shopProducts.length
     ? `<section class="rise d5" style="border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:24px 0 24px;margin-bottom:40px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;padding:0 24px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin:0">La boutique ${escHtml(S.site?.brand?.name1 ?? "Miabe")}</h3><a data-go="boutique" style="font-size:13px;font-weight:700;cursor:pointer">Voir la boutique →</a></div><div class="marquee fade-edges" style="padding:0 24px"><div class="marquee-track" style="gap:16px;animation-duration:48s;align-items:stretch">${shopFeatured.map(shopCard).join("")}${shopFeatured.map(shopCard).join("")}</div></div></section>`
     : "";
@@ -1005,7 +1005,7 @@ function pAccueil(S: State) {
     : "";
 
   // Appel à l'action final pour les visiteurs non connectés (ceux qui ont lu toute la page sont prêts à s'inscrire).
-  const joinCta = S.user ? "" : `<section class="rise d5" style="position:relative;overflow:hidden;border:1px solid rgba(34,211,238,.3);border-radius:18px;background:linear-gradient(120deg,rgba(34,211,238,.12),rgba(124,130,255,.1) 60%,var(--surface-2));padding:30px 28px;margin-bottom:40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:space-between">
+  const joinCta = S.user ? "" : `<section class="rise d5" style="position:relative;overflow:hidden;border:1px solid rgba(var(--accent-rgb),.3);border-radius:18px;background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),rgba(var(--accent-2-rgb),.1) 60%,var(--surface-2));padding:30px 28px;margin-bottom:40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:space-between">
     <div style="min-width:240px;flex:1"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3.4vw,36px);letter-spacing:1px;margin:0;line-height:1">Prêt à entrer dans l'arène ?</h3><p style="margin:8px 0 0;color:var(--text-muted);font-size:14px;line-height:1.55;max-width:560px">Crée ton compte gratuitement : inscris-toi aux tournois, suis ton classement et gagne des points de fidélité.</p></div>
     <button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY};padding:15px 26px;font-size:15.5px">Créer mon compte ${ic(I.arrow)}</button>
   </section>`;
@@ -1115,7 +1115,7 @@ function toggleTb(list: string[], key: string): string[] {
 function tiebreakPicker(list: string[], attr: string): string {
   const pills = TB_LABELS.map(([key, label]) => {
     const idx = list.indexOf(key), on = idx >= 0;
-    return `<button ${attr}="${key}" style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:${on ? 700 : 600};border-radius:10px;padding:8px 13px;cursor:pointer;font-family:inherit;background:${on ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#22D3EE" : "var(--text-muted)"}">${on ? `<span style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#22D3EE;color:#04222a;font-size:10.5px;font-weight:800">${idx + 1}</span>` : ""}${label}</button>`;
+    return `<button ${attr}="${key}" style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:${on ? 700 : 600};border-radius:10px;padding:8px 13px;cursor:pointer;font-family:inherit;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text-muted)"}">${on ? `<span style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#04222a;font-size:10.5px;font-weight:800">${idx + 1}</span>` : ""}${label}</button>`;
   }).join("");
   const order = list.length ? list.map((k, i) => `${i + 1}. ${(TB_LABELS.find(([x]) => x === k) || [k, k])[1]}`).join(" → ") : "aucun critère : seules les victoires comptent, une égalité reste une égalité";
   const notes = TB_LABELS.filter(([k]) => list.includes(k)).map(([, label, note]) => `<b style="color:var(--text-muted)">${label}</b> : ${note}`).join("<br>");
@@ -1171,10 +1171,10 @@ function setupConfigCard(S: State, t: Detail): string {
   const maxQ = wizMaxQualify(0, nbPools, t.maxPlayers || 0);
   const qualify = Math.min(t.qualifyPerPool || 2, maxQ);
   const showPoolDetail = pooled && (isSurv || nbPools > 1);
-  const pill = (attr: string, key: string, label: string, on: boolean) => `<button ${attr}="${escAttr(key)}" style="font-size:12.5px;font-weight:${on ? 700 : 600};border-radius:10px;padding:8px 14px;cursor:pointer;font-family:inherit;background:${on ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#22D3EE" : "var(--text-muted)"}">${label}</button>`;
-  const head = (n: string, title: string, sub?: string) => `<div style="margin:0 0 12px"><div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800"><span style="color:#22D3EE">${n}</span> · ${title}</div>${sub ? `<div style="font-size:12px;color:var(--text-faint);margin-top:4px;line-height:1.55">${sub}</div>` : ""}</div>`;
+  const pill = (attr: string, key: string, label: string, on: boolean) => `<button ${attr}="${escAttr(key)}" style="font-size:12.5px;font-weight:${on ? 700 : 600};border-radius:10px;padding:8px 14px;cursor:pointer;font-family:inherit;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text-muted)"}">${label}</button>`;
+  const head = (n: string, title: string, sub?: string) => `<div style="margin:0 0 12px"><div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800"><span style="color:var(--accent)">${n}</span> · ${title}</div>${sub ? `<div style="font-size:12px;color:var(--text-faint);margin-top:4px;line-height:1.55">${sub}</div>` : ""}</div>`;
   const sect = (inner: string) => `<div style="padding:18px 0;border-top:1px solid var(--border)">${inner}</div>`;
-  const saveBtn = (what: string, label: string) => `<button data-cfgsave="${what}" style="margin-top:14px;display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">${label}</button>`;
+  const saveBtn = (what: string, label: string) => `<button data-cfgsave="${what}" style="margin-top:14px;display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">${label}</button>`;
   const num = (id: string, val: number | string, w = "100%", step = "1") => `<input id="${id}" type="number" min="0" step="${step}" value="${escAttr(String(val))}" style="${WIZ_INP};width:${w}" />`;
 
   // 1) Format
@@ -1267,21 +1267,21 @@ function setupConfigCard(S: State, t: Detail): string {
             <label style="${WIZ_LBL}">Un nom par ligne</label>
             <textarea id="cfg-bulk" rows="7" placeholder="Marie @Lomé&#10;Paul @Kara&#10;Léa…" style="${WIZ_INP};resize:vertical"></textarea>
             <span style="display:block;font-size:11px;color:var(--text-faint);margin-top:5px">Club optionnel avec « Nom @Club ».</span>
-            <button data-cfgbulk="1" style="margin-top:12px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">${ic(I.plus, 14)}Ajouter ces participants</button>
+            <button data-cfgbulk="1" style="margin-top:12px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">${ic(I.plus, 14)}Ajouter ces participants</button>
           </div>
           <div>
             <label style="${WIZ_LBL}">Depuis la base de joueurs${roster.length ? ` (${roster.length})` : ""}</label>
             ${roster.length ? `<input id="cfg-roster-search" placeholder="Rechercher un joueur ou un club…" style="${WIZ_INP};margin-bottom:10px" />
             <div style="max-height:210px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start">${chips}</div>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px">
-              <button data-cfgpickadd="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">${ic(I.plus, 14)}Ajouter la sélection (<span id="cfg-pick-count">0</span>)</button>
-              <button data-cfgpickall="1" style="font-size:12px;font-weight:700;color:#22D3EE;background:transparent;border:0;cursor:pointer;font-family:inherit">Tout sélectionner</button>
+              <button data-cfgpickadd="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">${ic(I.plus, 14)}Ajouter la sélection (<span id="cfg-pick-count">0</span>)</button>
+              <button data-cfgpickall="1" style="font-size:12px;font-weight:700;color:var(--accent);background:transparent;border:0;cursor:pointer;font-family:inherit">Tout sélectionner</button>
             </div>` : `<p style="color:var(--text-faint);font-size:12.5px;margin:0">${S.roster ? "La base de joueurs est vide pour l'instant (Admin → Joueurs)." : "Chargement de la base de joueurs…"}</p>`}
           </div>
         </div>`);
   }
 
-  return `<div data-cfgcard="1" style="border:1px solid rgba(34,211,238,.35);border-radius:16px;background:linear-gradient(180deg,rgba(34,211,238,.05),var(--surface-2));padding:20px 22px 6px;margin-bottom:30px">
+  return `<div data-cfgcard="1" style="border:1px solid rgba(var(--accent-rgb),.35);border-radius:16px;background:linear-gradient(180deg,rgba(var(--accent-rgb),.05),var(--surface-2));padding:20px 22px 6px;margin-bottom:30px">
     <h3 style="margin:0 0 14px;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.bolt, 17)}Configuration du tournoi</h3>
     ${formatBlock}${poolsBlock}${tiebreakBlock}${rulesBlock}${detailsBlock}${partsBlock}
   </div>`;
@@ -1313,24 +1313,24 @@ function wizSteps(S: State) {
   return `<div style="padding:14px 0">${defs.map(([label, n], index) => {
     const active = n === S.wizStep, done = n < S.wizStep;
     const sub = done ? subtitle(n) : active ? "En cours" : "";
-    return `<button data-wizgoto="${n}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:${active ? "rgba(34,211,238,.08)" : "transparent"};border:0;border-left:2px solid ${active ? "#22D3EE" : "transparent"};padding:11px 18px;cursor:pointer">
-      <span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:${active ? "#22D3EE" : done ? "rgba(52,211,153,.14)" : "var(--surface-4)"};color:${active ? "#04222a" : done ? "#34D399" : "var(--text-faint)"};font-size:12px;font-weight:800;flex:none">${done ? "✓" : index + 1}</span>
-      <span style="min-width:0"><div style="font-size:13.5px;font-weight:${active ? 700 : 600};color:${active ? "var(--text)" : done ? "var(--text)" : "var(--text-faint)"};line-height:1.3">${label}</div>${sub ? `<div style="font-size:11px;color:${active ? "#22D3EE" : "var(--text-faint)"};margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(sub)}</div>` : ""}</span>
+    return `<button data-wizgoto="${n}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:${active ? "rgba(var(--accent-rgb),.08)" : "transparent"};border:0;border-left:2px solid ${active ? "var(--accent)" : "transparent"};padding:11px 18px;cursor:pointer">
+      <span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:${active ? "var(--accent)" : done ? "rgba(52,211,153,.14)" : "var(--surface-4)"};color:${active ? "#04222a" : done ? "#34D399" : "var(--text-faint)"};font-size:12px;font-weight:800;flex:none">${done ? "✓" : index + 1}</span>
+      <span style="min-width:0"><div style="font-size:13.5px;font-weight:${active ? 700 : 600};color:${active ? "var(--text)" : done ? "var(--text)" : "var(--text-faint)"};line-height:1.3">${label}</div>${sub ? `<div style="font-size:11px;color:${active ? "var(--accent)" : "var(--text-faint)"};margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(sub)}</div>` : ""}</span>
     </button>`;
   }).join("")}</div>`;
 }
 
 const wizFoot = (prevLabel: string, prev: number, next: number, nextLabel?: string) => `<div class="wiz-foot">
   <button data-wizgoto="${prev}" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:13.5px;cursor:pointer">${icBack(15)}${prevLabel}</button>
-  ${next ? `<button data-wizgoto="${next}" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:11px 20px;font-weight:750;font-size:13.5px;cursor:pointer">${nextLabel || "Continuer"}${ic(I.arrow, 15)}</button>` : ""}
+  ${next ? `<button data-wizgoto="${next}" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:11px 20px;font-weight:750;font-size:13.5px;cursor:pointer">${nextLabel || "Continuer"}${ic(I.arrow, 15)}</button>` : ""}
 </div>`;
 
 const WIZ_BREAKDOWN_SEGMENTS: [string, string, string][] = [
-  ["survWin", "Survival", "#22D3EE"],
-  ["loserWin", "Repêchage", "#7C82FF"],
+  ["survWin", "Survival", "var(--accent)"],
+  ["loserWin", "Repêchage", "var(--accent-2)"],
   ["poolFinalWin", "Finales de poule", "#34D399"],
   ["finalsWin", "Phase finale", "#FBBF24"],
-  ["championBonus", "Bonus", "#F43F7E"],
+  ["championBonus", "Bonus", "var(--accent-3)"],
   ["streakBonus", "Striker", "#FB923C"],
 ];
 
@@ -1351,7 +1351,7 @@ function wizGaugeCard(c: { total: number; programmed: number; gap: number; valid
   return wizCard(`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><h3 style="margin:0;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.5px">${title}</h3><span id="wiz-gauge-badge" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:${c.valid ? "#34D399" : "#FB7185"};background:${c.valid ? "rgba(52,211,153,.08)" : "rgba(251,113,133,.08)"};border:1px solid ${c.valid ? "rgba(52,211,153,.35)" : "rgba(251,113,133,.35)"};border-radius:99px;padding:4px 10px"><span id="wiz-gauge-badge-icon" style="display:inline-flex">${ic(c.valid ? I.plus : I.warn, 12)}</span><span id="wiz-gauge-badge-txt">${c.valid ? "Valide" : "Dépassement"}</span></span></div>
     <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-bottom:5px"><span>Points disponibles</span><b style="color:var(--text);font-family:'JetBrains Mono',monospace">${c.total}</b></div>
     <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-bottom:10px"><span>Points programmés</span><b id="wiz-gauge-prog" style="color:var(--text);font-family:'JetBrains Mono',monospace">${c.programmed}</b></div>
-    <div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span id="wiz-gauge-bar" style="display:block;height:100%;width:${pct}%;background:${c.valid ? "linear-gradient(90deg,#22D3EE,#7C82FF)" : "linear-gradient(90deg,#FB7185,#F43F7E)"};transition:width .15s ease"></span></div>
+    <div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span id="wiz-gauge-bar" style="display:block;height:100%;width:${pct}%;background:${c.valid ? "linear-gradient(90deg,var(--accent),var(--accent-2))" : "linear-gradient(90deg,#FB7185,var(--accent-3))"};transition:width .15s ease"></span></div>
     <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-top:10px"><span>Écart restant</span><b id="wiz-gauge-gap" style="color:${c.valid ? "#34D399" : "#FB7185"};font-family:'JetBrains Mono',monospace">${c.gap >= 0 ? "+" : ""}${c.gap}</b></div>
     <p style="color:var(--text-faint);font-size:11.5px;margin:12px 0 0">Le tournoi ne peut être lancé que si les points programmés tiennent dans la cagnotte.</p>
     ${c.breakdown ? wizBreakdownBar(c.breakdown, c.programmed) : ""}`);
@@ -1371,7 +1371,7 @@ function cfgGaugeCard(c: { total: number; programmed: number; gap: number; valid
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><h4 style="margin:0;font-size:13px;font-weight:750">Contrôle de la cagnotte</h4><span id="cfg-gauge-badge" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:${c.valid ? "#34D399" : "#FB7185"};background:${c.valid ? "rgba(52,211,153,.08)" : "rgba(251,113,133,.08)"};border:1px solid ${c.valid ? "rgba(52,211,153,.35)" : "rgba(251,113,133,.35)"};border-radius:99px;padding:4px 10px"><span id="cfg-gauge-badge-icon" style="display:inline-flex">${ic(c.valid ? I.plus : I.warn, 12)}</span><span id="cfg-gauge-badge-txt">${c.valid ? "Valide" : "Dépassement"}</span></span></div>
     <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-bottom:5px"><span>Points disponibles</span><b style="color:var(--text);font-family:'JetBrains Mono',monospace">${c.total}</b></div>
     <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-bottom:10px"><span>Points programmés</span><b id="cfg-gauge-prog" style="color:var(--text);font-family:'JetBrains Mono',monospace">${c.programmed}</b></div>
-    <div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span id="cfg-gauge-bar" style="display:block;height:100%;width:${pct}%;background:${c.valid ? "linear-gradient(90deg,#22D3EE,#7C82FF)" : "linear-gradient(90deg,#FB7185,#F43F7E)"};transition:width .15s ease"></span></div>
+    <div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span id="cfg-gauge-bar" style="display:block;height:100%;width:${pct}%;background:${c.valid ? "linear-gradient(90deg,var(--accent),var(--accent-2))" : "linear-gradient(90deg,#FB7185,var(--accent-3))"};transition:width .15s ease"></span></div>
     <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-top:10px"><span>Écart restant</span><b id="cfg-gauge-gap" style="color:${c.valid ? "#34D399" : "#FB7185"};font-family:'JetBrains Mono',monospace">${c.gap >= 0 ? "+" : ""}${c.gap}</b></div>
     <p style="color:var(--text-faint);font-size:11.5px;margin:12px 0 0">Le tournoi ne peut être lancé que si les points programmés tiennent dans la cagnotte.</p>
     ${tournamentId ? `<button data-cfgautofit="${escAttr(tournamentId)}" style="margin-top:12px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 16px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">${ic(I.plus, 13)} Redistribuer automatiquement</button><p style="color:var(--text-faint);font-size:11.5px;margin:7px 0 0">Ajuste le barème au prorata de la cagnotte disponible, pour qu'elle soit distribuée intelligemment sans reste.</p>` : ""}
@@ -1391,7 +1391,7 @@ function filterGames(games: Detail[], query: string): Detail[] {
   return games.filter((g) => g.name.toLowerCase().includes(q)).slice(0, 8);
 }
 function gameChipHtml(name: string, active: boolean): string {
-  return `<button data-wizgame="${escAttr(name)}" style="font-size:11.5px;font-weight:700;border-radius:99px;padding:5px 11px;cursor:pointer;background:${active ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${active ? "#22D3EE" : "var(--border)"};color:${active ? "#22D3EE" : "var(--text-muted)"}">${escHtml(name)}</button>`;
+  return `<button data-wizgame="${escAttr(name)}" style="font-size:11.5px;font-weight:700;border-radius:99px;padding:5px 11px;cursor:pointer;background:${active ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${active ? "var(--accent)" : "var(--border)"};color:${active ? "var(--accent)" : "var(--text-muted)"}">${escHtml(name)}</button>`;
 }
 const MATCH_FORMAT_BO_OPTIONS = [1, 3, 5, 7];
 /** Explication du format de manche choisi — affichée sous le sélecteur, recalculée en direct à la
@@ -1416,7 +1416,7 @@ function wizInfosStep(S: State) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
       ${WIZ_FORMATS.map(([key, label]) => {
         const on = d.format === key;
-        return `<button data-wizformat="${key}" style="text-align:left;border-radius:11px;padding:11px 13px;cursor:pointer;background:${on ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#22D3EE" : "var(--text)"};font-family:inherit;font-weight:${on ? 700 : 600};font-size:13px">${label}</button>`;
+        return `<button data-wizformat="${key}" style="text-align:left;border-radius:11px;padding:11px 13px;cursor:pointer;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text)"};font-family:inherit;font-weight:${on ? 700 : 600};font-size:13px">${label}</button>`;
       }).join("")}
     </div>
     ${editing ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">Les participants déjà inscrits sont conservés. Le lancement répartit tout selon le nouveau format.</p>` : ""}
@@ -1425,9 +1425,9 @@ function wizInfosStep(S: State) {
   // format à respecter une cagnotte) — les autres formats n'ont rien à régler ici, on saute direct à
   // la validation (voir la même règle dans wizSteps() et le backTarget de wizValidateStep()).
   const nextStep = !editing ? 2 : !S.wizFullEdit ? (isSurvival ? 4 : 5) : (isSurvival || isBR || wizHasPools(d.format) ? 3 : 5);
-  const section = (title: string) => `<div class="wiz-full" style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#22D3EE;font-weight:800;border-top:1px solid var(--border);padding-top:16px;margin-top:4px">${title}</div>`;
+  const section = (title: string) => `<div class="wiz-full" style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);font-weight:800;border-top:1px solid var(--border);padding-top:16px;margin-top:4px">${title}</div>`;
   const wide = (inner: string) => `<div class="wiz-full">${inner}</div>`;
-  const chip = (attr: string, label: string, on: boolean) => `<button ${attr} style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;font-family:inherit;background:${on ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#22D3EE" : "var(--text-muted)"}">${label}</button>`;
+  const chip = (attr: string, label: string, on: boolean) => `<button ${attr} style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;font-family:inherit;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text-muted)"}">${label}</button>`;
   // Les points par participant et le départage dépendent du format : à la création il n'est pas encore choisi, ils se règlent
   // sur la page du tournoi. En modification ils n'apparaissent que pour les formats concernés.
   const potField = editing && isSurvival ? wizField("Points en jeu par participant", `<input id="wz-pts" type="number" min="1" value="${d.pointsPerPlayer}" style="${WIZ_INP}" />`, "Détermine la cagnotte totale.") : "";
@@ -1457,7 +1457,7 @@ function wizInfosStep(S: State) {
           <p id="wiz-matchfmt-note" style="color:var(--text-faint);font-size:11.5px;margin:8px 0 0">${matchFormatNote(d.matchMode, d.matchValue)}</p>`)}
         ${tieField}
         ${wizField("Palier (facultatif)", `<select id="wz-tier" style="${WIZ_INP}"><option value="" ${!d.tier ? "selected" : ""}>Non défini</option><option value="AMATEUR" ${d.tier === "AMATEUR" ? "selected" : ""}>Amateur</option><option value="ELITE" ${d.tier === "ELITE" ? "selected" : ""}>Élite</option></select>`, "Badge affiché sur le tournoi ; peut peser sur le classement.")}
-        ${wizField("Points fidélité", `<label style="display:flex;align-items:center;gap:9px;min-height:43px;cursor:pointer"><input id="wz-loyalty" type="checkbox" ${d.givesLoyaltyPoint !== false ? "checked" : ""} style="width:16px;height:16px;accent-color:#22D3EE" /><span style="font-size:13px;color:var(--text)">Ce tournoi rapporte 1 point</span></label>`, "Décoche s'il est organisé par un tiers.")}
+        ${wizField("Points fidélité", `<label style="display:flex;align-items:center;gap:9px;min-height:43px;cursor:pointer"><input id="wz-loyalty" type="checkbox" ${d.givesLoyaltyPoint !== false ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text)">Ce tournoi rapporte 1 point</span></label>`, "Décoche s'il est organisé par un tiers.")}
         ${wide(wizField("Affiche du tournoi (facultatif)", filePicker("wz-img", "Choisir l'affiche", "image/*", d.imageUrl)))}
         ${formatPicker ? wide(formatPicker) : ""}
       </div>`)}${wizFoot("Annuler", 0, nextStep)}`;
@@ -1512,7 +1512,7 @@ function wizParticipantsStep(S: State) {
   const roster = q ? fullRoster.filter((p: Detail) => `${p.name} ${p.clubName || ""} ${p.city || ""}`.toLowerCase().includes(q)) : fullRoster;
   const chip = (p: Detail) => {
     const on = inList(p.name);
-    return `<button data-wiztoggleroster="${escAttr(p.name)}|${escAttr(p.clubName || "")}" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 10px 6px 6px;cursor:pointer;background:${on ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#22D3EE" : "var(--text-muted)"}"><span style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface-4);font-size:9px;font-weight:800;color:var(--text-muted);overflow:hidden">${p.clubLogoUrl ? `<img src="${mediaUrl(p.clubLogoUrl)}" style="width:100%;height:100%;object-fit:cover" />` : p.name.charAt(0).toUpperCase()}</span>${escHtml(p.name)}${ic(I.plus, 11)}</button>`;
+    return `<button data-wiztoggleroster="${escAttr(p.name)}|${escAttr(p.clubName || "")}" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 10px 6px 6px;cursor:pointer;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text-muted)"}"><span style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface-4);font-size:9px;font-weight:800;color:var(--text-muted);overflow:hidden">${p.clubLogoUrl ? `<img src="${mediaUrl(p.clubLogoUrl)}" style="width:100%;height:100%;object-fit:cover" />` : p.name.charAt(0).toUpperCase()}</span>${escHtml(p.name)}${ic(I.plus, 11)}</button>`;
   };
   // Regroupe par club (« Sans club » toujours en dernier) pour repérer vite une équipe entière.
   const byClub = new Map<string, Detail[]>();
@@ -1524,7 +1524,7 @@ function wizParticipantsStep(S: State) {
     </div>`).join("");
   const rosterPanel = fullRoster.length ? wizCard(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
         <h3 style="margin:0;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.5px">Depuis la base de joueurs</h3>
-        <button data-wizaddall="1" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;font-weight:700;color:#22D3EE;background:transparent;border:0;cursor:pointer">${ic(I.plus, 13)}Tout sélectionner</button>
+        <button data-wizaddall="1" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent);background:transparent;border:0;cursor:pointer">${ic(I.plus, 13)}Tout sélectionner</button>
       </div>
       <div style="position:relative;margin-bottom:12px;max-width:320px">
         <span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-faint);pointer-events:none">${ic(I.search, 14)}</span>
@@ -1537,7 +1537,7 @@ function wizParticipantsStep(S: State) {
   const participantsCard = wizCard(`<h3 style="margin:0 0 16px;font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.user, 17)}Participants <span style="font-size:12px;color:var(--text-muted);font-family:Inter,system-ui,sans-serif;letter-spacing:0;font-weight:600">(facultatif)</span></h3>
       <p style="margin:-6px 0 14px;font-size:12.5px;color:var(--text-muted);line-height:1.6">Tu peux laisser cette liste vide : le tournoi sera créé avec les inscriptions ouvertes, et les joueurs s'inscriront eux-mêmes depuis la page du tournoi.</p>
       ${wizField("Un nom par ligne", `<textarea id="wz-players" rows="8" placeholder="Marie @Lomé&#10;Paul @Kara&#10;Léa…" style="${WIZ_INP};resize:vertical">${escHtml(names)}</textarea>`, "Doublons fusionnés. Club optionnel avec la syntaxe « Nom @Club ».")}
-      <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#22D3EE;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.3);border-radius:99px;padding:6px 13px">${ic(I.user, 13)}<span id="wiz-players-count">${d.players.length}</span> <span id="wiz-players-word">participant${d.players.length > 1 ? "s" : ""}</span></span></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--accent);background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.3);border-radius:99px;padding:6px 13px">${ic(I.user, 13)}<span id="wiz-players-count">${d.players.length}</span> <span id="wiz-players-word">participant${d.players.length > 1 ? "s" : ""}</span></span></div>
       <div id="wiz-players-dupe-warning" style="${dupes.length ? "" : "display:none;"}margin-top:10px;font-size:12px;color:#FBBF24;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:9px;padding:8px 12px">${dupeWarningHtml(dupes)}</div>`);
   // La cagnotte (participants × points en jeu) n'existe qu'en Survival — les autres formats n'ont
   // pas de budget à respecter, ne pas l'afficher évite de laisser croire le contraire.
@@ -1555,7 +1555,7 @@ function wizParticipantsStep(S: State) {
 /** Grille des tailles de poule (Bebas Neue + lettre) — factorisée pour être régénérée en direct
  * au changement de "Nombre de poules" (voir l'effet dédié dans le composant). */
 function poolSizeBoxesHtml(sizes: number[]): string {
-  return sizes.map((n, i) => `<div style="border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#22D3EE">${n}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">Poule ${String.fromCharCode(65 + i)}</div></div>`).join("");
+  return sizes.map((n, i) => `<div style="border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--accent)">${n}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">Poule ${String.fromCharCode(65 + i)}</div></div>`).join("");
 }
 function wizPoolsStep(S: State) {
   const d = S.wizData;
@@ -1591,7 +1591,7 @@ function wizPoolsStep(S: State) {
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${wizPoolModes(d.format).map(([key, label]) => {
           const on = d.poolFormat === key;
-          return `<button data-wizpoolformat="${key}" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${on ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#22D3EE" : "var(--text-muted)"}">${label}</button>`;
+          return `<button data-wizpoolformat="${key}" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text-muted)"}">${label}</button>`;
         }).join("")}
       </div>
       <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${poolModeNote}</p>
@@ -1688,17 +1688,17 @@ function wizScoringStep(S: State) {
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${wizFinalsFormatOptions(d.poolFormat).map(([key, label]) => {
             const on = d.finalsFormat === key;
-            return `<button data-wizfinalsformat="${key}" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${on ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#22D3EE" : "var(--text-muted)"}">${label}</button>`;
+            return `<button data-wizfinalsformat="${key}" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text-muted)"}">${label}</button>`;
           }).join("")}
         </div>
         <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${chosenFinalsFmt[2]} Fixé à la création : le barème ci-dessous en dépend.</p>
       </div>`
-    : `<p style="color:var(--text-faint);font-size:11.5px;margin:0 0 16px">Phase finale : <b style="color:#22D3EE">${chosenFinalsFmt[1].toLowerCase()}</b> — fixée à la création pour ce tournoi, le barème ci-dessous est calculé en conséquence.</p>`;
+    : `<p style="color:var(--text-faint);font-size:11.5px;margin:0 0 16px">Phase finale : <b style="color:var(--accent)">${chosenFinalsFmt[1].toLowerCase()}</b> — fixée à la création pour ce tournoi, le barème ci-dessous est calculé en conséquence.</p>`;
   const streakLenPicker = !isSurvival ? "" : `<div style="margin-bottom:16px">
     <div style="font-size:12px;color:var(--text-muted);font-weight:650;margin-bottom:8px">Bonus striker — série de</div>
     <div style="display:flex;gap:8px">
-      <button data-wizstreaklen="3" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${d.streakLength === 3 ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${d.streakLength === 3 ? "#22D3EE" : "var(--border)"};color:${d.streakLength === 3 ? "#22D3EE" : "var(--text-muted)"}">3 victoires d'affilée</button>
-      <button data-wizstreaklen="5" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${d.streakLength === 5 ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${d.streakLength === 5 ? "#22D3EE" : "var(--border)"};color:${d.streakLength === 5 ? "#22D3EE" : "var(--text-muted)"}">5 victoires d'affilée</button>
+      <button data-wizstreaklen="3" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${d.streakLength === 3 ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${d.streakLength === 3 ? "var(--accent)" : "var(--border)"};color:${d.streakLength === 3 ? "var(--accent)" : "var(--text-muted)"}">3 victoires d'affilée</button>
+      <button data-wizstreaklen="5" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;background:${d.streakLength === 5 ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${d.streakLength === 5 ? "var(--accent)" : "var(--border)"};color:${d.streakLength === 5 ? "var(--accent)" : "var(--text-muted)"}">5 victoires d'affilée</button>
     </div>
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">Un seul palier actif par tournoi.</p>
   </div>`;
@@ -1786,7 +1786,7 @@ function wizValidateStep(S: State) {
         ${participantsRows}${row("Frais d'inscription", d.entryFeeXof ? money(d.entryFeeXof) : "Gratuit")}
       </table>
       ${bareme}
-      <button data-act="${editing ? "wiz-update" : "wiz-submit"}" ${!canSubmit || S.busy ? "disabled" : ""} style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:20px;background:${canSubmit ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${canSubmit ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:14px 22px;font-weight:750;font-size:15px;cursor:${canSubmit && !S.busy ? "pointer" : "default"}">${ic(I.bolt, 17)}${S.busy ? (editing ? "Enregistrement…" : "Création…") : (editing ? "Enregistrer les modifications" : "Créer le tournoi")}</button>
+      <button data-act="${editing ? "wiz-update" : "wiz-submit"}" ${!canSubmit || S.busy ? "disabled" : ""} style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:20px;background:${canSubmit ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${canSubmit ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:14px 22px;font-weight:750;font-size:15px;cursor:${canSubmit && !S.busy ? "pointer" : "default"}">${ic(I.bolt, 17)}${S.busy ? (editing ? "Enregistrement…" : "Création…") : (editing ? "Enregistrer les modifications" : "Créer le tournoi")}</button>
       ${canSubmit ? (editing ? "" : `<p style="color:var(--text-faint);font-size:11.5px;text-align:center;margin-top:9px">${isSurvival ? "Le format, les poules et le barème se règlent ensuite sur la page du tournoi, d'où tu le lanceras." : "Tu pourras lancer le tournoi depuis sa page."}</p>`) : (() => {
         const reasons: string[] = [];
         if (!d.name.trim()) reasons.push("le nom du tournoi");
@@ -1805,7 +1805,7 @@ function wizValidateStep(S: State) {
 function wizEventNote(S: State): string {
   if (!S.wizEventId || S.wizEditId) return "";
   const ev = [S.eventDetail, S.eventManage, ...(S.myEvents ?? [])].find((e: Detail) => e && e.id === S.wizEventId);
-  return `<div style="margin-bottom:8px;color:#22D3EE;font-weight:700">Événement : ${escHtml(ev?.name || "sélectionné")}</div>`;
+  return `<div style="margin-bottom:8px;color:var(--accent);font-weight:700">Événement : ${escHtml(ev?.name || "sélectionné")}</div>`;
 }
 function tournamentWizard(S: State) {
   const editing = !!S.wizEditId;
@@ -1818,7 +1818,7 @@ function tournamentWizard(S: State) {
       <div><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.5px">${editing ? "Modifier" : "Nouveau tournoi"}</span><div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">Étape ${stepIndex + 1}/${stepDefs.length} — ${stepLabel}</div></div>
       <button data-act="create-cancel" style="display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 14)}</button>
     </div>
-    <div style="height:3px;background:var(--surface-3)"><span style="display:block;height:100%;width:${((stepIndex + 1) / stepDefs.length) * 100}%;background:#22D3EE;transition:width .25s ease"></span></div>
+    <div style="height:3px;background:var(--surface-3)"><span style="display:block;height:100%;width:${((stepIndex + 1) / stepDefs.length) * 100}%;background:var(--accent);transition:width .25s ease"></span></div>
   </div>`;
   return `<div class="wiz-overlay" style="position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;padding:24px 18px;background:rgba(6,6,10,.82);backdrop-filter:blur(8px)">
     <div data-stop="1" class="wiz-dialog" style="width:100%;max-width:940px;height:min(820px,calc(100vh - 48px));border:1px solid var(--border);border-radius:20px;background:var(--bg);box-shadow:0 40px 100px rgba(0,0,0,.6);animation:fadeUp .18s ease both;display:flex;overflow:hidden">
@@ -1873,7 +1873,7 @@ function pTournois(S: State) {
   if (S.fmt !== "Tous") list = list.filter((t) => (t.tier || "AMATEUR") === S.fmt);
   if (q) list = list.filter((t) => `${t.name} ${t.game || ""}`.toLowerCase().includes(q));
   const createBtn = manage
-    ? `<button data-act="create-open" style="display:inline-flex;align-items:center;gap:8px;background:#22D3EE;color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Créer un tournoi</button>`
+    ? `<button data-act="create-open" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Créer un tournoi</button>`
     : "";
   const searchBox = `<div class="search-wide" style="position:relative;width:340px"><span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-faint)">${ic(I.search, 15)}</span><input id="hsearch" value="${escAttr(S.q)}" placeholder="Rechercher un tournoi, un jeu, un lieu…" aria-label="Rechercher un tournoi" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:12px 14px 12px 36px" /></div>`;
   const head = railPageHead("Tournois", source.length === 0 ? "Les prochains tournois seront annoncés ici — inscriptions en ligne, brackets en direct et récompenses." : `${source.length} tournoi${source.length > 1 ? "s" : ""} · ${source.filter((t) => t.live && !isDraftCard(t)).length} en direct · ${source.filter((t) => matchesTournStatus(t, "Ouverts")).length} inscription${source.filter((t) => matchesTournStatus(t, "Ouverts")).length > 1 ? "s" : ""} ouverte${source.filter((t) => matchesTournStatus(t, "Ouverts")).length > 1 ? "s" : ""}`, `${source.length ? searchBox : ""}${createBtn}`);
@@ -1885,12 +1885,12 @@ function pTournois(S: State) {
   const liveT = source.find((t) => t.live && !isDraftCard(t));
   const heroStat = (label: string, val: string) => `<div style="background:rgba(11,11,17,.5);padding:12px 18px;min-width:112px"><div style="font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;color:#7FA9B2;font-weight:700">${label}</div><div style="font-size:14.5px;font-weight:700;color:#fff;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px">${escHtml(val)}</div></div>`;
   const eyebrow = liveT?.event?.name || liveT?.game || "Tournoi";
-  const featured = liveT ? `<div class="rise d2 page-hpad" style="padding:26px 44px 0"><div data-open="${liveT.id}" class="hcard glow" style="position:relative;border:1px solid rgba(34,211,238,.4);border-radius:14px;overflow:hidden;background:linear-gradient(100deg,#0f2932 10%,#13303a 45%,#1a1435);padding:26px 30px;cursor:pointer;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center">
+  const featured = liveT ? `<div class="rise d2 page-hpad" style="padding:26px 44px 0"><div data-open="${liveT.id}" class="hcard glow" style="position:relative;border:1px solid rgba(var(--accent-rgb),.4);border-radius:14px;overflow:hidden;background:linear-gradient(100deg,#0f2932 10%,#13303a 45%,#1a1435);padding:26px 30px;cursor:pointer;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center">
     <div style="min-width:0;flex:1 1 280px">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:4px 10px"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span><span style="font-size:11.5px;color:#63C6DA;font-weight:700;letter-spacing:.5px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(eyebrow)}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 10px"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span><span style="font-size:11.5px;color:#63C6DA;font-weight:700;letter-spacing:.5px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(eyebrow)}</span></div>
       <h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,4.4vw,44px);letter-spacing:1.2px;margin:12px 0 0;line-height:.95;color:#fff;overflow-wrap:break-word">${escHtml(liveT.name)}</h3>
       <div style="display:flex;align-items:center;gap:14px;margin-top:20px;flex-wrap:wrap">
-        <span style="display:inline-flex;align-items:center;gap:8px;background:#22D3EE;color:#04222a;border-radius:10px;padding:11px 17px;font-weight:750;font-size:13.5px">Ouvrir la régie ${ic(I.arrow, 15)}</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#04222a;border-radius:10px;padding:11px 17px;font-weight:750;font-size:13.5px">Ouvrir la régie ${ic(I.arrow, 15)}</span>
         <span data-show="${liveT.id}" style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:10px;padding:11px 17px;font-weight:700;font-size:13.5px">${ic(I.tv, 15)}Mode Show</span>
       </div>
     </div>
@@ -1934,7 +1934,7 @@ function pTournois(S: State) {
   const shortDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const eventBand = (items: TournCard[]) => {
     const ev = items[0].event!;
-    const acc = /^#[0-9a-f]{6}$/i.test(ev.accentColor || "") ? ev.accentColor! : "#22D3EE";
+    const acc = /^#[0-9a-f]{6}$/i.test(ev.accentColor || "") ? ev.accentColor! : "var(--accent)";
     const ds = items.map((t) => t.dateISO).filter((d): d is string => !!d).sort();
     const range = ds.length ? (shortDate(ds[0]) === shortDate(ds[ds.length - 1]) ? shortDate(ds[0]) : `${shortDate(ds[0])} → ${shortDate(ds[ds.length - 1])}`) : "";
     const place = items.find((t) => t.place)?.place ?? "";
@@ -1976,7 +1976,7 @@ function gameLeaderboardBlock(rows: Detail[], opts: { podium: boolean; limit?: n
     }).join("")}</div>`;
   }
   const th = (t: string, r?: boolean, cls = "") => `<th class="${cls}" style="text-align:${r ? "right" : "left"};color:var(--text-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750">${t}</th>`;
-  const trs = list.map((r: Detail, i: number) => `<tr data-playerprofile="${escAttr(r.name)}" data-playeruid="${escAttr(r.userId)}" style="border-top:1px solid var(--border);cursor:pointer"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px">${avatar(r.name, r.avatarUrl, "width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);flex:none")}<div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:650">${escHtml(r.name)}${r.championships > 0 ? `<span title="Titres remportés" style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#FBBF24">${ic(I.crown, 12)} ${r.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${r.team ? escHtml((r.team as string[]).join(", ")) : escHtml(r.city) || "—"}</div></div></div></td><td class="rk-x" style="padding:11px 8px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums">${r.tournamentsPlayed}</td><td class="rk-x" style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${r.winrate}%</td><td title="Classement ELO du jeu, rejoué sur tous ses matchs (1000 au départ)" style="padding:11px 8px;text-align:right;font-weight:800;color:#22D3EE;font-variant-numeric:tabular-nums">${r.elo ?? "—"}</td></tr>`).join("");
+  const trs = list.map((r: Detail, i: number) => `<tr data-playerprofile="${escAttr(r.name)}" data-playeruid="${escAttr(r.userId)}" style="border-top:1px solid var(--border);cursor:pointer"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px">${avatar(r.name, r.avatarUrl, "width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);flex:none")}<div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:650">${escHtml(r.name)}${r.championships > 0 ? `<span title="Titres remportés" style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#FBBF24">${ic(I.crown, 12)} ${r.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${r.team ? escHtml((r.team as string[]).join(", ")) : escHtml(r.city) || "—"}</div></div></div></td><td class="rk-x" style="padding:11px 8px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums">${r.tournamentsPlayed}</td><td class="rk-x" style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${r.winrate}%</td><td title="Classement ELO du jeu, rejoué sur tous ses matchs (1000 au départ)" style="padding:11px 8px;text-align:right;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums">${r.elo ?? "—"}</td></tr>`).join("");
   const table = `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:8px 18px 14px;overflow-x:auto"><table class="rank-table" style="width:100%;border-collapse:collapse;font-size:14px;min-width:420px"><tr>${th("#")}${th("Joueur")}${th("Tournois", true, "rk-x")}${th("Winrate", true, "rk-x")}${th("ELO", true)}</tr>${trs}</table></div>`;
   return podiumHtml + table;
 }
@@ -2002,7 +2002,7 @@ function clubLeaderboardBlock(rows: Detail[]) {
     return `<div style="border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:48px 24px;text-align:center;color:var(--text-muted)">Aucun joueur classé n'est encore rattaché à un club (à faire depuis Admin → Joueurs).</div>`;
   }
   const th = (t: string, r?: boolean) => `<th style="text-align:${r ? "right" : "left"};color:var(--text-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750">${t}</th>`;
-  const trs = list.map((c, i) => `<tr style="border-top:1px solid var(--border)"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted)">${c.name.charAt(0).toUpperCase()}</span><div><div style="font-weight:650">${clubLink(c.name)}${c.championships > 0 ? ` <span title="Titres remportés par des joueurs du club" style="color:#FBBF24">${ic(I.crown, 12)} ${c.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div></div></td><td style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${c.winrate}%</td><td style="padding:11px 8px;text-align:right;font-weight:800;color:#22D3EE;font-variant-numeric:tabular-nums">${c.points}</td></tr>`).join("");
+  const trs = list.map((c, i) => `<tr style="border-top:1px solid var(--border)"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted)">${c.name.charAt(0).toUpperCase()}</span><div><div style="font-weight:650">${clubLink(c.name)}${c.championships > 0 ? ` <span title="Titres remportés par des joueurs du club" style="color:#FBBF24">${ic(I.crown, 12)} ${c.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div></div></td><td style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${c.winrate}%</td><td style="padding:11px 8px;text-align:right;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums">${c.points}</td></tr>`).join("");
   return `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:8px 18px 14px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:480px"><tr>${th("#")}${th("Club")}${th("Winrate", true)}${th("Points", true)}</tr>${trs}</table></div>`;
 }
 
@@ -2027,7 +2027,7 @@ function pClassements(S: State) {
   const hasTeams = allRows.some((r) => r.team);
   const teamView = S.classementView === "equipes" && hasTeams;
   const all: Detail[] = allRows.filter((r) => (teamView ? !!r.team : !r.team));
-  const viewToggle = (v: "joueurs" | "clubs" | "equipes" | "pronos", label: string) => `<span data-classview="${v}" style="padding:9px 16px;font-size:12.5px;font-weight:${S.classementView === v ? 750 : 600};cursor:pointer;transition:background .2s ease,color .2s ease;background:${S.classementView === v ? "#22D3EE" : "transparent"};color:${S.classementView === v ? "#04222a" : "var(--text-muted)"}">${label}</span>`;
+  const viewToggle = (v: "joueurs" | "clubs" | "equipes" | "pronos", label: string) => `<span data-classview="${v}" style="padding:9px 16px;font-size:12.5px;font-weight:${S.classementView === v ? 750 : 600};cursor:pointer;transition:background .2s ease,color .2s ease;background:${S.classementView === v ? "var(--accent)" : "transparent"};color:${S.classementView === v ? "#04222a" : "var(--text-muted)"}">${label}</span>`;
   const head = railPageHead("Classements", `Classement ELO calculé à partir des matchs réellement joués. <b style="color:var(--text)">Un classement distinct par jeu</b> — rien n'est additionné entre deux jeux.`,
     `<div class="view-toggle" style="display:flex;border:1px solid var(--border);border-radius:9px;overflow-x:auto;max-width:100%">${viewToggle("joueurs", "Joueurs")}${hasTeams ? viewToggle("equipes", "Équipes") : ""}${viewToggle("pronos", "Pronostics")}${viewToggle("clubs", "Clubs")}</div>`);
   if (S.classementView === "pronos") {
@@ -2035,7 +2035,7 @@ function pClassements(S: State) {
     if (S.predictors === null) return `${head}<div class="page-hpad" style="padding:0 44px;color:var(--text-faint);text-align:center">Chargement…</div>`;
     if (!list.length) return `${head}<div class="page-hpad-m" style="margin:0 44px 40px;border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:48px 24px;text-align:center;color:var(--text-muted)">Aucun pronostic résolu pour l'instant. Donne ton pronostic sur un match d'un tournoi en direct !</div>`;
     const th = (t: string, r?: boolean) => `<th style="text-align:${r ? "right" : "left"};color:var(--text-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750">${t}</th>`;
-    const trs = list.map((r, i) => `<tr style="border-top:1px solid var(--border)"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px;font-weight:650">${escHtml(r.name)}</td><td style="padding:11px 8px;text-align:right;font-weight:800;color:#22D3EE;font-variant-numeric:tabular-nums">${r.correct}</td><td style="padding:11px 8px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums">${r.total}</td><td style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${r.rate}%</td></tr>`).join("");
+    const trs = list.map((r, i) => `<tr style="border-top:1px solid var(--border)"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px;font-weight:650">${escHtml(r.name)}</td><td style="padding:11px 8px;text-align:right;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums">${r.correct}</td><td style="padding:11px 8px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums">${r.total}</td><td style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${r.rate}%</td></tr>`).join("");
     return `${head}<div class="rise d2 page-hpad" style="padding:10px 44px 44px"><div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:8px 18px 14px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:420px"><tr>${th("#")}${th("Pronostiqueur")}${th("Bons", true)}${th("Résolus", true)}${th("Réussite", true)}</tr>${trs}</table></div><p style="color:var(--text-faint);font-size:12.5px;margin:14px 2px 0">Un bon pronostic = le vainqueur d'un match trouvé avant son lancement. Classement tous tournois confondus.</p></div>`;
   }
   if (S.leaderboard === null) return `${head}<div class="page-hpad" style="padding:0 44px;color:var(--text-faint);text-align:center">Chargement…</div>`;
@@ -2053,7 +2053,7 @@ function pClassements(S: State) {
 
   const tabs = `<div class="rise d1 page-hpad" style="display:flex;gap:0;padding:0 44px;border-bottom:1px solid var(--surface-3);overflow-x:auto">${gamesPresent.map((g) => {
     const on = g === activeGame;
-    return `<span data-game="${g}" style="padding:14px 22px 13px;border-bottom:2px solid ${on ? "#22D3EE" : "transparent"};display:flex;align-items:baseline;gap:9px;cursor:pointer;flex:none;transition:border-color .2s ease"><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;color:${on ? "var(--text)" : "var(--text-muted)"};transition:color .2s ease">${escHtml(g)}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:${on ? "#22D3EE" : "var(--text-faint)"}">${(byGame.get(g) ?? []).length}</span></span>`;
+    return `<span data-game="${g}" style="padding:14px 22px 13px;border-bottom:2px solid ${on ? "var(--accent)" : "transparent"};display:flex;align-items:baseline;gap:9px;cursor:pointer;flex:none;transition:border-color .2s ease"><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;color:${on ? "var(--text)" : "var(--text-muted)"};transition:color .2s ease">${escHtml(g)}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:${on ? "var(--accent)" : "var(--text-faint)"}">${(byGame.get(g) ?? []).length}</span></span>`;
   }).join("")}</div>`;
 
   const rows = byGame.get(activeGame) ?? [];
@@ -2064,7 +2064,7 @@ function pClassements(S: State) {
   const sidePanel = `<div style="display:flex;flex-direction:column;gap:16px">
     ${topClubs.length ? `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:18px">
       <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:14px">Top clubs · ${escHtml(activeGame)}</div>
-      ${topClubs.map((c, i) => `<div style="display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--surface-3)"><span style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:#FBBF24;width:16px">${i + 1}</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:650">${escHtml(c.name)}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div><span style="color:#22D3EE;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600">${c.points}</span></div>`).join("")}
+      ${topClubs.map((c, i) => `<div style="display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--surface-3)"><span style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:#FBBF24;width:16px">${i + 1}</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:650">${escHtml(c.name)}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div><span style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600">${c.points}</span></div>`).join("")}
     </div>` : ""}
     <div style="border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:18px">
       <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:10px">Comment l'ELO est calculé</div>
@@ -2088,19 +2088,19 @@ function pPlayerProfile(S: State) {
   const t = p.totals || {};
   const head = `<div class="rise page-hpad" style="display:flex;align-items:center;gap:18px;padding:32px 44px 20px;flex-wrap:wrap">
     <button data-back="1" style="display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);flex:none;cursor:pointer">${icBack(14)}</button>
-    ${avatar(p.name, p.avatarUrl, "width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#22D3EE,#7C82FF);font-family:'Bebas Neue',sans-serif;font-size:30px;color:#04222a;flex:none")}
+    ${avatar(p.name, p.avatarUrl, "width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent-2));font-family:'Bebas Neue',sans-serif;font-size:30px;color:#04222a;flex:none")}
     <div style="min-width:0">
       <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,4vw,40px);letter-spacing:1px;margin:0;line-height:1">${escHtml(p.name)}</h1>
       <div style="font-size:12.5px;color:var(--text-muted);margin-top:5px">${[p.club ? clubLink(p.club) : "", p.city ? escHtml(p.city) : ""].filter(Boolean).join(" · ") || "Aucune info de club ou de ville"}</div>
     </div>
   </div>`;
   const stats = `<div class="page-hpad" style="padding:0 44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
-    ${stat(t.points ?? 0, "Points cumulés", "#22D3EE")}${stat(`${t.wins ?? 0}-${t.losses ?? 0}`, "Victoires-Défaites")}${stat(`${t.winrate ?? 0}%`, "Winrate", "#34D399")}${stat(t.tournamentsPlayed ?? 0, "Tournois joués")}${stat(t.championships ?? 0, "Titres", "#FBBF24")}
+    ${stat(t.points ?? 0, "Points cumulés", "var(--accent)")}${stat(`${t.wins ?? 0}-${t.losses ?? 0}`, "Victoires-Défaites")}${stat(`${t.winrate ?? 0}%`, "Winrate", "#34D399")}${stat(t.tournamentsPlayed ?? 0, "Tournois joués")}${stat(t.championships ?? 0, "Titres", "#FBBF24")}
   </div>`;
   const byGame: Detail[] = p.byGame || [];
   const gameRows = byGame.length ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));overflow:hidden">
     <table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr><th style="text-align:left;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Jeu</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">V-D</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Titres</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">ELO</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Points</th></tr>
-    ${byGame.map((g) => `<tr style="border-top:1px solid var(--surface-3)"><td style="padding:10px 16px;font-weight:650">${escHtml(g.game)}</td><td style="padding:10px 16px;text-align:right;color:var(--text-muted)">${g.wins}-${g.losses}</td><td style="padding:10px 16px;text-align:right;color:#FBBF24">${g.championships || 0}</td><td style="padding:10px 16px;text-align:right;font-weight:700;font-family:'JetBrains Mono',monospace" title="ELO sur ce jeu — 1000 au départ">${g.elo ?? 1000}</td><td style="padding:10px 16px;text-align:right;font-weight:750;color:#22D3EE">${g.points}</td></tr>`).join("")}</table>
+    ${byGame.map((g) => `<tr style="border-top:1px solid var(--surface-3)"><td style="padding:10px 16px;font-weight:650">${escHtml(g.game)}</td><td style="padding:10px 16px;text-align:right;color:var(--text-muted)">${g.wins}-${g.losses}</td><td style="padding:10px 16px;text-align:right;color:#FBBF24">${g.championships || 0}</td><td style="padding:10px 16px;text-align:right;font-weight:700;font-family:'JetBrains Mono',monospace" title="ELO sur ce jeu — 1000 au départ">${g.elo ?? 1000}</td><td style="padding:10px 16px;text-align:right;font-weight:750;color:var(--accent)">${g.points}</td></tr>`).join("")}</table>
   </div>` : "";
   const history: Detail[] = p.history || [];
   const historyList = history.length ? `<div style="display:flex;flex-direction:column;gap:2px">
@@ -2124,7 +2124,7 @@ function pPlayerProfile(S: State) {
     : "";
   const h2hCard = `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:18px">
     <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:12px">Confrontations directes</div>
-    <div style="display:flex;gap:8px"><input id="h2h-opponent" value="${escAttr(S.h2hOpponent)}" placeholder="Nom de l'adversaire" style="flex:1;background:var(--surface-3);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px" /><button data-h2h="${escAttr(p.name)}" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:9px;padding:9px 16px;font-weight:750;font-size:13px;cursor:pointer">Comparer</button></div>
+    <div style="display:flex;gap:8px"><input id="h2h-opponent" value="${escAttr(S.h2hOpponent)}" placeholder="Nom de l'adversaire" style="flex:1;background:var(--surface-3);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px" /><button data-h2h="${escAttr(p.name)}" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:9px;padding:9px 16px;font-weight:750;font-size:13px;cursor:pointer">Comparer</button></div>
     ${h2hBody}
   </div>`;
 
@@ -2173,11 +2173,11 @@ function galleryHome(S: State, all: Detail[], albums: Detail[]): string {
 
   const typeChip2 = (v: "" | "image" | "video", label: string, n: number) => {
     const on = S.galleryType === v;
-    return `<button data-gtype="${v}" style="height:32px;padding:0 14px;border-radius:8px;border:none;background:${on ? "rgba(124,130,255,.18)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px">${label}<span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-faint)">${n}</span></button>`;
+    return `<button data-gtype="${v}" style="height:32px;padding:0 14px;border-radius:8px;border:none;background:${on ? "rgba(var(--accent-2-rgb),.18)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px">${label}<span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-faint)">${n}</span></button>`;
   };
   const sortPill = (v: State["gallerySort"], label: string) => {
     const on = S.gallerySort === v;
-    return `<button data-gsort="${v}" style="height:30px;padding:0 12px;border-radius:999px;border:1px solid ${on ? "#7C82FF" : "var(--border)"};background:${on ? "rgba(124,130,255,.12)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-family:inherit;font-size:12.5px;font-weight:500;cursor:pointer">${label}</button>`;
+    return `<button data-gsort="${v}" style="height:30px;padding:0 12px;border-radius:999px;border:1px solid ${on ? "var(--accent-2)" : "var(--border)"};background:${on ? "rgba(var(--accent-2-rgb),.12)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-family:inherit;font-size:12.5px;font-weight:500;cursor:pointer">${label}</button>`;
   };
   const bentoCard = (t: Tile, i: number) => {
     const featured = featuredOn && i === 0;
@@ -2203,7 +2203,7 @@ function galleryHome(S: State, all: Detail[], albums: Detail[]): string {
 
   const head2 = `<div class="rise d1 page-hpad" style="display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-end;padding:32px 44px 22px">
     <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
-      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7C82FF">Médiathèque Miabe</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-2)">Médiathèque Miabe</div>
       <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,5vw,64px);line-height:.9;letter-spacing:.5px;margin:0">Galerie</h1>
       <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13.5px;color:var(--text-muted)">
         <span><b style="color:var(--text)">${tiles.length}</b> événement${tiles.length > 1 ? "s" : ""}</span>
@@ -2239,7 +2239,7 @@ function pGalerie(S: State) {
   if (!count) {
     const head = railPageHead("Galerie", "Photos et vidéos des tournois, LAN et remises de prix Miabe");
     return `${head}<div class="rise d1" style="margin:0 44px 40px;border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:64px 24px;text-align:center;color:var(--text-muted)">
-      <div style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--surface-3);border:1px solid var(--border-strong);color:#7C82FF;margin:0 auto 16px">${ic(I.image, 28)}</div>
+      <div style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent-2);margin:0 auto 16px">${ic(I.image, 28)}</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;color:var(--text);margin-bottom:6px">Galerie vide pour l'instant</div>
       Reviens après le prochain événement pour revivre les meilleurs moments !</div>`;
   }
@@ -2256,11 +2256,11 @@ function pGalerie(S: State) {
 
   const eventRow = (id: string, label: string, n: number) => {
     const on = S.galleryFilter === id;
-    return `<div data-gfilter="${id}" style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:8px;cursor:pointer;transition:background .2s ease,color .2s ease;background:${on ? "rgba(124,130,255,.14)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-size:13px;font-weight:${on ? 700 : 600}">${escHtml(label)} <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:${on ? "#7C82FF" : "var(--text-faint)"}">${n}</span></div>`;
+    return `<div data-gfilter="${id}" style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:8px;cursor:pointer;transition:background .2s ease,color .2s ease;background:${on ? "rgba(var(--accent-2-rgb),.14)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-size:13px;font-weight:${on ? 700 : 600}">${escHtml(label)} <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:${on ? "var(--accent-2)" : "var(--text-faint)"}">${n}</span></div>`;
   };
   const typeChip = (v: "" | "image" | "video", label: string) => {
     const on = S.galleryType === v;
-    return `<span data-gtype="${v}" class="chip" style="font-size:12px;font-weight:${on ? 700 : 600};color:${on ? "#7C82FF" : "var(--text-muted)"};background:${on ? "rgba(124,130,255,.1)" : "transparent"};border:1px solid ${on ? "#7C82FF" : "var(--border)"};border-radius:99px;padding:6px 12px;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease">${label}</span>`;
+    return `<span data-gtype="${v}" class="chip" style="font-size:12px;font-weight:${on ? 700 : 600};color:${on ? "var(--accent-2)" : "var(--text-muted)"};background:${on ? "rgba(var(--accent-2-rgb),.1)" : "transparent"};border:1px solid ${on ? "var(--accent-2)" : "var(--border)"};border-radius:99px;padding:6px 12px;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease">${label}</span>`;
   };
   const rail = `<div class="rise d1 page-filter-rail" style="width:220px;flex:none;border-right:1px solid var(--surface-3);padding:32px 20px">
     <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:14px">Événements</div>
@@ -2281,7 +2281,7 @@ function pGalerie(S: State) {
       <div style="position:absolute;inset:0">${media}</div>
       <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(11,11,17,.9));pointer-events:none"></div>
       ${it.mediaType === "video" ? `<span style="position:absolute;top:10px;right:10px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(11,11,17,.7);border:1px solid rgba(255,255,255,.2);color:#fff">${ic(I.tv, 13)}</span>` : ""}
-      <div style="position:absolute;left:12px;right:12px;bottom:11px"><div style="font-weight:700;font-size:13.5px;color:#fff;line-height:1.3">${escHtml(it.title)}</div>${it.tournament ? `<div style="font-size:11.5px;color:#22D3EE;font-weight:700;margin-top:3px">${escHtml(it.tournament.name)}</div>` : ""}</div></div>`;
+      <div style="position:absolute;left:12px;right:12px;bottom:11px"><div style="font-weight:700;font-size:13.5px;color:#fff;line-height:1.3">${escHtml(it.title)}</div>${it.tournament ? `<div style="font-size:11.5px;color:var(--accent);font-weight:700;margin-top:3px">${escHtml(it.tournament.name)}</div>` : ""}</div></div>`;
   };
   // Message contextuel : "aucun média ne correspond à ce filtre" n'a de sens que si un filtre
   // (événement/type) est vraiment actif — sinon (ex. tout est rangé dans des catalogues) le message
@@ -2308,7 +2308,7 @@ function pGalerie(S: State) {
         </div>
         <div style="padding:11px 12px">
           <div style="font-size:13.5px;font-weight:700;line-height:1.3">${escHtml(a.title)}</div>
-          <div style="font-size:11.5px;color:#7C82FF;font-weight:700;margin-top:3px">${a.count} média${a.count > 1 ? "s" : ""}</div>
+          <div style="font-size:11.5px;color:var(--accent-2);font-weight:700;margin-top:3px">${a.count} média${a.count > 1 ? "s" : ""}</div>
         </div>
       </div>`).join("")}</div>
   </div>` : "";
@@ -2342,7 +2342,7 @@ function galleryLightbox(S: State, items: Detail[]) {
       ${nav("prev", idx <= 0)}
       <div style="flex:1;min-width:0;text-align:center">
         ${media}
-        <div style="margin-top:14px"><div style="font-weight:700;font-size:16px;color:#fff">${escHtml(it.title)}</div>${it.tournament ? `<div style="font-size:12.5px;color:#22D3EE;font-weight:700;margin-top:4px">${escHtml(it.tournament.name)}</div>` : ""}<div style="font-size:11.5px;color:var(--text-faint);margin-top:6px">${idx + 1} / ${items.length}</div></div>
+        <div style="margin-top:14px"><div style="font-weight:700;font-size:16px;color:#fff">${escHtml(it.title)}</div>${it.tournament ? `<div style="font-size:12.5px;color:var(--accent);font-weight:700;margin-top:4px">${escHtml(it.tournament.name)}</div>` : ""}<div style="font-size:11.5px;color:var(--text-faint);margin-top:6px">${idx + 1} / ${items.length}</div></div>
       </div>
       ${nav("next", idx >= items.length - 1)}
     </div>
@@ -2361,9 +2361,9 @@ function pBoutique(S: State) {
   const productCard = (p: typeof source[number]) => {
     const out = (p.stock ?? 0) <= 0;
     return `<div data-prodopen="${p.id}" class="${out ? "" : "hcard"}" style="cursor:pointer;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;${out ? "opacity:.6" : ""}">
-      <div style="position:relative">${pImg(p, "4/5")}${out ? `<span style="position:absolute;top:8px;left:8px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FB7185;background:rgba(11,11,17,.75);border:1px solid rgba(251,113,133,.4);border-radius:99px;padding:3px 8px">Rupture</span>` : ""}${p.loyaltyEligible ? `<span title="Réduction possible avec les points fidélité" style="position:absolute;top:8px;right:8px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:3px 8px">Points</span>` : ""}</div>
+      <div style="position:relative">${pImg(p, "4/5")}${out ? `<span style="position:absolute;top:8px;left:8px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FB7185;background:rgba(11,11,17,.75);border:1px solid rgba(251,113,133,.4);border-radius:99px;padding:3px 8px">Rupture</span>` : ""}${p.loyaltyEligible ? `<span title="Réduction possible avec les points fidélité" style="position:absolute;top:8px;right:8px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:3px 8px">Points</span>` : ""}</div>
       <div class="shop-body" style="padding:14px 15px 16px;display:flex;flex-direction:column;flex:1;gap:8px">
-        <span style="font-size:10.5px;color:#7C82FF;font-weight:800;letter-spacing:.8px;text-transform:uppercase">${escHtml(p.cat)}</span>
+        <span style="font-size:10.5px;color:var(--accent-2);font-weight:800;letter-spacing:.8px;text-transform:uppercase">${escHtml(p.cat)}</span>
         <div class="shop-name clamp2" title="${escAttr(p.name)}" style="font-weight:700;font-size:15px;line-height:1.3;flex:1">${escHtml(p.name)}</div>
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <span class="shop-price" style="font-weight:800;color:${out ? "var(--text-muted)" : "var(--text)"};font-size:18px;font-family:'JetBrains Mono',monospace">${money(p.price)}</span>
@@ -2404,13 +2404,13 @@ function pBoutique(S: State) {
       <div data-stop="1" style="width:min(520px,100%);max-height:94vh;overflow-y:auto;background:var(--surface-2);border:1px solid var(--border);border-radius:18px">
         <div style="position:relative">${pImg(open, "4/3")}<button data-prodclose="1" style="position:absolute;top:10px;right:10px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(11,11,17,.75);border:1px solid rgba(255,255,255,.18);color:#fff;cursor:pointer">${ic(I.x, 16)}</button></div>
         <div style="padding:18px 20px 22px">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:11.5px;color:#7C82FF;font-weight:700">${escHtml(open.cat)}</span>${open.loyaltyEligible ? `<span style="font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:3px 8px">Points fidélité</span>` : ""}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:11.5px;color:var(--accent-2);font-weight:700">${escHtml(open.cat)}</span>${open.loyaltyEligible ? `<span style="font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:3px 8px">Points fidélité</span>` : ""}</div>
           <h2 style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1px;margin:6px 0 8px;line-height:1.05">${escHtml(open.name)}</h2>
           <div style="font-size:13px;margin-bottom:14px">${open.stock !== undefined ? (out ? `<span style="color:#FB7185;font-weight:700">Épuisé</span>` : `<span style="color:#34D399;font-weight:700">${open.stock} en stock</span>`) : ""}</div>
           ${open.description ? `<p style="font-size:14px;color:var(--text);line-height:1.65;margin:0 0 16px;white-space:pre-line">${escHtml(open.description)}</p>` : ""}
           ${open.loyaltyEligible ? `<p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin:0 0 16px">Une partie du prix peut être réglée avec tes points fidélité au moment du paiement.</p>` : ""}
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-            <span style="font-weight:800;color:${out ? "var(--text-muted)" : "#22D3EE"};font-size:24px;font-family:'JetBrains Mono',monospace">${money(open.price)}</span>
+            <span style="font-weight:800;color:${out ? "var(--text-muted)" : "var(--accent)"};font-size:24px;font-family:'JetBrains Mono',monospace">${money(open.price)}</span>
             ${out ? `<span style="border:1px solid var(--border);color:var(--text-faint);border-radius:10px;padding:11px 18px;font-weight:700;font-size:13.5px">Épuisé</span>` : `<button data-add-name="${escAttr(open.name)}" data-add-price="${open.price}" data-add-id="${open.id}" style="display:inline-flex;align-items:center;gap:8px;background:#FBBF24;border:0;color:#0b0b11;border-radius:10px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.cart, 16)}Ajouter au panier</button>`}
           </div>
         </div>
@@ -2426,17 +2426,17 @@ const canManage = (S: State) => !!S.user && isHost(S.user.role);
 /** Les événements restent réservés aux organisateurs et à l'équipe. */
 const canEvents = (S: State) => !!S.user && (S.user.role === "ORGANIZER" || S.user.role === "ADMIN");
 const ROLE_LABEL: Record<string, string> = { PLAYER: "Joueur", ORGANIZER: "Organisateur", ADMIN: "Administrateur", ASSOCIATION: "Association" };
-const ROLE_COLOR: Record<string, string> = { PLAYER: "#22D3EE", ORGANIZER: "#7C82FF", ADMIN: "#FBBF24", ASSOCIATION: "#34D399" };
+const ROLE_COLOR: Record<string, string> = { PLAYER: "var(--accent)", ORGANIZER: "var(--accent-2)", ADMIN: "#FBBF24", ASSOCIATION: "#34D399" };
 const card = (inner: string, pad = "20px") => `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:${pad}">${inner}</div>`;
 
 /** Photo de profil modifiable : toucher la pastille ouvre le choix d'une image, « Retirer » revient à l'initiale. */
 function avatarPicker(S: State, size: number, radius: number, font: number): string {
   const u = S.user!;
   const url = S.me?.avatarUrl ?? u.avatarUrl;
-  const look = `width:${size}px;height:${size}px;border-radius:${radius}px;background:linear-gradient(135deg,#22D3EE,#7C82FF);font-family:'Bebas Neue',sans-serif;font-size:${font}px;color:#04222a;box-shadow:0 0 30px rgba(34,211,238,.25)`;
+  const look = `width:${size}px;height:${size}px;border-radius:${radius}px;background:linear-gradient(135deg,var(--accent),var(--accent-2));font-family:'Bebas Neue',sans-serif;font-size:${font}px;color:#04222a;box-shadow:0 0 30px rgba(var(--accent-rgb),.25)`;
   return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:none">
     <input id="p-avatar" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" />
-    <button data-filepick="p-avatar" title="Changer ma photo" aria-label="Changer ma photo" style="position:relative;display:block;padding:0;border:0;background:transparent;cursor:pointer">${avatar(u.displayName, url, look)}<span style="position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface);border:1px solid var(--border-strong);color:#22D3EE">${ic(I.edit, 13)}</span></button>
+    <button data-filepick="p-avatar" title="Changer ma photo" aria-label="Changer ma photo" style="position:relative;display:block;padding:0;border:0;background:transparent;cursor:pointer">${avatar(u.displayName, url, look)}<span style="position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface);border:1px solid var(--border-strong);color:var(--accent)">${ic(I.edit, 13)}</span></button>
     ${url ? `<button data-avatarremove="1" style="background:transparent;border:0;color:var(--text-faint);font-size:11px;font-weight:700;cursor:pointer;padding:2px 4px">Retirer</button>` : `<span style="font-size:11px;color:var(--text-faint);font-weight:600">Photo</span>`}
   </div>`;
 }
@@ -2445,14 +2445,14 @@ function pDashboard(S: State) {
   const wrap = (inner: string) => `<main class="rise" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">${inner}</main>`;
   if (!S.user) {
     return wrap(`<div style="border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:56px 24px;text-align:center">
-      <div style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--surface-3);border:1px solid var(--border-strong);color:#22D3EE;margin:0 auto 16px">${ic(I.user, 28)}</div>
+      <div style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent);margin:0 auto 16px">${ic(I.user, 28)}</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1px;margin-bottom:8px">Espace membre</div>
       <p style="color:var(--text-muted);font-size:14px;max-width:420px;margin:0 auto 22px">Connecte-toi ou crée un compte pour accéder à ton tableau de bord.</p>
-      <button data-auth-open="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:13px 24px;font-weight:750;font-size:15px;cursor:pointer;box-shadow:0 0 30px rgba(34,211,238,.22)">Se connecter / S'inscrire</button></div>`);
+      <button data-auth-open="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:13px 24px;font-weight:750;font-size:15px;cursor:pointer;box-shadow:0 0 30px rgba(var(--accent-rgb),.22)">Se connecter / S'inscrire</button></div>`);
   }
   const u = S.user;
   const me = S.me;
-  const rc = ROLE_COLOR[u.role] || "#22D3EE";
+  const rc = ROLE_COLOR[u.role] || "var(--accent)";
   const sub: string[] = [];
   if (me?.city) sub.push(me.city);
   if (me?.clubName) sub.push(`@${me.clubName}`);
@@ -2486,7 +2486,7 @@ function statsByGameCard(me: Detail) {
       <span style="font-size:12px;color:var(--text-muted)">${g.wins} V</span>
       ${g.championships ? `<span style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:11px;font-weight:800;color:#FBBF24">${ic(I.crown, 11)} ${g.championships}</span>` : ""}
       <span style="font-size:12px;color:var(--text-muted)" title="ELO sur ce jeu — 1000 au départ">ELO <b style="color:var(--text)">${g.elo ?? 1000}</b></span>
-      <span style="font-weight:800;color:#22D3EE;font-size:14px;font-family:'JetBrains Mono',monospace">${g.points} pts</span>
+      <span style="font-weight:800;color:var(--accent);font-size:14px;font-family:'JetBrains Mono',monospace">${g.points} pts</span>
     </div>`).join("");
   return `<div style="margin-bottom:16px">${card(secTitle(`Stats par jeu (${byGame.length})`) + rows)}</div>`;
 }
@@ -2505,7 +2505,7 @@ function loyaltyCard(S: State) {
     </div>`).join("") : `<div style="color:var(--text-faint);font-size:13.5px;text-align:center;padding:20px 0">Aucun mouvement pour l'instant. Inscris-toi à un tournoi pour gagner ton premier point !</div>`;
   return card(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
     ${secTitle("Points fidélité")}
-    <span style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:#22D3EE">${balance} pt${balance > 1 ? "s" : ""}</span>
+    <span style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent)">${balance} pt${balance > 1 ? "s" : ""}</span>
   </div>${scrollBox(rows, 320)}`);
 }
 
@@ -2518,20 +2518,20 @@ function organizerCredits(S: State) {
   const summary = card(`
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       ${secTitle("Crédits organisateur")}
-      <span style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:#22D3EE">${c.balance} crédit${c.balance > 1 ? "s" : ""}</span>
+      <span style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent)">${c.balance} crédit${c.balance > 1 ? "s" : ""}</span>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       ${canHostFree
         ? `<span style="display:inline-flex;align-items:center;gap:7px;color:#34D399;font-weight:700;font-size:13px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35);border-radius:99px;padding:6px 13px">${ic(I.crown, 14)}${freeLeft} tournoi${freeLeft > 1 ? "s" : ""} gratuit${freeLeft > 1 ? "s" : ""} restant${freeLeft > 1 ? "s" : ""}</span>`
         : c.balance > 0
-          ? `<span style="display:inline-flex;align-items:center;gap:7px;color:#22D3EE;font-weight:700;font-size:13px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:6px 13px">${ic(I.bolt, 14)}Tu peux créer ${c.balance} tournoi${c.balance > 1 ? "s" : ""} de plus</span>`
+          ? `<span style="display:inline-flex;align-items:center;gap:7px;color:var(--accent);font-weight:700;font-size:13px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:6px 13px">${ic(I.bolt, 14)}Tu peux créer ${c.balance} tournoi${c.balance > 1 ? "s" : ""} de plus</span>`
           : `<span style="display:inline-flex;align-items:center;gap:7px;color:#FBBF24;font-weight:700;font-size:13px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:99px;padding:6px 13px">${ic(I.warn, 14)}Quota gratuit épuisé — achète du crédit pour héberger un nouveau tournoi</span>`}
     </div>
     <p style="color:var(--text-faint);font-size:12.5px;line-height:1.6;margin:12px 0 0">1 crédit = 1 tournoi hébergé, au tarif de ${money(c.priceXof)}. Si tu supprimes un tournoi jamais lancé, le crédit dépensé t'est automatiquement rendu.</p>
   `);
   const qty = Math.max(1, S.creditBuyQty || 1);
   const total = qty * c.priceXof;
-  const payChips = payMethods(S, total).map((m) => `<button data-creditbuypay="${m}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 12px;cursor:pointer;background:${S.creditBuyPay === m ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${S.creditBuyPay === m ? "#22D3EE" : "var(--border)"};color:${S.creditBuyPay === m ? "#22D3EE" : "var(--text-muted)"}">${m}</button>`).join("");
+  const payChips = payMethods(S, total).map((m) => `<button data-creditbuypay="${m}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 12px;cursor:pointer;background:${S.creditBuyPay === m ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${S.creditBuyPay === m ? "var(--accent)" : "var(--border)"};color:${S.creditBuyPay === m ? "var(--accent)" : "var(--text-muted)"}">${m}</button>`).join("");
   const canBuy = (onlinePayOn(S, total) || !!S.creditBuyPay) && !S.creditBuyBusy;
   const buyCard = card(`
     ${secTitle("Acheter des crédits")}
@@ -2539,18 +2539,18 @@ function organizerCredits(S: State) {
       <button data-creditbuyqty="${Math.max(1, qty - 1)}" style="width:36px;height:36px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:16px">−</button>
       <span style="min-width:60px;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:18px">${qty}</span>
       <button data-creditbuyqty="${qty + 1}" style="width:36px;height:36px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:16px">+</button>
-      <span style="flex:1;text-align:right;color:var(--text-muted);font-size:13px">Total : <b style="color:#22D3EE;font-family:'JetBrains Mono',monospace">${money(total)}</b></span>
+      <span style="flex:1;text-align:right;color:var(--text-muted);font-size:13px">Total : <b style="color:var(--accent);font-family:'JetBrains Mono',monospace">${money(total)}</b></span>
     </div>
     ${onlinePaused(S, { attr: "creditbuypay", value: S.creditBuyPay }, "credit")}${onlinePayOn(S, total) || S.payConfig?.paused ? "" : `<div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px">${payChips}</div>`}
-    <button ${onlinePayOn(S, total) ? `data-payopen="credit"` : `data-creditbuy="1"`} ${canBuy ? "" : "disabled"} style="background:${canBuy ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${canBuy ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:${canBuy ? "pointer" : "default"}">${S.creditBuyBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Demander"}</button>
+    <button ${onlinePayOn(S, total) ? `data-payopen="credit"` : `data-creditbuy="1"`} ${canBuy ? "" : "disabled"} style="background:${canBuy ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${canBuy ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:${canBuy ? "pointer" : "default"}">${S.creditBuyBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Demander"}</button>
     <p style="color:var(--text-faint);font-size:12px;margin:12px 0 0">${onlinePayOn(S, total) ? "Tes crédits sont ajoutés dès que le paiement est confirmé." : "Pas de paiement en ligne : l'équipe Miabe te contacte pour confirmer, puis crédite ton compte."}</p>
   `);
   const pendingPurchases = (c.purchases ?? []).filter((p: Detail) => p.status === "pending");
   const pendingCard = pendingPurchases.length ? card(`${secTitle("Demandes en attente")}${pendingPurchases.map((p: Detail) => `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--surface-4)">
       <div><div style="font-size:13.5px;font-weight:600">${p.credits} crédit${p.credits > 1 ? "s" : ""} · ${escHtml(p.paymentMethod)}</div><div style="font-size:11.5px;color:var(--text-faint)">${money(p.amountXof)} · en attente de confirmation</div></div>
-      <span style="display:flex;gap:8px;flex:none">${onlinePayOn(S) && ONLINE_PAY.includes(p.paymentMethod) ? `<button data-payretry="credit|${p.id}|${p.paymentMethod}" style="font-size:11.5px;font-weight:750;color:#04222a;background:#22D3EE;border:0;border-radius:8px;padding:6px 11px;cursor:pointer">Réessayer le paiement</button>` : ""}<button data-creditcancel="${p.id}" style="font-size:11.5px;font-weight:700;color:var(--text-muted);background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 11px;cursor:pointer">Annuler</button></span>
+      <span style="display:flex;gap:8px;flex:none">${onlinePayOn(S) && ONLINE_PAY.includes(p.paymentMethod) ? `<button data-payretry="credit|${p.id}|${p.paymentMethod}" style="font-size:11.5px;font-weight:750;color:#04222a;background:var(--accent);border:0;border-radius:8px;padding:6px 11px;cursor:pointer">Réessayer le paiement</button>` : ""}<button data-creditcancel="${p.id}" style="font-size:11.5px;font-weight:700;color:var(--text-muted);background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 11px;cursor:pointer">Annuler</button></span>
     </div>`).join("")}`) : "";
   const reasonLabel: Record<string, string> = {
     PURCHASE: "Achat de crédits", TOURNAMENT_HOST: "Tournoi hébergé", ADMIN_ADJUST: "Ajustement", REFUND: "Remboursement",
@@ -2573,9 +2573,9 @@ function memberStats(S: State) {
   const since = me.createdAt ? new Date(me.createdAt).toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : "—";
   const stat = (v: string | number, k: string, color = "var(--text)") => `<div style="border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:16px"><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;line-height:1;color:${color}">${v}</div><div style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-top:6px">${k}</div></div>`;
   const tiles = [
-    stat(me.stats?.registrations ?? 0, "Inscriptions", "#22D3EE"),
-    stat(me.stats?.totalPoints ?? 0, "Points cumulés (classement)", "#7C82FF"),
-    stat(me.loyaltyPoints ?? 0, "Points fidélité (à dépenser)", "#22D3EE"),
+    stat(me.stats?.registrations ?? 0, "Inscriptions", "var(--accent)"),
+    stat(me.stats?.totalPoints ?? 0, "Points cumulés (classement)", "var(--accent-2)"),
+    stat(me.loyaltyPoints ?? 0, "Points fidélité (à dépenser)", "var(--accent)"),
     stat(me.stats?.totalWins ?? 0, "Victoires", "#34D399"),
     stat(me.stats?.championships ?? 0, "Titres remportés", "#FBBF24"),
     ...(me.role !== "PLAYER" ? [stat(me.stats?.tournaments ?? 0, "Tournois créés", "#FBBF24")] : []),
@@ -2590,9 +2590,9 @@ function resultsCard(S: State) {
   const results = S.myResults ?? [];
   const rows = results.length
     ? results.map((r: Detail) => `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--surface-4)">
-        <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border);color:${r.champion ? "#FBBF24" : "#7C82FF"};flex:none">${ic(r.champion ? I.crown : I.medal, 15)}</span>
+        <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border);color:${r.champion ? "#FBBF24" : "var(--accent-2)"};flex:none">${ic(r.champion ? I.crown : I.medal, 15)}</span>
         <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${escHtml(r.tournamentName)}</div><div style="font-size:12px;color:var(--text-faint)">${r.wins} victoire${r.wins > 1 ? "s" : ""}${r.champion ? " · Champion" : ""} · ${escHtml(r.status)}</div></div>
-        <span style="font-weight:800;color:#22D3EE;font-size:14px">${r.points} pts</span></div>`).join("")
+        <span style="font-weight:800;color:var(--accent);font-size:14px">${r.points} pts</span></div>`).join("")
     : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">Pas encore de résultats. Participe à un tournoi pour voir tes stats ici !</div>`;
   return card(secTitle(`Mes résultats (${results.length})`) + rows);
 }
@@ -2605,7 +2605,7 @@ function profileEditor(S: State) {
   const nameHelp = nameLocked
     ? `<span style="display:flex;align-items:center;gap:7px;font-size:11px;color:#FBBF24;margin-top:5px">${ic(I.warn, 11)} Modifiable à nouveau le ${new Date(me.nextNameChangeAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}</span>`
     : `<span style="display:block;font-size:11px;color:var(--text-faint);margin-top:5px">Une fois par mois maximum</span>`;
-  return `<div style="border:1px solid rgba(34,211,238,.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
+  return `<div style="border:1px solid rgba(var(--accent-rgb),.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">Mon profil</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom affiché<input id="p-name" value="${esc(me.displayName)}" ${nameLocked ? "disabled" : ""} style="${inp};${nameLocked ? "opacity:.55;cursor:not-allowed" : ""}" />${nameHelp}</label>
@@ -2615,7 +2615,7 @@ function profileEditor(S: State) {
     </div>
     <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-top:14px">Bio<textarea id="p-bio" rows="2" placeholder="Quelques mots sur toi…" style="${inp};resize:vertical">${(me.bio || "").replace(/</g, "&lt;")}</textarea></label>
     ${S.profileMsg ? `<div style="color:#FB7185;font-size:12.5px;margin-top:10px">${S.profileMsg}</div>` : ""}
-    <div style="display:flex;gap:10px;margin-top:14px"><button data-profilesave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button><button data-profilecancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
+    <div style="display:flex;gap:10px;margin-top:14px"><button data-profilesave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button><button data-profilecancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
   </div>`;
 }
 
@@ -2631,7 +2631,7 @@ function playerReportBox(m: Detail): string {
     : `<div style="color:#FBBF24;font-size:12.5px;margin-bottom:8px">Envoyé${mine.scoreA !== null && mine.scoreA !== undefined ? ` (${mine.scoreA}–${mine.scoreB})` : ""} : en attente de ton adversaire ou de l'organisateur.</div>`;
   return `<div style="border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:14px 16px;margin:-10px 0 18px">${state}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">${field(`pr-a-${k}`, m.aName, mine?.scoreA)}${field(`pr-b-${k}`, m.bName, mine?.scoreB)}
-    <button data-preport="${m.tournamentId}|${m.key}" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Envoyer le score</button></div>
+    <button data-preport="${m.tournamentId}|${m.key}" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Envoyer le score</button></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><input id="pr-note-${k}" data-draft="1" value="${escAttr(REPORT_DRAFT[`pr-note-${k}`] ?? "")}" maxlength="300" placeholder="Un problème ? Décris-le (adversaire absent, désaccord…)" style="${adminInp};margin-top:0;flex:1;min-width:200px;width:auto" />
     <button data-pdispute="${m.tournamentId}|${m.key}" style="background:transparent;border:1px solid rgba(251,113,133,.45);color:#FB7185;border-radius:10px;padding:0 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">Signaler</button></div>
   </div>`;
@@ -2640,13 +2640,13 @@ function playerReportBox(m: Detail): string {
 function nextMatchCard(S: State): string {
   const list: Detail[] = S.myNext ?? [];
   if (!list.length) return "";
-  return list.map((m) => `<div data-open="${m.tournamentId}" style="cursor:pointer;border:1px solid #22D3EE88;border-radius:16px;background:linear-gradient(135deg,rgba(34,211,238,.12),rgba(124,130,255,.08));padding:18px 20px;margin-bottom:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+  return list.map((m) => `<div data-open="${m.tournamentId}" style="cursor:pointer;border:1px solid rgba(var(--accent-rgb),.53);border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.12),rgba(var(--accent-2-rgb),.08));padding:18px 20px;margin-bottom:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
     <div style="flex:1;min-width:200px">
-      <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;font-weight:800;display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:50%;background:#22D3EE;animation:blink 1.2s infinite"></span>Ton prochain match · ${escHtml(m.tournamentName)}</div>
+      <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);font-weight:800;display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span>Ton prochain match · ${escHtml(m.tournamentName)}</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1px;margin-top:4px;line-height:1.1">${escHtml(m.playerName)} <span style="color:var(--text-faint);font-size:20px">vs</span> ${escHtml(m.opponent)}</div>
     </div>
     ${m.station
-      ? `<div style="text-align:center"><div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Rends-toi à</div><div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:#22D3EE;line-height:1.1">${escHtml(m.station)}</div></div>`
+      ? `<div style="text-align:center"><div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Rends-toi à</div><div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--accent);line-height:1.1">${escHtml(m.station)}</div></div>`
       : `<div style="text-align:center"><div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Poste</div><div style="font-size:14px;font-weight:700;margin-top:3px">${m.waitingAhead > 0 ? `${m.waitingAhead} match${m.waitingAhead > 1 ? "s" : ""} avant toi` : "Tu es le prochain — poste bientôt annoncé"}</div></div>`}
   </div>${playerReportBox(m)}`).join("");
 }
@@ -2654,10 +2654,10 @@ function regsCard(S: State) {
   const regs = S.myRegs ?? [];
   const rows = regs.length
     ? regs.map((r: Detail) => `<div data-open="${r.tournament.id}" style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--surface-4);cursor:pointer">
-        <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border);color:#22D3EE;flex:none">${ic(I.crown, 15)}</span>
+        <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border);color:var(--accent);flex:none">${ic(I.crown, 15)}</span>
         <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${escHtml(r.tournament.name)}</div><div style="font-size:12px;color:var(--text-faint)">${escHtml(r.tournament.game)}${r.tournament.date ? " · " + escHtml(r.tournament.date) : ""}${r.tournament.place ? " · " + escHtml(r.tournament.place) : ""}</div></div>
-        <span style="font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${r.tournament.live ? "#22D3EE" : r.tournament.status === "Terminé" ? "#FBBF24" : "var(--text-muted)"}">${escHtml(r.tournament.status)}</span></div>`).join("")
-    : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">Aucune inscription pour l'instant.<br><button data-go="tournois" style="margin-top:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer">Parcourir les tournois</button></div>`;
+        <span style="font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${r.tournament.live ? "var(--accent)" : r.tournament.status === "Terminé" ? "#FBBF24" : "var(--text-muted)"}">${escHtml(r.tournament.status)}</span></div>`).join("")
+    : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">Aucune inscription pour l'instant.<br><button data-go="tournois" style="margin-top:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer">Parcourir les tournois</button></div>`;
   return card(secTitle(`Mes inscriptions (${regs.length})`) + rows);
 }
 
@@ -2667,11 +2667,11 @@ function ordersCard(S: State) {
     ? orders.map((o: Detail) => {
         const items = Array.isArray(o.items) ? o.items.map((i: Detail) => i.name).join(", ") : "";
         return `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--surface-4)">
-        <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border);color:#7C82FF;flex:none">${ic(I.cart, 15)}</span>
+        <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border);color:var(--accent-2);flex:none">${ic(I.cart, 15)}</span>
         <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${o.reference}</div><div style="font-size:12px;color:var(--text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${items || o.paymentMethod}</div></div>
-        <div style="text-align:right;flex:none"><div style="font-weight:800;color:#22D3EE;font-size:13.5px">${money(o.totalXof)}</div><div style="font-size:11px;color:${o.status === "pending" ? "#FBBF24" : "#34D399"};font-weight:700;text-transform:uppercase">${o.status === "pending" ? "En attente" : o.status}</div>${o.status === "pending" && onlinePayOn(S) && ONLINE_PAY.includes(o.paymentMethod) ? `<button data-payretry="order|${o.id}|${o.paymentMethod}" style="margin-top:6px;font-size:11px;font-weight:750;color:#04222a;background:#22D3EE;border:0;border-radius:8px;padding:5px 10px;cursor:pointer">Réessayer le paiement</button>` : ""}</div></div>`;
+        <div style="text-align:right;flex:none"><div style="font-weight:800;color:var(--accent);font-size:13.5px">${money(o.totalXof)}</div><div style="font-size:11px;color:${o.status === "pending" ? "#FBBF24" : "#34D399"};font-weight:700;text-transform:uppercase">${o.status === "pending" ? "En attente" : o.status}</div>${o.status === "pending" && onlinePayOn(S) && ONLINE_PAY.includes(o.paymentMethod) ? `<button data-payretry="order|${o.id}|${o.paymentMethod}" style="margin-top:6px;font-size:11px;font-weight:750;color:#04222a;background:var(--accent);border:0;border-radius:8px;padding:5px 10px;cursor:pointer">Réessayer le paiement</button>` : ""}</div></div>`;
       }).join("")
-    : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">Aucune commande.<br><button data-go="boutique" style="margin-top:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:#7C82FF;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer">Visiter la boutique</button></div>`;
+    : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">Aucune commande.<br><button data-go="boutique" style="margin-top:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent-2);border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer">Visiter la boutique</button></div>`;
   return card(secTitle(`Mes commandes (${orders.length})`) + rows);
 }
 
@@ -2705,7 +2705,7 @@ function profileSecurity(S: State) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end">
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Mot de passe actuel<input id="pw-cur" type="password" placeholder="••••••" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nouveau mot de passe<input id="pw-new" type="password" placeholder="6 caractères min." style="${inp}" /></label>
-      <button data-passsave="1" style="background:var(--surface-4);border:1px solid var(--border-strong);color:#22D3EE;border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Changer</button>
+      <button data-passsave="1" style="background:var(--surface-4);border:1px solid var(--border-strong);color:var(--accent);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Changer</button>
     </div>
     ${S.passMsg ? `<div style="color:${ok ? "#34D399" : "#FB7185"};font-size:12.5px;margin-top:10px">${S.passMsg}</div>` : ""}`);
 }
@@ -2809,7 +2809,7 @@ function noticeTone(message: string): NoticeTone {
 function showNotice(message: string, opts: { title?: string; tone?: NoticeTone; copy?: { label: string; value: string } } = {}): void {
   if (typeof document === "undefined") return;
   const tone = opts.tone ?? noticeTone(message);
-  const color = tone === "error" ? "#FB7185" : tone === "success" ? "#34D399" : "#22D3EE";
+  const color = tone === "error" ? "#FB7185" : tone === "success" ? "#34D399" : "var(--accent)";
   const title = opts.title ?? (tone === "error" ? "Action impossible" : tone === "success" ? "C'est fait" : "Information");
   const icon = tone === "error" ? I.warn : tone === "success" ? I.plus : I.bolt;
   const layer = document.createElement("div");
@@ -2818,14 +2818,14 @@ function showNotice(message: string, opts: { title?: string; tone?: NoticeTone; 
   const copy = opts.copy
     ? `<div style="text-align:left;margin-top:14px"><div style="font-size:12px;color:var(--text-muted);font-weight:600;margin-bottom:6px">${escHtml(opts.copy.label)}</div>
         <div style="display:flex;gap:8px"><input readonly data-notice-copy value="${escAttr(opts.copy.value)}" style="flex:1;min-width:0;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px 12px" />
-        <button data-notice-copybtn style="flex:none;background:var(--surface-3);border:1px solid var(--border-strong);color:#22D3EE;border-radius:10px;padding:0 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">Copier</button></div></div>`
+        <button data-notice-copybtn style="flex:none;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent);border-radius:10px;padding:0 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">Copier</button></div></div>`
     : "";
   layer.innerHTML = `<div role="dialog" aria-modal="true" style="width:100%;max-width:420px;background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--border-strong);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;animation:fadeUp .18s ease both">
     <div style="display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:${color}1a;border:1px solid ${color}66;color:${color};margin:0 auto 14px">${ic(icon, 24)}</div>
     <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:8px">${escHtml(title)}</div>
     <p style="color:var(--text-muted);font-size:14px;line-height:1.6;margin:0;white-space:pre-line;word-break:break-word">${escHtml(message)}</p>
     ${copy}
-    <button data-notice-ok style="width:100%;margin-top:20px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer;font-family:inherit">OK</button>
+    <button data-notice-ok style="width:100%;margin-top:20px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer;font-family:inherit">OK</button>
   </div>`;
   const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
   const close = () => { layer.remove(); document.removeEventListener("keydown", onKey, true); };
@@ -2977,18 +2977,18 @@ function adminDashboard(S: State): string {
       <div class="dv-card"><div class="dv-card-head"><h3>Tournois en direct</h3>${d.live.length ? `<span class="dv-badge">${d.live.length}</span>` : ""}</div><div class="dv-list">${liveRows}</div></div>
     </div>
     <div class="dv-kpis">
-      ${dvTile({ label: "En ligne maintenant", value: dvFmt(d.online), sub: "visiteurs actifs (5 dernières min)", color: "#22D3EE", live: true })}
-      ${dvTile({ label: "Visiteurs aujourd'hui", value: dvFmt(d.visitors.today), sub: `hier : ${dvFmt(d.visitors.yesterday)} · total ${dvFmt(d.visitors.total)}`, delta: dvDelta(d.visitors.today, d.visitors.yesterday), spark: sr.visitors, color: "#22D3EE" })}
-      ${dvTile({ label: "Inscriptions · 7 j", value: dvFmt(regs7), sub: `${dvFmt(tv.registrations)} inscription${tv.registrations > 1 ? "s" : ""} au total`, delta: dvDelta(regs7, prev7(sr.registrations)), spark: sr.registrations, color: "#7C82FF", tab: "paiements" })}
+      ${dvTile({ label: "En ligne maintenant", value: dvFmt(d.online), sub: "visiteurs actifs (5 dernières min)", color: "var(--accent)", live: true })}
+      ${dvTile({ label: "Visiteurs aujourd'hui", value: dvFmt(d.visitors.today), sub: `hier : ${dvFmt(d.visitors.yesterday)} · total ${dvFmt(d.visitors.total)}`, delta: dvDelta(d.visitors.today, d.visitors.yesterday), spark: sr.visitors, color: "var(--accent)" })}
+      ${dvTile({ label: "Inscriptions · 7 j", value: dvFmt(regs7), sub: `${dvFmt(tv.registrations)} inscription${tv.registrations > 1 ? "s" : ""} au total`, delta: dvDelta(regs7, prev7(sr.registrations)), spark: sr.registrations, color: "var(--accent-2)", tab: "paiements" })}
       ${dvTile({ label: "Chiffre d'affaires · 7 j", value: `${dvFmt(rev7)} F`, sub: `${dvFmt(tv.revenue)} F au total`, delta: dvDelta(rev7, prev7(sr.revenue)), spark: sr.revenue, color: "#34D399", tab: "commandes" })}
-      ${dvTile({ label: "Nouveaux comptes · 7 j", value: dvFmt(signups7), sub: `${dvFmt(tv.users)} compte${tv.users > 1 ? "s" : ""} au total`, delta: dvDelta(signups7, prev7(sr.signups)), spark: sr.signups, color: "#F43F7E", tab: "users" })}
+      ${dvTile({ label: "Nouveaux comptes · 7 j", value: dvFmt(signups7), sub: `${dvFmt(tv.users)} compte${tv.users > 1 ? "s" : ""} au total`, delta: dvDelta(signups7, prev7(sr.signups)), spark: sr.signups, color: "var(--accent-3)", tab: "users" })}
       ${dvTile({ label: "Tournois en direct", value: dvFmt(d.tournaments.live), sub: `${dvFmt(d.tournaments.draft)} à venir · ${dvFmt(d.tournaments.finished)} terminé${d.tournaments.finished > 1 ? "s" : ""}`, color: "#FBBF24", tab: "events" })}
     </div>
     <div class="dv-two">
       <div class="dv-stack">
-        ${dvChart({ title: "Visiteurs par jour", unit: "visiteurs", values: sr.visitors, days: sr.days, color: "#22D3EE" })}
+        ${dvChart({ title: "Visiteurs par jour", unit: "visiteurs", values: sr.visitors, days: sr.days, color: "var(--accent)" })}
         <div class="dv-pair">
-          ${dvChart({ title: "Inscriptions", unit: "inscriptions", values: sr.registrations, days: sr.days, color: "#7C82FF" })}
+          ${dvChart({ title: "Inscriptions", unit: "inscriptions", values: sr.registrations, days: sr.days, color: "var(--accent-2)" })}
           ${dvChart({ title: "Chiffre d'affaires", unit: "", values: sr.revenue, days: sr.days, color: "#34D399", money: true })}
         </div>
       </div>
@@ -3003,11 +3003,11 @@ function adminDashboard(S: State): string {
 function consoleOverview(S: State) {
   const isAdmin = S.user?.role === "ADMIN";
   const tourns: TournCard[] = ((isAdmin ? S.tourns : S.myTourns) ?? []) as TournCard[];
-  const kpiStat = (v: number | string, k: string, color = "var(--text)", icon = I.bolt, tab = "") => `<div${tab ? ` data-admintab="${tab}" role="button" tabindex="0"` : ""} class="kpi" style="--kc:${color === "var(--text)" ? "#7C82FF" : color}"><span class="kpi-ico">${ic(icon, 18)}</span><div style="min-width:0"><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div></div></div>`;
+  const kpiStat = (v: number | string, k: string, color = "var(--text)", icon = I.bolt, tab = "") => `<div${tab ? ` data-admintab="${tab}" role="button" tabindex="0"` : ""} class="kpi" style="--kc:${color === "var(--text)" ? "var(--accent-2)" : color}"><span class="kpi-ico">${ic(icon, 18)}</span><div style="min-width:0"><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div></div></div>`;
   const ov = S.admin?.overview;
   const kpis = isAdmin
-    ? (ov ? `<div class="kpi-grid">${kpiStat(ov.tournaments, "Tournois", "#22D3EE", I.flame, "events")}${kpiStat(ov.users, "Utilisateurs", "#7C82FF", I.user, "users")}${kpiStat(ov.pendingPayments ?? 0, "Paiements en attente", (ov.pendingPayments ?? 0) > 0 ? "#FBBF24" : "var(--text)", I.warn, "paiements")}${kpiStat(ov.orders, "Commandes", "#F43F7E", I.cart, "commandes")}${kpiStat(ov.products, "Produits", "#34D399", I.image, "produits")}</div>` : "")
-    : `<div class="kpi-grid">${kpiStat(tourns.length, "Mes tournois", "#22D3EE", I.flame)}${kpiStat((S.myRegs ?? []).length, "Mes inscriptions", "#7C82FF", I.user)}${kpiStat((S.myOrders ?? []).length, "Commandes", "#F43F7E", I.cart)}${kpiStat(tourns.filter((t) => t.live).length, "En direct", "#FBBF24", I.bolt)}</div>`;
+    ? (ov ? `<div class="kpi-grid">${kpiStat(ov.tournaments, "Tournois", "var(--accent)", I.flame, "events")}${kpiStat(ov.users, "Utilisateurs", "var(--accent-2)", I.user, "users")}${kpiStat(ov.pendingPayments ?? 0, "Paiements en attente", (ov.pendingPayments ?? 0) > 0 ? "#FBBF24" : "var(--text)", I.warn, "paiements")}${kpiStat(ov.orders, "Commandes", "var(--accent-3)", I.cart, "commandes")}${kpiStat(ov.products, "Produits", "#34D399", I.image, "produits")}</div>` : "")
+    : `<div class="kpi-grid">${kpiStat(tourns.length, "Mes tournois", "var(--accent)", I.flame)}${kpiStat((S.myRegs ?? []).length, "Mes inscriptions", "var(--accent-2)", I.user)}${kpiStat((S.myOrders ?? []).length, "Commandes", "var(--accent-3)", I.cart)}${kpiStat(tourns.filter((t) => t.live).length, "En direct", "#FBBF24", I.bolt)}</div>`;
 
   const tableRows = tourns.length ? tourns.map((t) => `
     <tr data-open="${t.id}" style="border-top:1px solid var(--surface-3);cursor:pointer">
@@ -3016,7 +3016,7 @@ function consoleOverview(S: State) {
       <td style="padding:12px;text-align:right;font-family:'JetBrains Mono',monospace">${t.players}</td>
       <td class="col-pot" style="padding:12px;text-align:right;font-family:'JetBrains Mono',monospace;color:${t.cagnotte !== null ? "#FBBF24" : "var(--text-faint)"}">${t.cagnotte !== null ? t.cagnotte : "—"}</td>
       <td style="padding:12px 18px;text-align:right">${t.live && !isDraftCard(t)
-        ? `<span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:4px 10px"><span style="width:5px;height:5px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>Live</span>`
+        ? `<span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 10px"><span style="width:5px;height:5px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>Live</span>`
         : `<span style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--text-muted);border:1px solid var(--border-strong);border-radius:99px;padding:4px 10px">${escHtml(isDraftCard(t) ? draftLabel(t) : t.status)}</span>`}</td>
     </tr>`).join("") : `<tr><td colspan="5" style="padding:26px;text-align:center;color:var(--text-faint)">${isAdmin ? "Aucun tournoi pour l'instant." : "Tu n'as pas encore créé de tournoi."}</td></tr>`;
   const table = `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden;margin-bottom:20px">
@@ -3045,7 +3045,7 @@ function consoleOverview(S: State) {
   // compteur de l'aperçu les inclut. Sans explication, l'admin voit « 10 tournois » au-dessus d'un tableau vide.
   const hiddenCount = isAdmin && ov ? Math.max(0, ov.tournaments - tourns.length) : 0;
   const hiddenNote = hiddenCount > 0 ? `<div class="hidden-note">
-    <span style="color:#7C82FF;flex:none;margin-top:1px">${ic(I.crown, 18)}</span>
+    <span style="color:var(--accent-2);flex:none;margin-top:1px">${ic(I.crown, 18)}</span>
     <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13.5px">${hiddenCount} tournoi${hiddenCount > 1 ? "s" : ""} masqué${hiddenCount > 1 ? "s" : ""} de la liste</div>
     <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;line-height:1.6">Ces tournois sont rattachés à un événement encore en brouillon : ils n'apparaissent pas sur le site tant que l'événement n'est pas publié.</div></div>
     <button data-admintab="events" class="btn-ghost" style="flex:none;border:1px solid var(--border-strong);background:transparent;color:var(--text);border-radius:9px;padding:9px 14px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">Voir les événements</button>
@@ -3059,35 +3059,35 @@ function consolePinnedLive(S: State): string {
   const source: TournCard[] = ((isAdmin ? S.tourns : S.myTourns) ?? []) as TournCard[];
   const live = source.find((t) => t.live && !isDraftCard(t));
   if (!live) return "";
-  return `<div data-open="${live.id}" style="margin:14px 12px;border:1px solid rgba(34,211,238,.4);border-radius:12px;background:rgba(34,211,238,.06);padding:13px;cursor:pointer">
-    <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px"><span style="width:6px;height:6px;border-radius:50%;background:#22D3EE;animation:blink 1.2s infinite"></span><span style="font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE">En direct</span></div>
+  return `<div data-open="${live.id}" style="margin:14px 12px;border:1px solid rgba(var(--accent-rgb),.4);border-radius:12px;background:rgba(var(--accent-rgb),.06);padding:13px;cursor:pointer">
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span><span style="font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent)">En direct</span></div>
     <div style="font-weight:700;font-size:13.5px;line-height:1.3">${escHtml(live.name)}</div>
     <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px">${escHtml(live.game)}${live.place ? " · " + escHtml(live.place) : ""}</div>
-    <div style="margin-top:11px;border-radius:9px;background:#22D3EE;color:#04222a;padding:9px;text-align:center;font-size:12.5px;font-weight:750">Ouvrir la régie</div>
+    <div style="margin-top:11px;border-radius:9px;background:var(--accent);color:#04222a;padding:9px;text-align:center;font-size:12.5px;font-weight:750">Ouvrir la régie</div>
   </div>`;
 }
 
 /** Shell console (sidebar + zone de contenu) pour ADMIN/ORGANIZER sur « Mon espace » — remplace le header/nav public sur cette page. */
 function consoleShell(S: State, tabs: [string, string][], title: string, body: string) {
   const u = S.user!;
-  const rc = ROLE_COLOR[u.role] || "#22D3EE";
+  const rc = ROLE_COLOR[u.role] || "var(--accent)";
   const nav = tabs.map(([k, label]) => {
     const on = S.adminTab === k;
-    return `<button data-admintab="${k}" style="display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 16px;margin:0 8px;border-radius:9px;border:0;background:${on ? "rgba(34,211,238,.1)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-weight:${on ? 700 : 600};font-size:13.5px;cursor:pointer">${ic(CONSOLE_TAB_ICON[k] || I.bolt, 17)}${label}</button>`;
+    return `<button data-admintab="${k}" style="display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 16px;margin:0 8px;border-radius:9px;border:0;background:${on ? "rgba(var(--accent-rgb),.1)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-weight:${on ? 700 : 600};font-size:13.5px;cursor:pointer">${ic(CONSOLE_TAB_ICON[k] || I.bolt, 17)}${label}</button>`;
   }).join("");
   return `<div style="min-height:100vh;display:flex" class="console-shell">
     <div class="console-backdrop${S.consoleMenuOpen ? " console-backdrop-open" : ""}" data-consolemenu=""></div>
     <div class="console-sidebar${S.consoleMenuOpen ? " console-sidebar-open" : ""}" style="width:250px;flex:none;border-right:1px solid var(--surface-3);background:var(--surface-2);display:flex;flex-direction:column;padding:16px 0">
       <div data-go="accueil" style="display:flex;align-items:center;gap:10px;padding:0 16px 18px;border-bottom:1px solid var(--surface-3);cursor:pointer">
         ${brandLogo(S, 34, 19)}
-        <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.4px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:#22D3EE">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span>
+        <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.4px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span>
       </div>
       ${consolePinnedLive(S)}
       <div style="padding:8px 12px 6px;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#3d3d55;font-weight:800">Console</div>
       ${nav}
       <div style="flex:1"></div>
       <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--surface-3);margin-top:12px">
-        ${avatar(u.displayName, S.me?.avatarUrl ?? u.avatarUrl, "width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#22D3EE,#7C82FF);color:#04222a;font-weight:800;font-size:14px;flex:none")}
+        ${avatar(u.displayName, S.me?.avatarUrl ?? u.avatarUrl, "width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:14px;flex:none")}
         <div style="min-width:0;flex:1"><div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(u.displayName)}</div><div style="font-size:10.5px;color:${rc};font-weight:700;letter-spacing:.4px;text-transform:uppercase">${ROLE_LABEL[u.role] || u.role}</div></div>
         <button data-logout="1" title="Déconnexion" style="display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:transparent;border:0;color:var(--text-muted);cursor:pointer;flex:none">${ic(I.logout, 15)}</button>
       </div>
@@ -3108,7 +3108,7 @@ function consoleShell(S: State, tabs: [string, string][], title: string, body: s
         </div>
         <span class="hdr-dup">${themeToggleBtn(S, 40, 17)}</span>
         <button class="hdr-dup" data-go="accueil" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.extlink, 15)}Voir le site</button>
-        <button data-act="create-open" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:9px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 16)}Nouveau tournoi</button>
+        <button data-act="create-open" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:9px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 16)}Nouveau tournoi</button>
       </div>
       <div class="console-body" style="padding:22px 28px;flex:1">${body}</div>
     </div>
@@ -3223,7 +3223,7 @@ function adminSite(S: State) {
     ${slides.map((sl, i) => `
     <div style="border:1px solid var(--surface-4);border-radius:12px;padding:14px;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <div style="${lbl};color:#22D3EE">Diapo ${i + 1}</div>
+        <div style="${lbl};color:var(--accent)">Diapo ${i + 1}</div>
         <button data-sldel="${sl.key}" style="display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;cursor:pointer;flex:none">${ic(I.trash, 14)}</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px" class="grid2b">
@@ -3238,7 +3238,7 @@ function adminSite(S: State) {
       <div style="margin-top:10px"><div style="${lbl}">Image de la diapo (fond du carrousel)</div>${filePicker(`sl-${sl.key}-img`, "Choisir une image", "image/*", sl.imageUrl)}</div>
     </div>`).join("")}
     ${slides.length ? "" : `<div style="color:var(--text-faint);font-size:13px;padding:8px 0 14px">Aucune diapo pour l'instant.</div>`}
-    <button data-sladd="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Ajouter une diapo</button>`);
+    <button data-sladd="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Ajouter une diapo</button>`);
 
   const partnersSec = sec("Partenaires & sponsors <span style=\"color:var(--text-faint);text-transform:none;letter-spacing:0;font-weight:500\">— bandeau permanent affiché sur toutes les pages, logo optionnel</span>", `
     ${partners.map((p) => `
@@ -3253,7 +3253,7 @@ function adminSite(S: State) {
       <button data-ptdel="${p.key}" style="align-self:flex-end;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;cursor:pointer;flex:none">${ic(I.trash, 15)}</button>
     </div>`).join("")}
     ${partners.length ? "" : `<div style="color:var(--text-faint);font-size:13px;padding:8px 0 14px">Aucun partenaire pour l'instant.</div>`}
-    <button data-ptadd="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Ajouter un partenaire</button>`);
+    <button data-ptadd="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Ajouter un partenaire</button>`);
 
   const AD_PAGES: [string, string][] = [["accueil", "Accueil"], ["tournois", "Page Tournois"], ["toutes", "Toutes les pages"]];
   const adsSec = sec("Emplacements publicitaires <span style=\"color:var(--text-faint);text-transform:none;letter-spacing:0;font-weight:500\">— plusieurs annonces sur une même page tournent en carrousel</span>", `
@@ -3270,11 +3270,11 @@ function adminSite(S: State) {
       </div>
     </div>`).join("")}
     ${ads.length ? "" : `<div style="color:var(--text-faint);font-size:13px;padding:8px 0 14px">Aucune publicité pour l'instant.</div>`}
-    <button data-adnew="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#7C82FF;border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Ajouter une publicité</button>`);
+    <button data-adnew="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent-2);border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Ajouter une publicité</button>`);
 
   const ok = S.siteMsg === "Réglages enregistrés.";
   const saveBar = `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-    <button data-sitesave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:13px 24px;font-weight:750;font-size:15px;cursor:pointer;box-shadow:0 0 30px rgba(34,211,238,.22)">Enregistrer les réglages</button>
+    <button data-sitesave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:13px 24px;font-weight:750;font-size:15px;cursor:pointer;box-shadow:0 0 30px rgba(var(--accent-rgb),.22)">Enregistrer les réglages</button>
     ${S.siteMsg ? `<span style="color:${ok ? "#34D399" : "#FB7185"};font-size:13px;font-weight:700">${S.siteMsg}</span>` : ""}
   </div>`;
 
@@ -3290,7 +3290,7 @@ function adminSite(S: State) {
         ${ms.from ? `<div style="color:var(--text-muted)">Expéditeur : <span style="color:var(--text)">${escHtml(ms.from)}</span>${ms.replyTo ? ` · réponses vers <span style="color:var(--text)">${escHtml(ms.replyTo)}</span>` : ""}</div>` : ""}
         ${ms.error && !mt ? `<div style="color:#FB7185;font-size:12.5px;line-height:1.5;background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:10px 12px">${escHtml(ms.error)}</div>` : ""}
         <p style="margin:0;color:var(--text-faint);font-size:12.5px;line-height:1.6">Le site envoie automatiquement : mot de passe oublié et réinitialisation, validation des organisateurs / clubs / associations, confirmations d'inscription et de commande, achats de crédits.</p>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button data-mailtest="1" ${mt?.busy || !ms.configured ? "disabled" : ""} style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:${mt?.busy || !ms.configured ? "default" : "pointer"};opacity:${mt?.busy || !ms.configured ? ".6" : "1"};font-family:inherit">${mt?.busy ? "Envoi…" : "Envoyer un e-mail de test"}</button><span style="color:var(--text-faint);font-size:12px">à l'adresse de ton compte admin</span></div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button data-mailtest="1" ${mt?.busy || !ms.configured ? "disabled" : ""} style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:${mt?.busy || !ms.configured ? "default" : "pointer"};opacity:${mt?.busy || !ms.configured ? ".6" : "1"};font-family:inherit">${mt?.busy ? "Envoi…" : "Envoyer un e-mail de test"}</button><span style="color:var(--text-faint);font-size:12px">à l'adresse de ton compte admin</span></div>
         ${mt && !mt.busy ? `<div style="color:${mt.ok ? "#34D399" : "#FB7185"};font-size:12.5px;line-height:1.5;background:${mt.ok ? "rgba(52,211,153,.07)" : "rgba(251,113,133,.06)"};border:1px solid ${mt.ok ? "rgba(52,211,153,.3)" : "rgba(251,113,133,.3)"};border-radius:10px;padding:10px 12px">${escHtml(mt.msg)}</div>` : ""}
       </div>`);
   return mailSec + identite + onlinePaySec + contactSec + heroSec + slidesSec + partnersSec + adsSec + saveBar;
@@ -3300,20 +3300,20 @@ function adminOverview(a: NonNullable<State["admin"]>) {
   const ov = a.overview;
   const stat = (v: number, k: string, color = "var(--text)") => `<div style="border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:16px"><div style="font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;color:${color}">${v}</div><div style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-top:6px">${k}</div></div>`;
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-bottom:20px">
-    ${stat(ov.users, "Utilisateurs", "#22D3EE")}${stat(ov.organizers, "Organisateurs", "#7C82FF")}${stat(ov.admins, "Admins", "#FBBF24")}${stat(ov.tournaments, "Tournois")}${stat(ov.news ?? 0, "Articles", "#34D399")}${stat(ov.gallery ?? 0, "Photos/vidéos", "#7C82FF")}${stat(ov.products, "Produits")}${stat(ov.pendingPayments ?? 0, "Paiements en attente", (ov.pendingPayments ?? 0) > 0 ? "#FBBF24" : "var(--text)")}${stat(ov.orders, "Commandes")}</div>`;
+    ${stat(ov.users, "Utilisateurs", "var(--accent)")}${stat(ov.organizers, "Organisateurs", "var(--accent-2)")}${stat(ov.admins, "Admins", "#FBBF24")}${stat(ov.tournaments, "Tournois")}${stat(ov.news ?? 0, "Articles", "#34D399")}${stat(ov.gallery ?? 0, "Photos/vidéos", "var(--accent-2)")}${stat(ov.products, "Produits")}${stat(ov.pendingPayments ?? 0, "Paiements en attente", (ov.pendingPayments ?? 0) > 0 ? "#FBBF24" : "var(--text)")}${stat(ov.orders, "Commandes")}</div>`;
 }
 
 const dayFr = (d?: string | null) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 const clubLogo = (c: Detail, size = 40) => c.logoUrl
   ? `<span style="display:inline-block;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px;flex:none;background:url('${mediaUrl(c.logoUrl)}') center/cover;border:1px solid var(--border)"></span>`
-  : `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px;flex:none;background:var(--surface-4);border:1px solid var(--border);font-size:${Math.round(size * 0.42)}px;font-weight:800;color:#7C82FF">${(c.name || "?").charAt(0).toUpperCase()}</span>`;
+  : `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px;flex:none;background:var(--surface-4);border:1px solid var(--border);font-size:${Math.round(size * 0.42)}px;font-weight:800;color:var(--accent-2)">${(c.name || "?").charAt(0).toUpperCase()}</span>`;
 /** Nom de club cliquable : ouvre sa page publique. */
-const clubLink = (name: string) => `<span data-clubname="${escAttr(name)}" title="Voir la page du club" style="cursor:pointer;text-decoration:underline;text-decoration-color:rgba(124,130,255,.55);text-underline-offset:3px">${escHtml(name)}</span>`;
+const clubLink = (name: string) => `<span data-clubname="${escAttr(name)}" title="Voir la page du club" style="cursor:pointer;text-decoration:underline;text-decoration-color:rgba(var(--accent-2-rgb),.55);text-underline-offset:3px">${escHtml(name)}</span>`;
 const noteLine = (color: string, html: string) => `<div style="border:1px solid ${color}55;background:${color}12;border-radius:12px;padding:11px 14px;font-size:13px;line-height:1.55;margin-bottom:10px">${html}</div>`;
 const boxTitle = (color: string, title: string, count: number) => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span style="width:8px;height:8px;border-radius:50%;background:${color};flex:none"></span><h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:${color};font-weight:750">${title}</h3><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-faint)">${count}</span></div>`;
 const listRow = (main: string, actions = "") => `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--surface-4)"><div style="flex:1;min-width:200px">${main}</div>${actions ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${actions}</div>` : ""}</div>`;
 const subLine = (html: string) => `<div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${html}</div>`;
-const primaryBtn = (attr: string, label: string) => `<button ${attr} style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">${label}</button>`;
+const primaryBtn = (attr: string, label: string) => `<button ${attr} style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">${label}</button>`;
 
 /** Bloc « Mon club » du joueur : son club, sa demande, ses invitations, son parcours. */
 function myClubCard(S: State): string {
@@ -3331,11 +3331,11 @@ function myClubCard(S: State): string {
       : noteLine("#FBBF24", `<b>${escHtml(m.awaitedClub.name)}</b> n'a pas encore rejoint la plateforme. Dès que ce sera fait, tu seras prévenu et tu pourras envoyer ta demande d'adhésion, que son gestionnaire validera.`),
     m.refused ? noteLine("#FB7185", `Ta demande pour rejoindre <b>${escHtml(m.refused.club.name)}</b> n'a pas été retenue (${dayFr(m.refused.endedAt)}).`) : "",
   ].join("");
-  const invBox = invites.length ? `<div style="margin-bottom:12px">${invites.map((i: Detail) => noteLine("#7C82FF", `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>${escHtml(i.club.name)}</b> t'invite à rejoindre le club.</span><span style="display:flex;gap:8px">${btnSm(`data-myclubinvite="${i.id}|reject"`, "Décliner", "#FB7185", "rgba(251,113,133,.35)")}${btnSm(`data-myclubinvite="${i.id}|approve"`, "Accepter", "#34D399", "rgba(52,211,153,.4)")}</span></div>`)).join("")}</div>` : "";
+  const invBox = invites.length ? `<div style="margin-bottom:12px">${invites.map((i: Detail) => noteLine("var(--accent-2)", `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>${escHtml(i.club.name)}</b> t'invite à rejoindre le club.</span><span style="display:flex;gap:8px">${btnSm(`data-myclubinvite="${i.id}|reject"`, "Décliner", "#FB7185", "rgba(251,113,133,.35)")}${btnSm(`data-myclubinvite="${i.id}|approve"`, "Accepter", "#34D399", "rgba(52,211,153,.4)")}</span></div>`)).join("")}</div>` : "";
   const current = cur
     ? `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${clubLogo(cur.club, 48)}<div style="flex:1;min-width:180px"><div style="font-weight:750;font-size:16px">${clubLink(cur.club.name)}</div>${subLine(`Membre depuis le ${dayFr(cur.since)}`)}</div>${btnSm(`data-myclubleave="1"`, "Quitter le club", "#FB7185", "rgba(251,113,133,.35)")}</div>`
     : `<div style="color:var(--text-muted);font-size:13.5px">Tu n'es membre d'aucun club.</div>`;
-  const pending = req ? `<div style="margin-top:12px">${noteLine("#22D3EE", `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1;min-width:200px">Demande envoyée à <b>${escHtml(req.club.name)}</b> le ${dayFr(req.createdAt)} — en attente de réponse.</span>${btnSm(`data-myclubcancel="1"`, "Annuler la demande")}</div>`)}</div>` : "";
+  const pending = req ? `<div style="margin-top:12px">${noteLine("var(--accent)", `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1;min-width:200px">Demande envoyée à <b>${escHtml(req.club.name)}</b> le ${dayFr(req.createdAt)} — en attente de réponse.</span>${btnSm(`data-myclubcancel="1"`, "Annuler la demande")}</div>`)}</div>` : "";
   const join = !req && choices.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px"><label style="font-size:12px;color:var(--text-muted);font-weight:600;flex:1;min-width:220px">${cur ? "Changer de club" : "Rejoindre un club"}<select id="mc-select" style="${adminInp}"><option value="">— Choisir un club —</option>${choices.map((c: Detail) => `<option value="${escAttr(c.id)}">${escHtml(c.name)}${c.city ? ` · ${escHtml(c.city)}` : ""}</option>`).join("")}</select></label>${primaryBtn('data-myclubjoin="select"', "Envoyer la demande")}</div>${cur ? subLine("Tu restes dans ton club actuel tant que le nouveau n'a pas accepté.") : ""}` : "";
   const past = history.length ? `<div style="margin-top:16px"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:2px">Parcours</div>${history.map((h: Detail) => listRow(`<span style="font-weight:650">${clubLink(h.club.name)}</span>${subLine(`${dayFr(h.since)} → ${dayFr(h.endedAt)}${h.status === "removed" ? " · retiré par le club" : ""}`)}`)).join("")}</div>` : "";
   return `<div style="margin-bottom:16px">${card(`${secTitle("Mon club")}${notes}${invBox}${current}${pending}${join}${past}`)}</div>`;
@@ -3362,9 +3362,9 @@ function assocClub(S: State): string {
   const found = S.assocSearch?.results;
   const inviteBox = approved ? card(`${secTitle("Inviter un joueur")}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label style="${lbl};flex:1;min-width:220px">Chercher par nom (joueurs inscrits)<input id="as-q" value="${escAttr(S.assocSearch?.q || "")}" placeholder="2 lettres minimum" style="${adminInp}" /></label>${primaryBtn('data-assocsearch="1"', "Rechercher")}</div>
-    ${found ? (found.length ? `<div style="margin-top:10px">${found.map((p: Detail) => listRow(`<span style="font-weight:650">${escHtml(p.name)}</span>${subLine([p.city, p.clubName ? `actuellement : ${p.clubName}` : "sans club"].filter(Boolean).map((v) => escHtml(String(v))).join(" · "))}`, btnSm(`data-associnvite="${p.id}"`, "Inviter", "#7C82FF", "#7C82FF55"))).join("")}</div>` : subLine("Aucun joueur inscrit ne correspond.")) : ""}
+    ${found ? (found.length ? `<div style="margin-top:10px">${found.map((p: Detail) => listRow(`<span style="font-weight:650">${escHtml(p.name)}</span>${subLine([p.city, p.clubName ? `actuellement : ${p.clubName}` : "sans club"].filter(Boolean).map((v) => escHtml(String(v))).join(" · "))}`, btnSm(`data-associnvite="${p.id}"`, "Inviter", "var(--accent-2)", "rgba(var(--accent-2-rgb),.33)"))).join("")}</div>` : subLine("Aucun joueur inscrit ne correspond.")) : ""}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px"><label style="${lbl};flex:1;min-width:220px">Ou par l'adresse e-mail de son compte<input id="as-inv-email" type="email" placeholder="joueur@exemple.com" style="${adminInp}" /></label>${primaryBtn('data-associnvitemail="1"', "Inviter")}</div>
-    ${invites.length ? `<div style="margin-top:16px">${boxTitle("#7C82FF", "Invitations en attente", invites.length)}${invites.map((i: Detail) => listRow(`<span style="font-weight:650">${escHtml(i.name)}</span>${subLine(`invité le ${dayFr(i.createdAt)}`)}`, btnSm(`data-associnvcancel="${i.id}"`, "Annuler"))).join("")}</div>` : ""}`) : "";
+    ${invites.length ? `<div style="margin-top:16px">${boxTitle("var(--accent-2)", "Invitations en attente", invites.length)}${invites.map((i: Detail) => listRow(`<span style="font-weight:650">${escHtml(i.name)}</span>${subLine(`invité le ${dayFr(i.createdAt)}`)}`, btnSm(`data-associnvcancel="${i.id}"`, "Annuler"))).join("")}</div>` : ""}`) : "";
   const th = (label: string, align = "left") => `<th style="text-align:${align};padding:9px 10px;font-size:10.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--text-faint);white-space:nowrap">${label}</th>`;
   const rows = members.map((m: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4)">
     <td style="padding:10px;color:var(--text-faint);font-family:'Bebas Neue',sans-serif;font-size:16px">${i + 1}</td>
@@ -3372,7 +3372,7 @@ function assocClub(S: State): string {
     <td style="padding:10px;color:var(--text-muted);font-size:13px">${m.city ? escHtml(m.city) : "—"}</td>
     <td style="padding:10px;color:var(--text-muted);font-size:13px;white-space:nowrap">${dayFr(m.since)}</td>
     <td style="padding:10px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:13px">${m.matches ?? 0}</td>
-    <td style="padding:10px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:13px;color:#22D3EE">${m.points}</td>
+    <td style="padding:10px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent)">${m.points}</td>
     <td style="padding:10px;text-align:right">${btnSm(`data-assocrm="${m.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)")}</td></tr>`).join("");
   const membersBox = card(`${secTitle(`Membres (${members.length})`)}${members.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px"><thead><tr>${th("#")}${th("Joueur")}${th("Ville")}${th("Depuis")}${th("Matchs", "right")}${th("Points", "right")}${th("", "right")}</tr></thead><tbody>${rows}</tbody></table></div>` : `<div style="color:var(--text-faint);font-size:13px">Aucun membre pour l'instant. Invite tes joueurs ci-dessus, ou attends leurs demandes.</div>`}`);
   const historyBox = history.length ? card(`${secTitle("Anciens membres")}${history.map((h: Detail) => listRow(`<span style="font-weight:650">${escHtml(h.name)}</span>${subLine(`${dayFr(h.since)} → ${dayFr(h.endedAt)} · ${h.status === "removed" ? "retiré" : "parti"}`)}`)).join("")}`) : "";
@@ -3386,7 +3386,7 @@ function assocClub(S: State): string {
         <label style="${lbl};grid-column:1/-1">Présentation<textarea id="as-desc" rows="3" style="${adminInp};resize:vertical">${escHtml(club.description || "")}</textarea></label>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">${primaryBtn('data-assocsave="1"', "Enregistrer le profil")}${approved ? btnSm(`data-clubname="${escAttr(club.name)}"`, "Voir la page publique", "#22D3EE", "#22D3EE55") : ""}${S.assocMsg ? `<span style="font-size:12.5px;color:#34D399">${escHtml(S.assocMsg)}</span>` : ""}</div>`);
+    <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">${primaryBtn('data-assocsave="1"', "Enregistrer le profil")}${approved ? btnSm(`data-clubname="${escAttr(club.name)}"`, "Voir la page publique", "var(--accent)", "rgba(var(--accent-rgb),.33)") : ""}${S.assocMsg ? `<span style="font-size:12.5px;color:#34D399">${escHtml(S.assocMsg)}</span>` : ""}</div>`);
   return `${banner}<div style="display:flex;flex-direction:column;gap:16px">${reqBox}${inviteBox}${membersBox}${profile}${historyBox}</div>`;
 }
 
@@ -3402,16 +3402,16 @@ function pClub(S: State): string {
   const listed = (S.publicClubs ?? []).find((c: Detail) => c.slug === club.slug);
   const mine = S.myClub;
   const canJoin = !!S.user && !!listed?.joined && !!mine && mine.current?.club?.id !== listed.id && mine.request?.club?.id !== listed.id;
-  const state = listed && !listed.joined ? `<span style="font-size:12.5px;color:var(--text-faint);max-width:260px;line-height:1.5">Ce club n'a pas encore rejoint la plateforme : les demandes d'adhésion ouvriront quand il aura un gestionnaire.</span>` : !listed || !mine ? "" : mine.current?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:#34D399">Tu es membre de ce club</span>` : mine.request?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:#22D3EE">Demande envoyée</span>` : "";
+  const state = listed && !listed.joined ? `<span style="font-size:12.5px;color:var(--text-faint);max-width:260px;line-height:1.5">Ce club n'a pas encore rejoint la plateforme : les demandes d'adhésion ouvriront quand il aura un gestionnaire.</span>` : !listed || !mine ? "" : mine.current?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:#34D399">Tu es membre de ce club</span>` : mine.request?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:var(--accent)">Demande envoyée</span>` : "";
   const head = `<button data-back="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:18px">← Retour</button>
     <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px">${clubLogo(club, 76)}
       <div style="flex:1;min-width:220px"><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,5vw,52px);letter-spacing:1px;margin:0;line-height:1;overflow-wrap:break-word">${escHtml(club.name)}</h1>
-      <div style="color:var(--text-muted);font-size:13.5px;margin-top:6px">${[club.city, `${d.stats.members} membre${d.stats.members > 1 ? "s" : ""}`, `${d.stats.organized} tournoi${d.stats.organized > 1 ? "s" : ""} organisé${d.stats.organized > 1 ? "s" : ""}`].filter(Boolean).map((v) => escHtml(String(v))).join(" · ")}${club.website ? ` · <a href="${escAttr(club.website)}" target="_blank" rel="noopener noreferrer" style="color:#22D3EE;font-weight:700">Site web</a>` : ""}</div></div>
+      <div style="color:var(--text-muted);font-size:13.5px;margin-top:6px">${[club.city, `${d.stats.members} membre${d.stats.members > 1 ? "s" : ""}`, `${d.stats.organized} tournoi${d.stats.organized > 1 ? "s" : ""} organisé${d.stats.organized > 1 ? "s" : ""}`].filter(Boolean).map((v) => escHtml(String(v))).join(" · ")}${club.website ? ` · <a href="${escAttr(club.website)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700">Site web</a>` : ""}</div></div>
       ${canJoin ? primaryBtn(`data-myclubjoin="${escAttr(listed.id)}"`, "Demander à rejoindre") : state}</div>
     ${club.description ? `<p style="color:var(--text-muted);font-size:14px;line-height:1.65;max-width:760px;margin:0 0 20px">${escHtml(club.description)}</p>` : ""}`;
   const ranking = card(`${secTitle(`Membres (${members.length})`)}${members.length ? members.map((m: Detail) => `<div data-playerprofile="${escAttr(m.name)}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--surface-4)">
-      <span style="width:26px;text-align:right;font-family:'Bebas Neue',sans-serif;font-size:17px;color:${m.rank <= 3 ? "#FBBF24" : "var(--text-faint)"}">${m.rank}</span>${avatar(m.name, m.avatarUrl, "width:30px;height:30px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text-muted);flex:none")}<span style="flex:1;min-width:0;font-weight:650">${escHtml(m.name)}</span><span style="font-size:12px;color:var(--text-faint)">${m.matches} match${m.matches > 1 ? "s" : ""}</span><span style="min-width:62px;text-align:right;font-weight:800;color:#22D3EE;font-family:'JetBrains Mono',monospace;font-size:13px">${m.points} pts</span></div>`).join("") : `<div style="color:var(--text-faint);font-size:13px">Pas encore de membre.</div>`}`);
-  const tourCard = card(`${secTitle(`Tournois (${tourns.length})`)}${tourns.length ? tourns.map((t: Detail) => `<div data-open="${t.id}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--surface-4);cursor:pointer"><div style="flex:1;min-width:0"><div style="font-weight:700">${escHtml(t.name)}</div>${subLine([t.game, t.place, t.date ? dayFr(t.date) : "", t.organizedByClub ? "organisé par le club" : ""].filter(Boolean).map((v) => escHtml(String(v))).join(" · "))}</div><span style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:${t.status === "LIVE" ? "#22D3EE" : t.status === "FINISHED" ? "#34D399" : "var(--text-muted)"}">${t.status === "LIVE" ? "En direct" : t.status === "FINISHED" ? "Terminé" : "À venir"}</span></div>`).join("") : `<div style="color:var(--text-faint);font-size:13px">Aucun tournoi pour l'instant.</div>`}`);
+      <span style="width:26px;text-align:right;font-family:'Bebas Neue',sans-serif;font-size:17px;color:${m.rank <= 3 ? "#FBBF24" : "var(--text-faint)"}">${m.rank}</span>${avatar(m.name, m.avatarUrl, "width:30px;height:30px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text-muted);flex:none")}<span style="flex:1;min-width:0;font-weight:650">${escHtml(m.name)}</span><span style="font-size:12px;color:var(--text-faint)">${m.matches} match${m.matches > 1 ? "s" : ""}</span><span style="min-width:62px;text-align:right;font-weight:800;color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:13px">${m.points} pts</span></div>`).join("") : `<div style="color:var(--text-faint);font-size:13px">Pas encore de membre.</div>`}`);
+  const tourCard = card(`${secTitle(`Tournois (${tourns.length})`)}${tourns.length ? tourns.map((t: Detail) => `<div data-open="${t.id}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--surface-4);cursor:pointer"><div style="flex:1;min-width:0"><div style="font-weight:700">${escHtml(t.name)}</div>${subLine([t.game, t.place, t.date ? dayFr(t.date) : "", t.organizedByClub ? "organisé par le club" : ""].filter(Boolean).map((v) => escHtml(String(v))).join(" · "))}</div><span style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:${t.status === "LIVE" ? "var(--accent)" : t.status === "FINISHED" ? "#34D399" : "var(--text-muted)"}">${t.status === "LIVE" ? "En direct" : t.status === "FINISHED" ? "Terminé" : "À venir"}</span></div>`).join("") : `<div style="color:var(--text-faint);font-size:13px">Aucun tournoi pour l'instant.</div>`}`);
   return wrap(head + grid2(ranking, tourCard));
 }
 
@@ -3430,9 +3430,9 @@ function assocEmbed(S: State): string {
   const apiUrl = `${apiBase}/api/public/clubs/${club.slug}`;
   const block = (id: string, title: string, help: string, code: string) => card(`${secTitle(title)}<p style="margin:-6px 0 12px;font-size:12.5px;color:var(--text-muted);line-height:1.6">${help}</p>
     <textarea id="${id}" readonly rows="${Math.min(5, code.split("\n").length + 1)}" style="width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;padding:12px 13px;resize:none">${escHtml(code)}</textarea>
-    <button data-copytext="${id}" style="margin-top:10px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Copier</button>`);
+    <button data-copytext="${id}" style="margin-top:10px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Copier</button>`);
   return `<div style="display:flex;flex-direction:column;gap:16px">
-    ${card(`${secTitle("Ton club sur ton site")}<p style="margin:-6px 0 0;font-size:13px;color:var(--text-muted);line-height:1.7">Colle l'un de ces codes dans une page de ton site : elle affiche en direct <b>les tournois que ton association organise</b>, <b>les tournois où jouent tes membres</b>, <b>le classement de tes joueurs</b> et <b>la liste de tes membres</b>. Elle se met à jour toute seule, sans rien faire de ton côté. <a href="${pageUrl}" target="_blank" rel="noopener" style="color:#22D3EE;font-weight:700">Voir le rendu ↗</a></p>`)}
+    ${card(`${secTitle("Ton club sur ton site")}<p style="margin:-6px 0 0;font-size:13px;color:var(--text-muted);line-height:1.7">Colle l'un de ces codes dans une page de ton site : elle affiche en direct <b>les tournois que ton association organise</b>, <b>les tournois où jouent tes membres</b>, <b>le classement de tes joueurs</b> et <b>la liste de tes membres</b>. Elle se met à jour toute seule, sans rien faire de ton côté. <a href="${pageUrl}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Voir le rendu ↗</a></p>`)}
     ${block("emb-script", "Code recommandé (script)", "S'adapte automatiquement à la hauteur du contenu. À coller là où tu veux afficher le club.", scriptCode)}
     ${block("emb-iframe", "Code iframe", "Alternative simple, compatible avec tous les éditeurs de sites. Ajuste la hauteur à ta page.", iframeCode)}
     ${block("emb-api", "API publique (développeurs)", "Les mêmes données au format JSON, en lecture seule, pour construire ton propre affichage : profil du club, membres classés, tournois.", apiUrl)}
@@ -3463,7 +3463,7 @@ function adminUsers(S: State) {
   const row = (usr: Detail) => {
     const mine = usr.id === S.me?.id;
     const k = kind(usr);
-    const color = ROLE_COLOR[k] || "#22D3EE";
+    const color = ROLE_COLOR[k] || "var(--accent)";
     const label = ROLE_LABEL[k] || k;
     let roleCell: string;
     if (k === "ASSOCIATION") {
@@ -3483,7 +3483,7 @@ function adminUsers(S: State) {
     ].join("");
     return `<div class="ut-row">
       <div class="ut-user">${avatar(usr.displayName, usr.avatarUrl, "flex:none;width:34px;height:34px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:13px;font-weight:800;color:var(--text-muted)")}
-        <span style="min-width:0"><span style="display:block;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(usr.displayName)}${mine ? ` <span style="font-size:10.5px;color:#22D3EE;font-weight:700">(toi)</span>` : ""}</span><span style="display:block;color:var(--text-muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(usr.email)}</span></span></div>
+        <span style="min-width:0"><span style="display:block;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(usr.displayName)}${mine ? ` <span style="font-size:10.5px;color:var(--accent);font-weight:700">(toi)</span>` : ""}</span><span style="display:block;color:var(--text-muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(usr.email)}</span></span></div>
       <div class="ut-role">${roleCell}</div>
       <div class="ut-status">${statuses}</div>
       <div class="ut-date">${date(usr.createdAt)}</div>
@@ -3492,7 +3492,7 @@ function adminUsers(S: State) {
   };
   const pills = ["ALL", "ADMIN", "ORGANIZER", "ASSOCIATION", "PLAYER"].filter((k) => k === "ALL" || counts[k] > 0 || filter === k).map((k) => {
     const on = filter === k;
-    const c = k === "ALL" ? "#22D3EE" : ROLE_COLOR[k];
+    const c = k === "ALL" ? "var(--accent)" : ROLE_COLOR[k];
     return `<button data-userfilter="${k}" style="display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:12.5px;font-weight:700;border-radius:999px;padding:7px 14px;cursor:pointer;font-family:inherit;background:${on ? c + "1f" : "transparent"};border:1px solid ${on ? c : "var(--border)"};color:${on ? c : "var(--text-muted)"}">${KIND_LABEL[k]}<span style="font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.75">${counts[k]}</span></button>`;
   }).join("");
   const list = shown.length
@@ -3595,14 +3595,14 @@ function adminPeople(S: State): string {
   }
 
   const assocBox = pendingClubs.length ? card(`${boxTitle("#34D399", "Associations à intégrer", pendingClubs.length)}
-    ${pendingClubs.map((c: Detail) => listRow(`<div style="font-weight:700;color:#34D399">${escHtml(c.name)}${c.city ? ` <span style="font-size:12px;color:var(--text-faint);font-weight:500">· ${escHtml(c.city)}</span>` : ""}</div>${subLine(`${escHtml(c.owner?.displayName || "")} · ${escHtml(c.owner?.email || "")}${c.owner?.phone ? ` · ${escHtml(c.owner.phone)}` : ""}${c.website ? ` · <a href="${escAttr(c.website)}" target="_blank" rel="noopener" style="color:#22D3EE">${escHtml(c.website)}</a>` : ""}`)}${c.description ? subLine(escHtml(c.description)) : ""}`,
+    ${pendingClubs.map((c: Detail) => listRow(`<div style="font-weight:700;color:#34D399">${escHtml(c.name)}${c.city ? ` <span style="font-size:12px;color:var(--text-faint);font-weight:500">· ${escHtml(c.city)}</span>` : ""}</div>${subLine(`${escHtml(c.owner?.displayName || "")} · ${escHtml(c.owner?.email || "")}${c.owner?.phone ? ` · ${escHtml(c.owner.phone)}` : ""}${c.website ? ` · <a href="${escAttr(c.website)}" target="_blank" rel="noopener" style="color:var(--accent)">${escHtml(c.website)}</a>` : ""}`)}${c.description ? subLine(escHtml(c.description)) : ""}`,
       btnSm(`data-assocadmin="${c.id}|reject"`, "Refuser", "#FB7185", "rgba(251,113,133,.35)") + btnSm(`data-assocadmin="${c.id}|approve"`, "Intégrer", "#34D399", "rgba(52,211,153,.4)"))).join("")}`) : "";
   const claimBox = claims.length ? card(`${boxTitle("#FBBF24", "Fiches joueurs à vérifier", claims.length)}
     <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted);line-height:1.5">Un nouveau compte porte le même nom qu'une fiche déjà dans la base. Attribue-la seulement si c'est bien la même personne : le compte récupère son club et son historique.</p>
     ${claims.map((c: Detail) => listRow(`<div style="font-weight:700">${escHtml(c.name)}${c.clubName ? ` <span style="font-size:12px;color:var(--text-faint);font-weight:500">· ${escHtml(c.clubName)}</span>` : ""}</div>${subLine(`demandée par ${escHtml(c.user?.displayName || "?")} · ${escHtml(c.user?.email || "")} · inscrit le ${dayFr(c.user?.createdAt)}`)}`,
       btnSm(`data-adminclaim="${c.playerId}|reject"`, "Ce n'est pas lui", "#FB7185", "rgba(251,113,133,.35)") + btnSm(`data-adminclaim="${c.playerId}|approve"`, "Attribuer la fiche", "#34D399", "rgba(52,211,153,.4)"))).join("")}`) : "";
   const WAIT: Record<string, string> = { WAITING: "e-mail à envoyer", INFORMED: "prévenu : club attendu", AVAILABLE: "prévenu : le club est arrivé" };
-  const waitBox = waiting.length ? card(`${boxTitle("#7C82FF", "Joueurs qui attendent leur club", waiting.length)}
+  const waitBox = waiting.length ? card(`${boxTitle("var(--accent-2)", "Joueurs qui attendent leur club", waiting.length)}
     <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted);line-height:1.5">Pour information, rien à valider ici : ces joueurs sont prévenus par e-mail et c'est le responsable de leur club qui les admettra.</p>
     ${waiting.map((r: Detail) => listRow(`<div style="font-weight:650">${escHtml(r.name)} <span style="font-size:12px;color:var(--text-faint);font-weight:500">${escHtml(r.email)}</span></div>${subLine(`Attend <b style="color:var(--text)">${escHtml(r.clubName || "")}</b> · ${WAIT[r.status] || ""}`)}`)).join("")}`) : "";
   const nothing = todo ? "" : card(`<div style="text-align:center;color:var(--text-muted);font-size:14px;padding:10px 0">Rien à traiter pour le moment.</div>`);
@@ -3674,7 +3674,7 @@ function clubSheet(S: State): string {
     ? members.map((m: Detail) => listRow(`<span style="font-weight:650">${escHtml(m.name)}</span>${subLine(`depuis le ${dayFr(m.since)} · ${m.points} pts${m.hasAccount ? "" : " · sans compte"}`)}`, btnSm(`data-adminmemberrm="${c.id}|${m.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)"))).join("")
     : subLine("Aucun membre pour le moment.");
   const owner = `<div style="font-size:13.5px">${c.owner ? `<b>${escHtml(c.owner.displayName)}</b>${subLine(escHtml(c.owner.email))}` : `<span style="color:var(--text-muted)">Aucun responsable : personne ne peut encore admettre de membres.</span>`}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${btnSm(`data-assocattach="${c.id}"`, c.owner ? "Changer de responsable" : "Rattacher un responsable", "#7C82FF", "#7C82FF55")}${c.owner ? btnSm(`data-adminowner="${c.id}"`, "Retirer le responsable", "#FBBF24", "rgba(251,191,36,.4)") : ""}</div>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${btnSm(`data-assocattach="${c.id}"`, c.owner ? "Changer de responsable" : "Rattacher un responsable", "var(--accent-2)", "rgba(var(--accent-2-rgb),.33)")}${c.owner ? btnSm(`data-adminowner="${c.id}"`, "Retirer le responsable", "#FBBF24", "rgba(251,191,36,.4)") : ""}</div>`;
   const decide = c.status === "PENDING" ? `<div style="display:flex;gap:8px;margin-bottom:12px">${btnSm(`data-assocadmin="${c.id}|approve"`, "Intégrer", "#34D399", "rgba(52,211,153,.4)")}${btnSm(`data-assocadmin="${c.id}|reject"`, "Refuser", "#FB7185", "rgba(251,113,133,.35)")}</div>` : "";
   const body = `${decide}<div style="display:flex;gap:8px;flex-wrap:wrap">${ghostBtn(`data-clubedit="${c.id}"`, "Modifier")}${c.status === "APPROVED" ? ghostBtn(`data-clubname="${escAttr(c.name)}"`, "Page publique") : ""}${c.status === "REJECTED" ? btnSm(`data-assocadmin="${c.id}|approve"`, "Réactiver", "#34D399", "rgba(52,211,153,.4)") : ""}</div>
     ${requests.length ? sheetSection(`Demandes en attente (${requests.length})`, subLine(c.owner ? "C'est le responsable qui les valide, depuis son espace « Mon club »." : "Elles seront validées par le responsable dès que le club en aura un.") + requests.map((r: Detail) => listRow(`<span style="font-weight:650">${escHtml(r.name)}</span>${subLine(`${r.email ? `${escHtml(r.email)} · ` : ""}le ${dayFr(r.createdAt)}`)}`)).join("")) : ""}
@@ -3720,7 +3720,7 @@ function adminGamesView(S: State) {
 function adminNews(S: State) {
   const a = S.admin!;
   const e = S.newsEdit;
-  const editor = e ? `<div style="border:1px solid rgba(34,211,238,.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
+  const editor = e ? `<div style="border:1px solid rgba(var(--accent-rgb),.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">${e.id ? "Modifier l'article" : "Nouvel article"}</div>
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px" class="grid2b">
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Titre<input id="n-title" value="${escAttr(e.title)}" placeholder="Titre de l'article" style="${adminInp}" /></label>
@@ -3728,7 +3728,7 @@ function adminNews(S: State) {
     </div>
     <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-top:14px">Contenu<textarea id="n-body" rows="4" placeholder="Texte de l'article…" style="${adminInp};resize:vertical">${escHtml(e.body)}</textarea></label>
     <div style="margin-top:14px"><div style="font-size:12px;color:var(--text-muted);font-weight:600">Image de l'article (jpg, png, webp — redimensionnée automatiquement)</div>${filePicker("n-img", "Choisir une image", "image/*", e.imageUrl)}</div>
-    <div style="display:flex;gap:10px;margin-top:14px"><button data-newssave="${e.id || "new"}" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">${e.id ? "Enregistrer" : "Publier l'article"}</button><button data-newscancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
+    <div style="display:flex;gap:10px;margin-top:14px"><button data-newssave="${e.id || "new"}" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">${e.id ? "Enregistrer" : "Publier l'article"}</button><button data-newscancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
   </div>` : "";
   const q = S.adminSearch.trim().toLowerCase();
   const news = q ? a.news.filter((n: Detail) => `${n.title} ${n.category}`.toLowerCase().includes(q)) : a.news;
@@ -3736,9 +3736,9 @@ function adminNews(S: State) {
       ${n.imageUrl ? `<img src="${mediaUrl(n.imageUrl)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex:none" />` : `<span style="display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-faint);flex:none">${ic(I.image, 17)}</span>`}
       <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${escHtml(n.title)}</div><div style="font-size:12px;color:var(--text-faint)">${escHtml(n.category)} · ${new Date(n.createdAt).toLocaleDateString("fr-FR")}</div></div>
       <span style="font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${n.published ? "#34D399" : "var(--text-muted)"};background:${n.published ? "rgba(52,211,153,.08)" : "var(--surface)"};border:1px solid ${n.published ? "rgba(52,211,153,.4)" : "var(--border)"};border-radius:99px;padding:4px 10px">${n.published ? "Publié" : "Brouillon"}</span>
-      <div style="display:inline-flex;gap:6px">${btnSm(`data-newspub="${n.id}|${n.published ? 0 : 1}"`, n.published ? "Masquer" : "Publier", n.published ? "var(--text-muted)" : "#34D399", n.published ? "var(--border)" : "rgba(52,211,153,.4)")}${btnSm(`data-newsedit="${n.id}"`, "Modifier", "#22D3EE", "#22D3EE55")}${btnSm(`data-newsdel="${n.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></div>`).join("")
+      <div style="display:inline-flex;gap:6px">${btnSm(`data-newspub="${n.id}|${n.published ? 0 : 1}"`, n.published ? "Masquer" : "Publier", n.published ? "var(--text-muted)" : "#34D399", n.published ? "var(--border)" : "rgba(52,211,153,.4)")}${btnSm(`data-newsedit="${n.id}"`, "Modifier", "var(--accent)", "rgba(var(--accent-rgb),.33)")}${btnSm(`data-newsdel="${n.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></div>`).join("")
     : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${q ? "Aucun article trouvé." : "Aucun article. Crée le premier !"}</div>`;
-  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`Actualités (${a.news.length})`)}<button data-newsnew="1" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouvel article</button></div>`;
+  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`Actualités (${a.news.length})`)}<button data-newsnew="1" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouvel article</button></div>`;
   return editor + `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px">${head}${adminSearchBar(S, "Titre ou catégorie…")}${scrollBox(rows)}</div>`;
 }
 
@@ -3748,14 +3748,14 @@ function adminGallery(S: State) {
   const albums: Detail[] = S.albums ?? [];
   const editing = S.galleryEdit;
   const ae = S.albumEdit;
-  const albumForm = ae ? `<div style="border:1px solid rgba(34,211,238,.3);border-radius:14px;background:var(--surface-7);padding:16px;margin-bottom:14px">
+  const albumForm = ae ? `<div style="border:1px solid rgba(var(--accent-rgb),.3);border-radius:14px;background:var(--surface-7);padding:16px;margin-bottom:14px">
     <div style="font-size:13.5px;font-weight:700;margin-bottom:10px">${ae.id ? "Renommer le catalogue" : "Nouveau catalogue"}</div>
     <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px" class="grid2b">
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Titre<input id="al-title" value="${escAttr(ae.title)}" placeholder="Survival Cup 2026" style="${adminInp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Description (optionnelle)<input id="al-desc" value="${escAttr(ae.description)}" placeholder="Photos de la finale et de la remise des prix" style="${adminInp}" /></label>
     </div>
     <div style="display:flex;gap:10px;margin-top:12px">
-      <button data-albumsave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ae.id ? "Enregistrer" : "Créer le catalogue"}</button>
+      <button data-albumsave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ae.id ? "Enregistrer" : "Créer le catalogue"}</button>
       <button data-albumcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">Annuler</button>
     </div>
   </div>` : "";
@@ -3769,8 +3769,8 @@ function adminGallery(S: State) {
         <div style="font-size:13px;font-weight:700;line-height:1.3">${escHtml(a.title)}</div>
         ${a.description ? `<div style="font-size:11px;color:var(--text-faint);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(a.description)}</div>` : ""}
         <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
-          ${btnSm(`data-galleryadd="${a.id}"`, "+ Ajouter", "#7C82FF", "#7C82FF55")}
-          ${btnSm(`data-albumedit="${a.id}"`, "Renommer", "#22D3EE", "#22D3EE55")}
+          ${btnSm(`data-galleryadd="${a.id}"`, "+ Ajouter", "var(--accent-2)", "rgba(var(--accent-2-rgb),.33)")}
+          ${btnSm(`data-albumedit="${a.id}"`, "Renommer", "var(--accent)", "rgba(var(--accent-rgb),.33)")}
           ${btnSm(`data-albumdel="${a.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}
         </div>
       </div>
@@ -3778,11 +3778,11 @@ function adminGallery(S: State) {
   const albumsSection = `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       ${secTitle(`Catalogues (${albums.length})`)}
-      <button data-albumnew="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Nouveau catalogue</button>
+      <button data-albumnew="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Nouveau catalogue</button>
     </div>
     ${albumForm}${albumCards}
   </div>`;
-  const editor = editing ? `<div style="border:1px solid rgba(124,130,255,.35);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
+  const editor = editing ? `<div style="border:1px solid rgba(var(--accent-2-rgb),.35);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:4px">Ajouter à la galerie</div>
     <p style="color:var(--text-muted);font-size:12.5px;margin:0 0 14px">Tu peux sélectionner <b style="color:var(--text)">plusieurs fichiers d'un coup</b> (Ctrl/Cmd ou Maj pour une série). Sans titre, chaque média reprend le nom de son fichier.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
@@ -3792,7 +3792,7 @@ function adminGallery(S: State) {
     </div>
     <div style="margin-top:14px"><div style="font-size:12px;color:var(--text-muted);font-weight:600">Photos ou vidéos — les photos sont optimisées automatiquement, les vidéos restent limitées à ${MAX_UPLOAD_MB} Mo</div>${filePicker("ga-file", "Choisir les fichiers", "image/*,video/mp4,video/webm", null, true)}</div>
     <div style="display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
-      <button data-gallerysave="1" ${S.galleryBusy ? "disabled" : ""} style="background:${S.galleryBusy ? "var(--surface-4)" : "linear-gradient(135deg,#7C82FF,#5a60e0)"};color:${S.galleryBusy ? "var(--text-faint)" : "#fff"};border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:${S.galleryBusy ? "default" : "pointer"}">${S.galleryBusy ? `Envoi… ${S.galleryBusy}` : "Ajouter"}</button>
+      <button data-gallerysave="1" ${S.galleryBusy ? "disabled" : ""} style="background:${S.galleryBusy ? "var(--surface-4)" : "linear-gradient(135deg,var(--accent-3),var(--accent-3-dark))"};color:${S.galleryBusy ? "var(--text-faint)" : "#fff"};border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:${S.galleryBusy ? "default" : "pointer"}">${S.galleryBusy ? `Envoi… ${S.galleryBusy}` : "Ajouter"}</button>
       <button data-gallerycancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button>
     </div>
   </div>` : "";
@@ -3800,19 +3800,19 @@ function adminGallery(S: State) {
   const filtered = q ? items.filter((it: Detail) => `${it.title} ${it.tournament?.name ?? ""} ${it.album?.title ?? ""}`.toLowerCase().includes(q)) : items;
   const grid = filtered.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">${filtered.map((it: Detail) => `<div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface-2);position:relative">
       <div style="height:150px;position:relative;background:${it.mediaType === "video" ? "var(--surface)" : `url('${mediaUrl(it.mediaUrl)}')`};background-size:cover;background-position:center">
-        ${it.mediaType === "video" ? `<span style="position:absolute;inset:0;display:grid;place-items:center;color:#7C82FF">${ic(I.tv, 30)}</span>` : ""}
+        ${it.mediaType === "video" ? `<span style="position:absolute;inset:0;display:grid;place-items:center;color:var(--accent-2)">${ic(I.tv, 30)}</span>` : ""}
         <button data-gallerydel="${it.id}" style="position:absolute;top:8px;right:8px;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(11,11,17,.75);border:1px solid rgba(251,113,133,.4);color:#FB7185;cursor:pointer">${ic(I.trash, 13)}</button>
       </div>
-      <div style="padding:11px 12px"><div style="font-size:13px;font-weight:650;line-height:1.35">${escHtml(it.title)}</div>${it.album ? `<div style="font-size:11px;color:#22D3EE;font-weight:700;margin-top:4px">${escHtml(it.album.title)}</div>` : ""}${it.tournament ? `<div style="font-size:11px;color:#7C82FF;font-weight:700;margin-top:4px">${escHtml(it.tournament.name)}</div>` : ""}</div>
+      <div style="padding:11px 12px"><div style="font-size:13px;font-weight:650;line-height:1.35">${escHtml(it.title)}</div>${it.album ? `<div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:4px">${escHtml(it.album.title)}</div>` : ""}${it.tournament ? `<div style="font-size:11px;color:var(--accent-2);font-weight:700;margin-top:4px">${escHtml(it.tournament.name)}</div>` : ""}</div>
     </div>`).join("")}</div>` : `<div style="color:var(--text-faint);font-size:13.5px;padding:24px 0;text-align:center">${q ? "Aucun média trouvé." : "Galerie vide. Ajoute la première photo ou vidéo !"}</div>`;
-  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px">${secTitle(`Tous les médias (${items.length})`)}<button data-gallerynew="1" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#7C82FF,#5a60e0);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Ajouter des médias</button></div>`;
+  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px">${secTitle(`Tous les médias (${items.length})`)}<button data-gallerynew="1" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--accent-3),var(--accent-3-dark));color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Ajouter des médias</button></div>`;
   return albumsSection + editor + `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px">${head}${adminSearchBar(S, "Titre, catalogue ou tournoi…")}${scrollBox(grid)}</div>`;
 }
 
 function adminProducts(S: State) {
   const a = S.admin!;
   const e = S.prodEdit;
-  const editor = e ? `<div style="border:1px solid rgba(124,130,255,.35);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
+  const editor = e ? `<div style="border:1px solid rgba(var(--accent-2-rgb),.35);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">${e.id ? "Modifier le produit" : "Nouveau produit"}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom<input id="pr-name" value="${escAttr(e.name)}" placeholder="Maillot officiel" style="${adminInp}" /></label>
@@ -3821,10 +3821,10 @@ function adminProducts(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Stock<input id="pr-stock" type="number" min="0" value="${e.stock ?? 0}" style="${adminInp}" /></label>
     </div>
     <label style="display:block;font-size:12px;color:var(--text-muted);font-weight:600;margin-top:14px">Description (affichée sur la fiche produit)<textarea id="pr-desc" rows="4" maxlength="1500" placeholder="Taille, matière, contenu, conditions d'utilisation…" style="${adminInp};resize:vertical;font-family:inherit">${escHtml(e.description || "")}</textarea></label>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer"><input id="pr-loyalty" type="checkbox" ${e.loyaltyEligible ? "checked" : ""} style="width:16px;height:16px;accent-color:#22D3EE" /><span style="font-size:13px;color:var(--text)">Éligible à la réduction en points fidélité</span></label>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer"><input id="pr-showhome" type="checkbox" ${e.showOnHome ? "checked" : ""} style="width:16px;height:16px;accent-color:#22D3EE" /><span style="font-size:13px;color:var(--text)">Afficher dans le carrousel boutique de l'accueil</span></label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer"><input id="pr-loyalty" type="checkbox" ${e.loyaltyEligible ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text)">Éligible à la réduction en points fidélité</span></label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer"><input id="pr-showhome" type="checkbox" ${e.showOnHome ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text)">Afficher dans le carrousel boutique de l'accueil</span></label>
     <div style="margin-top:14px"><div style="font-size:12px;color:var(--text-muted);font-weight:600">Image du produit (jpg, png, webp — redimensionnée automatiquement)</div>${filePicker("pr-img", "Choisir une image", "image/*", e.imageUrl)}</div>
-    <div style="display:flex;gap:10px;margin-top:14px"><button data-prodsave="${e.id || "new"}" style="background:linear-gradient(135deg,#7C82FF,#5a60e0);color:#fff;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">${e.id ? "Enregistrer" : "Ajouter le produit"}</button><button data-prodcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
+    <div style="display:flex;gap:10px;margin-top:14px"><button data-prodsave="${e.id || "new"}" style="background:linear-gradient(135deg,var(--accent-3),var(--accent-3-dark));color:#fff;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">${e.id ? "Enregistrer" : "Ajouter le produit"}</button><button data-prodcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
   </div>` : "";
   const q = S.adminSearch.trim().toLowerCase();
   let products = q ? a.products.filter((p: Detail) => `${p.name} ${p.category}`.toLowerCase().includes(q)) : a.products.slice();
@@ -3839,20 +3839,20 @@ function adminProducts(S: State) {
       return 0;
     });
   }
-  const catChips = cats.length > 1 ? `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">${["Tous", ...cats].map((c) => `<button data-prodcat="${escAttr(c)}" style="font-size:12px;font-weight:${S.prodCat === c ? 700 : 600};color:${S.prodCat === c ? "#7C82FF" : "var(--text-muted)"};background:${S.prodCat === c ? "rgba(124,130,255,.1)" : "var(--surface)"};border:1px solid ${S.prodCat === c ? "#7C82FF" : "var(--border)"};border-radius:999px;padding:6px 13px;cursor:pointer">${escHtml(c)}</button>`).join("")}</div>` : "";
+  const catChips = cats.length > 1 ? `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">${["Tous", ...cats].map((c) => `<button data-prodcat="${escAttr(c)}" style="font-size:12px;font-weight:${S.prodCat === c ? 700 : 600};color:${S.prodCat === c ? "var(--accent-2)" : "var(--text-muted)"};background:${S.prodCat === c ? "rgba(var(--accent-2-rgb),.1)" : "var(--surface)"};border:1px solid ${S.prodCat === c ? "var(--accent-2)" : "var(--border)"};border-radius:999px;padding:6px 13px;cursor:pointer">${escHtml(c)}</button>`).join("")}</div>` : "";
   const sortTh = (label: string, key: string, right = true) => {
     const active = S.prodSort === key;
     const arrow = active ? (S.prodSortDir === "asc" ? " ↑" : " ↓") : "";
-    return `<th data-prodsort="${key}" style="text-align:${right ? "right" : "left"};color:${active ? "#7C82FF" : "var(--text-muted)"};font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750;cursor:pointer;user-select:none">${label}${arrow}</th>`;
+    return `<th data-prodsort="${key}" style="text-align:${right ? "right" : "left"};color:${active ? "var(--accent-2)" : "var(--text-muted)"};font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750;cursor:pointer;user-select:none">${label}${arrow}</th>`;
   };
   const thead = `<tr>${sortTh("Produit", "name", false)}${sortTh("Prix", "price")}${sortTh("Stock", "stock")}<th style="text-align:right;color:var(--text-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750">Actions</th></tr>`;
   const rows = products.length ? products.map((p: Detail) => `<tr style="border-top:1px solid var(--surface-4)">
-      <td style="padding:10px 8px"><div style="display:flex;align-items:center;gap:10px">${p.imageUrl ? `<img src="${mediaUrl(p.imageUrl)}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:9px;border:1px solid var(--border);flex:none" />` : `<span style="display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-faint);flex:none">${ic(I.cart, 15)}</span>`}<div><div style="font-weight:650;display:flex;align-items:center;gap:7px">${escHtml(p.name)}${p.loyaltyEligible ? `<span style="font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:2px 7px">Points</span>` : ""}</div><div style="font-size:11.5px;color:var(--text-faint)">${escHtml(p.category)}</div></div></div></td>
-      <td style="padding:10px 8px;text-align:right;font-weight:800;color:#22D3EE;white-space:nowrap">${money(p.priceXof)}</td>
+      <td style="padding:10px 8px"><div style="display:flex;align-items:center;gap:10px">${p.imageUrl ? `<img src="${mediaUrl(p.imageUrl)}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:9px;border:1px solid var(--border);flex:none" />` : `<span style="display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-faint);flex:none">${ic(I.cart, 15)}</span>`}<div><div style="font-weight:650;display:flex;align-items:center;gap:7px">${escHtml(p.name)}${p.loyaltyEligible ? `<span style="font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:2px 7px">Points</span>` : ""}</div><div style="font-size:11.5px;color:var(--text-faint)">${escHtml(p.category)}</div></div></div></td>
+      <td style="padding:10px 8px;text-align:right;font-weight:800;color:var(--accent);white-space:nowrap">${money(p.priceXof)}</td>
       <td style="padding:10px 8px;text-align:right;color:${p.stock > 0 ? "var(--text-muted)" : "#FB7185"};font-weight:700;white-space:nowrap">${p.stock > 0 ? p.stock + " en stock" : "Rupture"}</td>
-      <td style="padding:10px 8px;text-align:right"><div style="display:inline-flex;gap:6px">${btnSm(`data-prodedit="${p.id}"`, "Modifier", "#22D3EE", "#22D3EE55")}${btnSm(`data-proddel="${p.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></td></tr>`).join("")
+      <td style="padding:10px 8px;text-align:right"><div style="display:inline-flex;gap:6px">${btnSm(`data-prodedit="${p.id}"`, "Modifier", "var(--accent)", "rgba(var(--accent-rgb),.33)")}${btnSm(`data-proddel="${p.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></td></tr>`).join("")
     : `<tr><td colspan="4" style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${q ? "Aucun produit trouvé." : "Aucun produit."}</td></tr>`;
-  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`Produits (${products.length}/${a.products.length})`)}<button data-prodnew="1" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#7C82FF,#5a60e0);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouveau produit</button></div>`;
+  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`Produits (${products.length}/${a.products.length})`)}<button data-prodnew="1" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--accent-3),var(--accent-3-dark));color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouveau produit</button></div>`;
   return editor + `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px">${head}${adminSearchBar(S, "Nom ou catégorie…")}${catChips}${scrollBox(`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:480px"><thead>${thead}</thead><tbody>${rows}</tbody></table></div>`)}</div>`;
 }
 
@@ -3870,7 +3870,7 @@ function adminLoyalty(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Valeur d'un point (FCFA)<input id="ly-value" type="number" min="1" value="${ly.pointValueXof}" style="${adminInp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Plafond de réduction (% du montant)<input id="ly-percent" type="number" min="0" max="100" value="${ly.maxRedeemPercent}" style="${adminInp}" /></label>
     </div>
-    <div style="margin-top:16px"><button data-loyaltysave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
+    <div style="margin-top:16px"><button data-loyaltysave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
     <p style="color:var(--text-faint);font-size:12px;margin:14px 0 0">L'éligibilité produit se règle depuis l'onglet Produits, et le gain de point par tournoi depuis l'assistant de création (étape 1).</p>
   `);
 }
@@ -3890,7 +3890,7 @@ function adminPredictions(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Seuil outsider (% de voix)<input id="pd-threshold" type="number" min="0" max="100" value="${pd.outsiderThreshold}" style="${adminInp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Multiplicateur outsider (×)<input id="pd-multiplier" type="number" min="1" step="0.5" value="${pd.outsiderMultiplier}" style="${adminInp}" /></label>
     </div>
-    <div style="margin-top:16px"><button data-predsettingssave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
+    <div style="margin-top:16px"><button data-predsettingssave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
   `);
 }
 
@@ -3909,7 +3909,7 @@ function adminTierPoints(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Multiplicateur Amateur (×)<input id="tp-amateur" type="number" min="0" step="0.5" value="${tp.amateurMultiplier}" style="${adminInp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Multiplicateur Élite (×)<input id="tp-elite" type="number" min="0" step="0.5" value="${tp.eliteMultiplier}" style="${adminInp}" /></label>
     </div>
-    <div style="margin-top:16px"><button data-tierpointssave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
+    <div style="margin-top:16px"><button data-tierpointssave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
   `);
 }
 
@@ -3927,14 +3927,14 @@ function adminCredits(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Prix d'un crédit (FCFA)<input id="cr-price" type="number" min="1" value="${cr.priceXof}" style="${adminInp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Tournois gratuits offerts<input id="cr-free" type="number" min="0" value="${cr.freeTournaments}" style="${adminInp}" /></label>
     </div>
-    <div style="margin-top:16px"><button data-creditssave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
+    <div style="margin-top:16px"><button data-creditssave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button></div>
   `);
   const purchases: Detail[] = S.admin?.creditPurchases ?? [];
   const rows = purchases.length ? purchases.map((p: Detail) => {
     const isPending = p.status === "pending";
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--surface-4);flex-wrap:wrap">
       <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${escHtml(p.user?.displayName)} <span style="color:var(--text-faint);font-weight:400;font-size:12px">· ${p.credits} crédit${p.credits > 1 ? "s" : ""}</span></div><div style="font-size:12px;color:var(--text-faint)">${escHtml(p.user?.email)}${p.user?.phone ? " · " + escHtml(p.user.phone) : ""} · ${escHtml(p.paymentMethod)}</div></div>
-      <span style="font-weight:800;color:#22D3EE;white-space:nowrap">${money(p.amountXof)}</span>
+      <span style="font-weight:800;color:var(--accent);white-space:nowrap">${money(p.amountXof)}</span>
       ${isPending
         ? `<button data-confirmcredit="${p.id}" style="font-size:12px;font-weight:750;border-radius:9px;padding:8px 14px;cursor:pointer;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);color:#34D399">Confirmer</button>`
         : `<span style="font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#34D399;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35);border-radius:99px;padding:4px 10px">Payé</span>`}
@@ -4003,13 +4003,13 @@ function adminLegal(S: State) {
     ${editor("lg", "Mentions légales", l, "Identité de l'éditeur, hébergeur, responsabilité. Page publique, accessible depuis le pied de page.")}
     <div style="margin-top:16px">${editor("pv", "Politique de confidentialité", pv, "Données collectées, finalités, durées de conservation et droits des membres.")}</div>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px">
-      <button data-legalsave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:13px 24px;font-weight:750;font-size:15px;cursor:pointer">Enregistrer les pages</button>
+      <button data-legalsave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:13px 24px;font-weight:750;font-size:15px;cursor:pointer">Enregistrer les pages</button>
       ${S.siteMsg ? `<span style="color:${ok ? "#34D399" : "#FB7185"};font-size:13px;font-weight:700">${S.siteMsg}</span>` : ""}
     </div>`;
 }
 
 /** Couleur de repère par moyen de paiement. */
-const PAY_COLORS: Record<string, string> = { Flooz: "#FB923C", "Mixx by Yas": "#FBBF24", "Espèces": "#34D399", FedaPay: "#22D3EE" };
+const PAY_COLORS: Record<string, string> = { Flooz: "#FB923C", "Mixx by Yas": "#FBBF24", "Espèces": "#34D399", FedaPay: "var(--accent)" };
 
 /** Admin · Paiements des inscriptions : ce qu'il reste à encaisser d'abord, filtrable par tournoi, confirmation en deux temps. */
 function adminPayments(S: State) {
@@ -4031,7 +4031,7 @@ function adminPayments(S: State) {
   const tiles = `<div class="payx-tiles">
     ${tile("À encaisser", money(sum(pending)), plural(pending.length), "#FBBF24")}
     ${tile("Encaissé", money(sum(paid)), plural(paid.length), "#34D399")}
-    <div class="payx-tile" style="border-top-color:#22D3EE"><span class="payx-tile-label">Encaissé par moyen</span>${byMethod.length ? byMethod.slice(0, 4).map(([k, v]) => `<span class="payx-method-line"><span><i style="background:${PAY_COLORS[k] || "#7C82FF"}"></i>${escHtml(k)}</span><b>${money(v)}</b></span>`).join("") : `<span class="payx-tile-sub">Rien encore</span>`}</div>
+    <div class="payx-tile" style="border-top-color:var(--accent)"><span class="payx-tile-label">Encaissé par moyen</span>${byMethod.length ? byMethod.slice(0, 4).map(([k, v]) => `<span class="payx-method-line"><span><i style="background:${PAY_COLORS[k] || "var(--accent-2)"}"></i>${escHtml(k)}</span><b>${money(v)}</b></span>`).join("") : `<span class="payx-tile-sub">Rien encore</span>`}</div>
   </div>`;
 
   const tab = (k: string, label: string, count: number) => `<button type="button" data-payview="${k}" class="people-tab${view === k ? " people-tab-on" : ""}">${label}<span class="people-count${k === "pending" && count ? " people-count-alert" : ""}">${count}</span></button>`;
@@ -4047,13 +4047,13 @@ function adminPayments(S: State) {
     const digits = phone.replace(/\D/g, "");
     const wa = digits.length === 8 ? `228${digits}` : digits;
     const key = peopleKey(r.playerName, r.user?.displayName, r.user?.email, phone, r.tournament?.name);
-    const color = PAY_COLORS[r.paymentMethod] || "#7C82FF";
+    const color = PAY_COLORS[r.paymentMethod] || "var(--accent-2)";
     const btn = "border-radius:9px;padding:8px 13px;font-weight:750;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap";
     const action = r.paymentStatus === "rejected" ? `<span style="font-size:12px;font-weight:750;color:#FB7185">Rejetée</span>`
       : r.paymentStatus !== "pending" ? `<span class="payx-paid">✓ Payé</span>`
       : r.tournament?.status && r.tournament.status !== "DRAFT" ? `<span style="font-size:12px;color:var(--text-faint)">Tournoi démarré</span>`
       : S.payAsk === r.id ? `<button type="button" data-confirmpay="${r.tournament?.id}|${r.id}" style="${btn};background:#34D399;color:#04220f;border:0">Oui, reçu</button><button type="button" data-payask="" style="${btn};background:transparent;color:var(--text-muted);border:1px solid var(--border-strong)">Non</button>`
-      : `<button type="button" data-payask="${r.id}" style="${btn};background:#22D3EE;color:#04222a;border:0">Confirmer</button>`;
+      : `<button type="button" data-payask="${r.id}" style="${btn};background:var(--accent);color:#04222a;border:0">Confirmer</button>`;
     return `<div data-key="${escAttr(key)}" style="display:${!query || key.includes(query) ? "flex" : "none"};flex-direction:column">
       <div class="payx-row">
         <div class="payx-who"><span class="payx-name">${escHtml(r.playerName)}</span><span class="payx-sub">${escHtml(r.user?.email || "")}</span></div>
@@ -4070,7 +4070,7 @@ function adminPayments(S: State) {
 }
 
 const ORDER_STATUS: Record<string, [string, string]> = {
-  pending: ["En attente", "#FBBF24"], paid: ["Payée", "#34D399"], delivered: ["Livrée", "#22D3EE"], cancelled: ["Annulée", "#FB7185"],
+  pending: ["En attente", "#FBBF24"], paid: ["Payée", "#34D399"], delivered: ["Livrée", "var(--accent)"], cancelled: ["Annulée", "#FB7185"],
 };
 
 function adminOrders(a: NonNullable<State["admin"]>, showArchived = false) {
@@ -4103,12 +4103,12 @@ function adminOrders(a: NonNullable<State["admin"]>, showArchived = false) {
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--surface-4);flex-wrap:wrap">
       <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${o.reference} <span style="color:var(--text-faint);font-weight:400;font-size:12px">· ${o.user ? escHtml(o.user.displayName) + " (" + escHtml(o.user.email) + ")" : "invité"}</span></div>
       <div style="font-size:12px;color:var(--text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:520px">${escHtml(items || o.paymentMethod || "Aucun article")} · ${new Date(o.createdAt).toLocaleDateString("fr-FR")}</div></div>
-      <span style="font-weight:800;color:#22D3EE;white-space:nowrap">${money(o.totalXof)}</span>
+      <span style="font-weight:800;color:var(--accent);white-space:nowrap">${money(o.totalXof)}</span>
       <span style="font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${sc};background:${sc}14;border:1px solid ${sc}55;border-radius:99px;padding:4px 10px">${sl}</span>
       <div style="display:inline-flex;gap:6px;flex-wrap:wrap">${stBtns}</div><div style="display:inline-flex;gap:6px;padding-left:10px;border-left:1px solid var(--border)">${tidy}</div></div>`;
   }).join("") : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${showArchived ? "Aucune commande archivée." : "Aucune commande."}</div>`;
   const toggle = archivedCount || showArchived
-    ? `<button data-ordarchtoggle="1" style="font-size:12.5px;font-weight:700;border-radius:999px;padding:7px 14px;cursor:pointer;font-family:inherit;background:${showArchived ? "rgba(34,211,238,.1)" : "transparent"};border:1px solid ${showArchived ? "#22D3EE" : "var(--border)"};color:${showArchived ? "#22D3EE" : "var(--text-muted)"}">${showArchived ? "← Retour aux commandes" : `Archivées (${archivedCount})`}</button>`
+    ? `<button data-ordarchtoggle="1" style="font-size:12.5px;font-weight:700;border-radius:999px;padding:7px 14px;cursor:pointer;font-family:inherit;background:${showArchived ? "rgba(var(--accent-rgb),.1)" : "transparent"};border:1px solid ${showArchived ? "var(--accent)" : "var(--border)"};color:${showArchived ? "var(--accent)" : "var(--text-muted)"}">${showArchived ? "← Retour aux commandes" : `Archivées (${archivedCount})`}</button>`
     : "";
   return summary + card(`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`${showArchived ? "Commandes archivées" : "Commandes"} (${shownOrders.length})`).replace("margin:0 0 14px", "margin:0")}${toggle}</div>` + scrollBox(rows));
 }
@@ -4266,7 +4266,7 @@ function doubleElimFinalStandings(t: Detail, pad = "8px 28px 0"): string {
         <td style="${cell};text-align:center;${mono};font-weight:700;color:${r.losses ? "#F87171" : "var(--text-faint)"}">${r.losses}</td>
         <td style="${cell};text-align:center;${mono}">${pctTxt}</td>
         <td class="fs-lost" style="${cell}">${lost}</td>
-        ${showPts ? `<td style="${cell};text-align:right;${mono};font-weight:800;color:#22D3EE">${pts.get(r.id) ?? 0}</td>` : ""}
+        ${showPts ? `<td style="${cell};text-align:right;${mono};font-weight:800;color:var(--accent)">${pts.get(r.id) ?? 0}</td>` : ""}
       </tr>`;
     }).join("");
   }).join("");
@@ -4308,14 +4308,14 @@ function battleRoyaleCenter(S: State, t: Detail, manage: boolean): string {
   // ait toujours une réponse sous les yeux, sans devoir rouvrir l'assistant.
   const timed = !!f.rank && f.rank !== "points";
   const knockout: string = f.advance ? `<div style="font-size:12.5px;color:#FBBF24;font-weight:700;margin-bottom:10px">Élimination : les ${f.advance} premier${f.advance > 1 ? "s" : ""} de chaque série passent au tour suivant.</div>` : "";
-  const legend = timed ? `<div style="padding:13px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-8);margin-bottom:18px;font-size:12.5px;color:var(--text-muted)"><b style="color:#22D3EE">Course</b> · ${f.rank === "best" ? "le meilleur temps l'emporte" : "temps cumulé : qui termine le plus de manches, puis le plus vite"}. Temps en secondes ou m:ss.cc ; laisse vide en cas d'abandon.</div>` : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:13px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-8);margin-bottom:18px">
-    <span style="font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;font-weight:800;flex:none">Barème</span>
-    ${f.pointsTable.slice(0, 8).map((p: number, i: number) => `<span style="font-size:12px;color:#9aa5b1;background:rgba(255,255,255,.03);border-radius:8px;padding:5px 10px"><b style="color:#c7d0db">${i === 0 ? "1er" : i === 1 ? "2e" : `${i + 1}e`}</b> · <span style="color:#22D3EE;font-weight:700">${p} pts</span></span>`).join("")}
+  const legend = timed ? `<div style="padding:13px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-8);margin-bottom:18px;font-size:12.5px;color:var(--text-muted)"><b style="color:var(--accent)">Course</b> · ${f.rank === "best" ? "le meilleur temps l'emporte" : "temps cumulé : qui termine le plus de manches, puis le plus vite"}. Temps en secondes ou m:ss.cc ; laisse vide en cas d'abandon.</div>` : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:13px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-8);margin-bottom:18px">
+    <span style="font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);font-weight:800;flex:none">Barème</span>
+    ${f.pointsTable.slice(0, 8).map((p: number, i: number) => `<span style="font-size:12px;color:#9aa5b1;background:rgba(255,255,255,.03);border-radius:8px;padding:5px 10px"><b style="color:#c7d0db">${i === 0 ? "1er" : i === 1 ? "2e" : `${i + 1}e`}</b> · <span style="color:var(--accent);font-weight:700">${p} pts</span></span>`).join("")}
     ${f.killPoints ? `<span style="font-size:12px;color:#9aa5b1;background:rgba(255,255,255,.03);border-radius:8px;padding:5px 10px"><b style="color:#c7d0db">+${f.killPoints}</b> / élimination</span>` : ""}
   </div>`;
   const tabs = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">${games.map((g: Detail, i: number) => {
     const on = g.id === active.id;
-    return `<button data-brgametab="${g.id}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 14px;cursor:pointer;background:${on ? "#22D3EE" : "rgba(255,255,255,.04)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"};color:${on ? "#04141a" : g.played ? "var(--text-muted)" : "#22D3EE"}">${escHtml(g.label || `Partie ${i + 1}`)}${!g.played && g.id === nextGame?.id ? " · à jouer" : ""}</button>`;
+    return `<button data-brgametab="${g.id}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 14px;cursor:pointer;background:${on ? "var(--accent)" : "rgba(255,255,255,.04)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "#04141a" : g.played ? "var(--text-muted)" : "var(--accent)"}">${escHtml(g.label || `Partie ${i + 1}`)}${!g.played && g.id === nextGame?.id ? " · à jouer" : ""}</button>`;
   }).join("")}</div>`;
   const players: { id: string; name: string }[] = active.players || (Array.isArray(t.players) ? t.players : []);
   let entry: string;
@@ -4324,12 +4324,12 @@ function battleRoyaleCenter(S: State, t: Detail, manage: boolean): string {
       <span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:${r.rank === 1 ? "#FBBF24" : "var(--text-faint)"}">${r.rank}</span>
       <span style="font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.name)}</span>
       <span style="text-align:right;font-size:12.5px;color:var(--text-muted)">${timed ? "" : `${r.kills} élim.`}</span>
-      <span style="text-align:right;font-family:'JetBrains Mono',monospace;font-weight:750;color:#22D3EE">${timed ? raceTime(r.time) : `${r.pts} pts`}</span>
+      <span style="text-align:right;font-family:'JetBrains Mono',monospace;font-weight:750;color:var(--accent)">${timed ? raceTime(r.time) : `${r.pts} pts`}</span>
     </div>`).join("");
     entry = `<div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface-8)">${rows}</div>`;
   } else if (manage && timed) {
     entry = `<div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface-8)">${players.map((p) => `<div style="display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--surface-3)"><span style="font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name)}</span><input id="br-tm-${p.id}" inputmode="decimal" placeholder="1:23.45" style="width:100%;text-align:center;background:#141b26;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;padding:7px" /></div>`).join("")}
-      <div style="padding:14px"><button data-brsubmit="${active.id}" style="width:100%;background:linear-gradient(135deg,#22D3EE,#0891b2);color:#04141a;border:0;border-radius:10px;padding:12px;font-weight:800;font-size:13px;letter-spacing:.4px;cursor:pointer">Valider les temps</button></div></div>`;
+      <div style="padding:14px"><button data-brsubmit="${active.id}" style="width:100%;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04141a;border:0;border-radius:10px;padding:12px;font-weight:800;font-size:13px;letter-spacing:.4px;cursor:pointer">Valider les temps</button></div></div>`;
   } else if (manage) {
     const rows = players.map((p, i) => `<div style="display:grid;grid-template-columns:1fr 110px 110px;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--surface-3)">
       <span style="font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name)}</span>
@@ -4339,7 +4339,7 @@ function battleRoyaleCenter(S: State, t: Detail, manage: boolean): string {
     entry = `<div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface-8)">
       <div style="display:grid;grid-template-columns:1fr 110px 110px;gap:10px;padding:12px 14px 8px;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-faint);font-weight:800"><span>Joueur</span><span style="text-align:center">Placement</span><span style="text-align:center">Élims</span></div>
       ${rows}
-      <div style="padding:14px"><button data-brsubmit="${active.id}" style="width:100%;background:linear-gradient(135deg,#22D3EE,#0891b2);color:#04141a;border:0;border-radius:10px;padding:12px;font-weight:800;font-size:13px;letter-spacing:.4px;cursor:pointer">Valider les résultats du match</button></div>
+      <div style="padding:14px"><button data-brsubmit="${active.id}" style="width:100%;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04141a;border:0;border-radius:10px;padding:12px;font-weight:800;font-size:13px;letter-spacing:.4px;cursor:pointer">Valider les résultats du match</button></div>
     </div>`;
   } else {
     entry = `<div style="border:1px dashed var(--border);border-radius:14px;padding:30px;text-align:center;color:var(--text-faint);font-size:13px">En attente des résultats de cette partie.</div>`;
@@ -4354,11 +4354,11 @@ function battleRoyaleCenter(S: State, t: Detail, manage: boolean): string {
   return `${champ}${knockout}${legend}
     <div class="grid2c" style="display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start">
       <div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:20px;border-radius:3px;background:#22D3EE"></span>Saisie des résultats</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:20px;border-radius:3px;background:var(--accent)"></span>Saisie des résultats</div>
         ${tabs}${entry}
       </div>
       <div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:20px;border-radius:3px;background:#22D3EE"></span>Classement général · ${games.filter((g: Detail) => g.played).length}/${games.length} ${f.advance ? "séries" : "parties"}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:20px;border-radius:3px;background:var(--accent)"></span>Classement général · ${games.filter((g: Detail) => g.played).length}/${games.length} ${f.advance ? "séries" : "parties"}</div>
         ${leaderboard}
       </div>
     </div>`;
@@ -4379,14 +4379,14 @@ function brLeaderboardTable(standings: Detail[], gamesCount: number, rank = "poi
   const bodyRows = standings.map((r: Detail, i: number) => {
     const top = i < 3;
     const gameCells = (r.games as Detail[]).map((g: Detail) => g.played
-      ? `<div style="text-align:center;${g.preview ? "opacity:.6" : ""}"><div style="font-family:'Bebas Neue',sans-serif;font-size:13px;font-weight:700;color:${g.rank === 1 ? "#FBBF24" : g.rank <= 3 ? "#22D3EE" : "var(--text-muted)"}">#${g.rank}</div><div style="font-size:9px;color:var(--text-faint)">${timed ? raceTime(g.time) : `${g.pts}p`}</div></div>`
+      ? `<div style="text-align:center;${g.preview ? "opacity:.6" : ""}"><div style="font-family:'Bebas Neue',sans-serif;font-size:13px;font-weight:700;color:${g.rank === 1 ? "#FBBF24" : g.rank <= 3 ? "var(--accent)" : "var(--text-muted)"}">#${g.rank}</div><div style="font-size:9px;color:var(--text-faint)">${timed ? raceTime(g.time) : `${g.pts}p`}</div></div>`
       : `<div style="text-align:center;color:#33384a;font-size:12px">—</div>`).join("");
-    return `<div style="display:grid;grid-template-columns:${gridCols};gap:6px;align-items:center;padding:9px 14px;border-top:1px solid var(--surface-3);${top ? "background:rgba(34,211,238,.05);border-radius:10px;" : ""}">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:${i === 0 ? "#FBBF24" : top ? "#22D3EE" : "var(--text-faint)"}">${i + 1}</div>
+    return `<div style="display:grid;grid-template-columns:${gridCols};gap:6px;align-items:center;padding:9px 14px;border-top:1px solid var(--surface-3);${top ? "background:rgba(var(--accent-rgb),.05);border-radius:10px;" : ""}">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:${i === 0 ? "#FBBF24" : top ? "var(--accent)" : "var(--text-faint)"}">${i + 1}</div>
       <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600">${escHtml(r.name)}</div>
       ${timed ? "" : `<div style="text-align:center;font-size:13px;font-weight:700;color:var(--text-muted)">${r.kills}</div>`}
       ${gameCells}
-      <div style="text-align:center;font-family:'Bebas Neue',sans-serif;font-size:18px;font-weight:700;color:#22D3EE">${timed ? raceTime(rank === "best" ? r.best : r.total) : r.pts}</div>
+      <div style="text-align:center;font-family:'Bebas Neue',sans-serif;font-size:18px;font-weight:700;color:var(--accent)">${timed ? raceTime(rank === "best" ? r.best : r.total) : r.pts}</div>
       ${timed ? "" : `<div style="text-align:center;font-weight:700;color:${r.wins > 0 ? "#FBBF24" : "#4b5563"}">${r.wins}</div>`}
     </div>`;
   }).join("");
@@ -4466,13 +4466,13 @@ function buildPoster(t: Detail): string {
 function playersRosterPanel(S: State, t: Detail, manage: boolean): string {
   const roster2: { id: string; name: string; club?: string; disqualified?: boolean }[] = Array.isArray(t.players) ? t.players : [];
   if (!manage || !roster2.length) return "";
-  const editRow = (p: { id: string; name: string; club?: string }) => `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid #22D3EE55;border-radius:10px;padding:8px;width:100%">
+  const editRow = (p: { id: string; name: string; club?: string }) => `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid rgba(var(--accent-rgb),.33);border-radius:10px;padding:8px;width:100%">
     <input id="pl-edit-name" value="${escAttr(p.name)}" placeholder="Nom" style="flex:1;min-width:110px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 9px" />
     ${t.teamSize && t.status === "setup" ? `<input id="pl-edit-members" value="${escAttr(((t.teams?.[p.name] as string[]) || []).join(", "))}" placeholder="Joueurs de l'équipe (virgules)" style="flex:2 1 100%;min-width:200px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 9px" />` : ""}
     <input id="pl-edit-club" value="${escAttr(p.club || "")}" placeholder="Club" style="flex:1;min-width:90px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 9px" />
     <input id="pl-edit-delta" type="number" step="0.5" placeholder="+/- pts" style="width:72px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 7px" />
     <input id="pl-edit-reason" placeholder="Motif (si ajustement)" style="flex:1;min-width:110px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 9px" />
-    <button data-pledit-save="${t.id}|${p.id}" style="background:var(--surface-4);border:1px solid var(--border-strong);color:#22D3EE;border-radius:8px;padding:6px 11px;font-weight:700;font-size:12px;cursor:pointer">OK</button>
+    <button data-pledit-save="${t.id}|${p.id}" style="background:var(--surface-4);border:1px solid var(--border-strong);color:var(--accent);border-radius:8px;padding:6px 11px;font-weight:700;font-size:12px;cursor:pointer">OK</button>
     <button data-pledit-cancel="1" style="background:transparent;border:0;color:var(--text-muted);cursor:pointer;font-size:12px">Annuler</button>
   </div>`;
   const q = S.rosterQ.trim().toLowerCase();
@@ -4484,7 +4484,7 @@ function playersRosterPanel(S: State, t: Detail, manage: boolean): string {
   return `<details open style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:16px 20px;margin-bottom:20px">
       <summary style="cursor:pointer;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Joueurs (${roster2.length})</summary>
       ${searchBar}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${filtered.length ? filtered.map((p) => S.editingPlayerId === p.id ? editRow(p) : `<span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:${p.disqualified ? "var(--text-faint)" : "var(--text)"};background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 8px 7px 13px${p.disqualified ? ";text-decoration:line-through" : ""}"><span style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface-4);font-size:10px;font-weight:800;color:#22D3EE">${p.name.charAt(0).toUpperCase()}</span>${escHtml(p.name)}${p.club ? `<span style="color:var(--text-faint);font-weight:500">@${escHtml(p.club)}</span>` : ""}<button data-pledit-open="${p.id}" title="Renommer / club / points" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:var(--text-muted);cursor:pointer">${ic(I.edit || I.plus, 11)}</button>${p.disqualified ? `<span style="font-size:9.5px;font-weight:800;letter-spacing:.5px;color:#FB7185">DQ</span>` : t.status === "live" ? `<button data-pldq="${t.id}|${p.id}" title="Disqualifier" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:#FB7185;cursor:pointer">${ic(I.warn, 12)}</button>` : ""}</span>`).join("") : `<div style="color:var(--text-faint);font-size:13px;padding:6px 2px">Aucun joueur ne correspond à « ${escHtml(S.rosterQ)} ».</div>`}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${filtered.length ? filtered.map((p) => S.editingPlayerId === p.id ? editRow(p) : `<span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:${p.disqualified ? "var(--text-faint)" : "var(--text)"};background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 8px 7px 13px${p.disqualified ? ";text-decoration:line-through" : ""}"><span style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface-4);font-size:10px;font-weight:800;color:var(--accent)">${p.name.charAt(0).toUpperCase()}</span>${escHtml(p.name)}${p.club ? `<span style="color:var(--text-faint);font-weight:500">@${escHtml(p.club)}</span>` : ""}<button data-pledit-open="${p.id}" title="Renommer / club / points" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:var(--text-muted);cursor:pointer">${ic(I.edit || I.plus, 11)}</button>${p.disqualified ? `<span style="font-size:9.5px;font-weight:800;letter-spacing:.5px;color:#FB7185">DQ</span>` : t.status === "live" ? `<button data-pldq="${t.id}|${p.id}" title="Disqualifier" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:#FB7185;cursor:pointer">${ic(I.warn, 12)}</button>` : ""}</span>`).join("") : `<div style="color:var(--text-faint);font-size:13px;padding:6px 2px">Aucun joueur ne correspond à « ${escHtml(S.rosterQ)} ».</div>`}</div>
     </details>`;
 }
 
@@ -4539,7 +4539,7 @@ function legsCalendar(names: { id: string; name: string }[], matches: Detail[], 
       if (manage && scorePool !== undefined && m.matchId && m.aName && m.bName) return scoreButton(scorePool, m);
       const attr = manage ? reportAttr(m, m.aId) : null;
       if (attr) return `<button ${attr} style="background:transparent;border:1px solid var(--border-strong);border-radius:8px;color:var(--text-muted);font-family:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;cursor:pointer">vs</button>`;
-      return highlightCurrent && m.playable ? `<span style="font-size:11px;font-weight:800;color:#22D3EE">VS</span>` : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
+      return highlightCurrent && m.playable ? `<span style="font-size:11px;font-weight:800;color:var(--accent)">VS</span>` : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
     };
     const player = (name: string, align: string) => `<div data-hl="${escAttr(name || "")}" style="text-align:${align};min-width:0;overflow-wrap:anywhere;font-weight:600">${escHtml(name)}</div>`;
     return `<div style="display:grid;${columns};padding:8px 12px;border-bottom:1px solid #15151f">
@@ -4548,7 +4548,7 @@ function legsCalendar(names: { id: string; name: string }[], matches: Detail[], 
       ${player(first.bName, "right")}
     </div>`;
   };
-  const head = `<div style="display:grid;${columns};padding:8px 12px;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:1"><span></span>${legs.map((leg) => `<span style="text-align:center;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#22D3EE">${legName(leg)}</span>`).join("")}<span></span></div>`;
+  const head = `<div style="display:grid;${columns};padding:8px 12px;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:1"><span></span>${legs.map((leg) => `<span style="text-align:center;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--accent)">${legName(leg)}</span>`).join("")}<span></span></div>`;
   const body = roundRobinSchedule(names.length).map((round, ri) => {
     const rows = round.map(([ia, ib]) => {
       const list = byPair.get([names[ia]?.id, names[ib]?.id].sort().join("|"));
@@ -4575,7 +4575,7 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
     const nameCell = (name: string, id: string, isWin: boolean) => {
       const attr = manage ? reportAttr(m, id) : null;
       if (attr) return `<button ${attr} style="background:transparent;border:0;color:var(--text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:3px 6px;border-radius:6px;text-align:inherit">${escHtml(name)}</button>`;
-      return `<span style="color:${isWin ? "#22D3EE" : isDraw(m) ? "var(--text)" : m.winnerId ? "var(--text-faint)" : "var(--text)"};font-weight:${isWin ? 750 : 600}">${escHtml(name)}${isWin ? " ✓" : ""}</span>`;
+      return `<span style="color:${isWin ? "var(--accent)" : isDraw(m) ? "var(--text)" : m.winnerId ? "var(--text-faint)" : "var(--text)"};font-weight:${isWin ? 750 : 600}">${escHtml(name)}${isWin ? " ✓" : ""}</span>`;
     };
     const hasScore = m.sa !== null && m.sa !== undefined && m.sb !== null && m.sb !== undefined;
     // highlightCurrent : n'a de sens que quand "playable" désigne LE match du moment parmi d'autres
@@ -4591,13 +4591,13 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
         : manage && scorePool !== undefined && m.matchId && m.aName && m.bName
           ? scoreButton(scorePool, m)
           : isCurrent
-            ? `<span style="font-size:11px;font-weight:800;letter-spacing:.3px;color:#22D3EE">VS</span>`
+            ? `<span style="font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--accent)">VS</span>`
             : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
     const logId = logByMatch[m.matchId];
     const pencil = m.winnerId && manage && logId
       ? `<button data-editmatch="${logId}" title="Corriger ce match" style="flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:transparent;border:0;color:var(--text-faint);cursor:pointer">${ic(I.edit, 12)}</button>`
       : "";
-    return `<div style="display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #15151f;${isCurrent ? "background:rgba(34,211,238,.05)" : ""}">
+    return `<div style="display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #15151f;${isCurrent ? "background:rgba(var(--accent-rgb),.05)" : ""}">
       <div data-hl="${escAttr(m.aName || "")}" style="text-align:left;min-width:0;overflow-wrap:anywhere">${nameCell(m.aName, m.aId, m.winnerId === m.aId)}</div>
       <div style="text-align:center;min-width:40px">${center}</div>
       <div data-hl="${escAttr(m.bName || "")}" style="text-align:right;min-width:0;overflow-wrap:anywhere">${nameCell(m.bName, m.bId, m.winnerId === m.bId)}</div>
@@ -4614,7 +4614,7 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
   }).join("");
   return `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;max-height:440px;overflow-y:auto">${calendar || `<div style="padding:16px;text-align:center;color:var(--text-faint);font-size:13px">En attente…</div>`}</div>`;
 }
-const scoreButton = (poolId: string, m: Detail) => `<button type="button" data-score="${escAttr([poolId, m.matchId, m.aName, m.bName].join("\u0001"))}" style="background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.45);color:#22D3EE;border-radius:8px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">Saisir</button>`;
+const scoreButton = (poolId: string, m: Detail) => `<button type="button" data-score="${escAttr([poolId, m.matchId, m.aName, m.bName].join("\u0001"))}" style="background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.45);color:var(--accent);border-radius:8px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">Saisir</button>`;
 
 /** Bracket de poule : toutes les rencontres prêtes à jouer, pour saisir n'importe laquelle. */
 function openPoolMatches(p: Detail): string {
@@ -4635,7 +4635,7 @@ function scoreEntryModal(S: State): string {
     <div data-stop="1" style="width:100%;max-width:400px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:18px;padding:20px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span style="flex:1;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px">Saisir le score</span><button type="button" data-scoreclose="1" aria-label="Fermer" style="display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);cursor:pointer">${ic(I.x, 15)}</button></div>
       ${field("se-a", e.aName)}${field("se-b", e.bName)}
-      <button type="button" data-scoresave="1" ${S.detailBusy ? "disabled" : ""} style="width:100%;margin-top:14px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:13px;font-weight:800;font-size:14.5px;cursor:pointer;font-family:inherit">Enregistrer le résultat</button>
+      <button type="button" data-scoresave="1" ${S.detailBusy ? "disabled" : ""} style="width:100%;margin-top:14px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:13px;font-weight:800;font-size:14.5px;cursor:pointer;font-family:inherit">Enregistrer le résultat</button>
     </div></div>`;
 }
 
@@ -4696,7 +4696,7 @@ function liveBadges(key: string | undefined, small = false): string {
   const timer = startedAt
     ? `<span data-timer="${startedAt}" data-limit="${LIVE_META.minutes || 0}" title="Durée du match${LIVE_META.minutes ? ` (prévue : ${LIVE_META.minutes} min)` : ""}" style="font-family:'JetBrains Mono',monospace;font-size:${fs};font-weight:800;border:1px solid var(--border-strong);border-radius:99px;padding:1px 7px;color:var(--text-muted)">${String(Math.floor(elapsed / 60000)).padStart(2, "0")}:${String(Math.floor((elapsed % 60000) / 1000)).padStart(2, "0")}</span>`
     : "";
-  return `${planned ? `<span title="Heure prévue" style="font-size:${fs};font-weight:800;color:#FBBF24;border:1px solid rgba(251,191,36,.45);border-radius:99px;padding:1px 7px">${escHtml(planned)}</span>` : ""}${timer}${stream ? `<span style="display:inline-flex;align-items:center;gap:3px;font-size:${fs};font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;background:#F43F7E;border-radius:99px;padding:2px 7px">${ic(I.tv, small ? 8 : 10)}Antenne</span>` : ""}${station ? `<span style="font-size:${fs};font-weight:800;color:#04222a;background:#22D3EE;border-radius:99px;padding:2px 7px">${escHtml(station)}</span>` : ""}`;
+  return `${planned ? `<span title="Heure prévue" style="font-size:${fs};font-weight:800;color:#FBBF24;border:1px solid rgba(251,191,36,.45);border-radius:99px;padding:1px 7px">${escHtml(planned)}</span>` : ""}${timer}${stream ? `<span style="display:inline-flex;align-items:center;gap:3px;font-size:${fs};font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;background:var(--accent-3);border-radius:99px;padding:2px 7px">${ic(I.tv, small ? 8 : 10)}Antenne</span>` : ""}${station ? `<span style="font-size:${fs};font-weight:800;color:#04222a;background:var(--accent);border-radius:99px;padding:2px 7px">${escHtml(station)}</span>` : ""}`;
 }
 /** « Vainqueur » d'un match nul (voir Engine.DRAW). */
 const DRAW = "__draw__";
@@ -4784,9 +4784,9 @@ function poolCardBase(S: State, p: Detail, manage: boolean, poolFormat: "surviva
     // plus qu'en dernier recours, pour un pseudo vraiment très long. line-height 1.2 : 1 rognerait
     // l'accent d'une majuscule (É).
     const vsSide = (name: string, cls: string, sub: string) => {
-      const col = cls === "surv" ? "#22D3EE" : "#F43F7E";
+      const col = cls === "surv" ? "var(--accent)" : "var(--accent-3)";
       const clip = "max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-      return `<div style="flex:1 1 0;min-width:0;min-height:120px;container-type:inline-size;border-radius:15px;border:1px solid ${cls === "surv" ? "rgba(34,211,238,.4)" : "rgba(244,63,126,.35)"};background:linear-gradient(180deg,${cls === "surv" ? "rgba(34,211,238,.08)" : "rgba(244,63,126,.05)"},var(--surface));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 8px"><span title="${escAttr(sub)}" style="${clip};font-size:10px;font-size:clamp(7px,7.4cqw,10.5px);font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${col}">${escHtml(sub)}</span><span title="${escAttr(name)}" style="${clip};font-family:'Bebas Neue',sans-serif;font-size:30px;font-size:clamp(20px,20cqw,30px);line-height:1.2;color:${col}">${escHtml(name)}</span></div>`;
+      return `<div style="flex:1 1 0;min-width:0;min-height:120px;container-type:inline-size;border-radius:15px;border:1px solid ${cls === "surv" ? "rgba(var(--accent-rgb),.4)" : "rgba(var(--accent-3-rgb),.35)"};background:linear-gradient(180deg,${cls === "surv" ? "rgba(var(--accent-rgb),.08)" : "rgba(var(--accent-3-rgb),.05)"},var(--surface));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 8px"><span title="${escAttr(sub)}" style="${clip};font-size:10px;font-size:clamp(7px,7.4cqw,10.5px);font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${col}">${escHtml(sub)}</span><span title="${escAttr(name)}" style="${clip};font-family:'Bebas Neue',sans-serif;font-size:30px;font-size:clamp(20px,20cqw,30px);line-height:1.2;color:${col}">${escHtml(name)}</span></div>`;
     };
     // L'organisateur saisit les scores dans la colonne de contrôle de la régie : la poule ne les répète pas ici et laisse
     // la place à l'arbre. Les spectateurs, eux, gardent l'affiche du match en direct.
@@ -4800,7 +4800,7 @@ function poolCardBase(S: State, p: Detail, manage: boolean, poolFormat: "surviva
     body = `<div style="text-align:center;padding:14px 0"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#34D399;font-weight:700;margin-bottom:12px">Poule terminée — qualifiés</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${(Array.isArray(p.qualified) && p.qualified.length ? p.qualified.map((q: Detail) => q.name) : [p.top1, p.top2].filter(Boolean)).map((name: string, i: number) => {
       // Tous les qualifiés dans l'ordre de classement (voir Engine.poolQualified) — jusqu'à
       // qualifyPerPool, plus seulement les deux finalistes. Or/cyan pour 1er/2e, neutre ensuite.
-      const c = i === 0 ? ["#FBBF24", "251,191,36"] : i === 1 ? ["#22D3EE", "34,211,238"] : ["var(--text-muted)", "142,143,166"];
+      const c = i === 0 ? ["#FBBF24", "251,191,36"] : i === 1 ? ["var(--accent)", "var(--accent-rgb)"] : ["var(--text-muted)", "142,143,166"];
       return `<span style="font-size:13px;font-weight:700;color:${c[0]};background:rgba(${c[1]},.08);border:1px solid rgba(${c[1]},.35);border-radius:99px;padding:8px 14px">${i + 1}. ${escHtml(name)}</span>`;
     }).join("")}</div></div>`;
   } else {
@@ -4838,7 +4838,7 @@ function poolCardBase(S: State, p: Detail, manage: boolean, poolFormat: "surviva
   const tallies = poolTallies(log, p.id);
   const head = (label: string) => `<td style="padding:6px 4px;text-align:right">${label}</td>`;
   const num = (v: string | number) => `<td style="padding:7px 4px;text-align:right;color:var(--text-muted)">${v}</td>`;
-  const strong = (v: string | number) => `<td style="padding:7px 4px;text-align:right;font-weight:750;color:#22D3EE">${v}</td>`;
+  const strong = (v: string | number) => `<td style="padding:7px 4px;text-align:right;font-weight:750;color:var(--accent)">${v}</td>`;
   // Championnat : J G P (Diff.) Pts — Survival : V Pts (barème) — bracket de poule : J V D et différence de manches.
   const columns = isRR ? `${head("J")}${head("G")}${withDraws ? head("N") : ""}${head("P")}${hasGd ? head("Diff.") : ""}${head("Pts")}`
     : bareme ? `${head("V")}${head("Pts")}` : `${head("J")}${head("V")}${head("D")}${head("+/−")}`;
@@ -4876,7 +4876,7 @@ function poolsPager(S: State, t: Detail, manage: boolean, pools: Detail[]): stri
   const chips = pools.map((pp, i) => {
     const on = i === idx;
     const state = pp.done ? "✓" : pp.current ? "●" : "";
-    return `<button data-poolnav="${i}" class="qchip${on ? " on" : ""}" aria-pressed="${on}" style="white-space:nowrap">${escHtml(String(pp.name).replace(/^Poule\s+/i, "") || String(i + 1))}${state ? ` <span style="font-size:10px;opacity:.85;color:${pp.done ? "#34D399" : "#22D3EE"}">${state}</span>` : ""}</button>`;
+    return `<button data-poolnav="${i}" class="qchip${on ? " on" : ""}" aria-pressed="${on}" style="white-space:nowrap">${escHtml(String(pp.name).replace(/^Poule\s+/i, "") || String(i + 1))}${state ? ` <span style="font-size:10px;opacity:.85;color:${pp.done ? "#34D399" : "var(--accent)"}">${state}</span>` : ""}</button>`;
   }).join("");
   const nav = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
     ${arrow("prev", idx === 0)}
@@ -4894,9 +4894,9 @@ function poolsPager(S: State, t: Detail, manage: boolean, pools: Detail[]): stri
  * spectateur (on voit quel match est le prochain à se jouer), seul le clic pour le rapporter est
  * réservé à l'organisateur (géré séparément par l'appelant via `manage`). */
 function matchVisual(m: Detail, active: boolean): { border: string; badgeText: string; badgeColor: string; bg: string } {
-  if (active) return { border: "1px solid #22D3EE", badgeText: "En direct", badgeColor: "#22D3EE", bg: "rgba(34,211,238,.07)" };
+  if (active) return { border: "1px solid var(--accent)", badgeText: "En direct", badgeColor: "var(--accent)", bg: "rgba(var(--accent-rgb),.07)" };
   if (m.winnerId) return { border: "1px solid rgba(52,211,153,.3)", badgeText: "Joué", badgeColor: "#34D399", bg: "var(--surface-5)" };
-  if (m.playable) return { border: "1px dashed rgba(34,211,238,.4)", badgeText: "À lancer", badgeColor: "#22D3EE", bg: "var(--surface-5)" };
+  if (m.playable) return { border: "1px dashed rgba(var(--accent-rgb),.4)", badgeText: "À lancer", badgeColor: "var(--accent)", bg: "var(--surface-5)" };
   return { border: "1px dashed #2c2c3d", badgeText: "À venir", badgeColor: "var(--text-faint)", bg: "var(--surface-5)" };
 }
 function matchLine(name: string | null, win: boolean, playable: boolean, matchId: string, manage: boolean, score: number | null = null): string {
@@ -4946,7 +4946,7 @@ function finalsStartPanel(S: State, t: Detail, manage: boolean): string {
       <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap"><select id="next-stage-pools" style="${adminInp};margin-top:0;width:auto;padding:8px 12px">${Array.from({ length: maxPools }, (_, i) => { const n = i + 1, lo = Math.floor(q / n), hi = Math.ceil(q / n); return `<option value="${n}">${n} poule${i ? "s" : ""} de ${lo === hi ? lo : `${lo} à ${hi}`}</option>`; }).join("")}</select><button data-nextstage="${t.id}" style="background:transparent;border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Lancer ce second tour</button><button data-stageopen="1" style="background:transparent;border:0;color:var(--text-muted);font-size:12.5px;cursor:pointer;font-family:inherit">Annuler</button></div>
     </div>`;
   return `<div style="text-align:center;margin:24px 0">
-      <div style="margin-bottom:10px"><button data-finals-start="${t.id}" ${S.detailBusy ? "disabled" : ""} style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 24px;font-weight:750;font-size:15px;cursor:pointer;box-shadow:0 0 30px rgba(34,211,238,.22)">${ic(I.crown)}Lancer la phase finale (${finalsLabel})</button></div>
+      <div style="margin-bottom:10px"><button data-finals-start="${t.id}" ${S.detailBusy ? "disabled" : ""} style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px 24px;font-weight:750;font-size:15px;cursor:pointer;box-shadow:0 0 30px rgba(var(--accent-rgb),.22)">${ic(I.crown)}Lancer la phase finale (${finalsLabel})</button></div>
       <div><button data-preview="${t.id}|finals" style="background:transparent;border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Aperçu de la phase finale</button></div>
       ${another}
     </div>`;
@@ -5026,11 +5026,11 @@ function matchQueuePanel(t: Detail, actives: ActiveMatch[]): string {
   const items = queueItemsOf(t, actives);
   if (!items.length) return "";
   return `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden;margin-top:16px">
-    <div style="display:flex;align-items:center;gap:9px;padding:12px 15px;border-bottom:1px solid var(--surface-4)"><span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted)">File d'attente</span><span style="flex:1"></span><button data-launchnext="${t.id}" title="Lance le prochain match, lui donne le premier poste libre et prévient les joueurs par e-mail" style="background:#22D3EE;color:#04222a;border:0;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer">Lancer le suivant</button><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-faint)">${items.length}</span></div>
+    <div style="display:flex;align-items:center;gap:9px;padding:12px 15px;border-bottom:1px solid var(--surface-4)"><span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted)">File d'attente</span><span style="flex:1"></span><button data-launchnext="${t.id}" title="Lance le prochain match, lui donne le premier poste libre et prévient les joueurs par e-mail" style="background:var(--accent);color:#04222a;border:0;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer">Lancer le suivant</button><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-faint)">${items.length}</span></div>
     <div style="padding:6px 12px 12px">${[...items].sort((a, b) => Number(b.id === t.streamMatchKey) - Number(a.id === t.streamMatchKey)).map((it) => {
       const station = t.stations?.[it.id];
       const onStream = it.id === t.streamMatchKey;
-      return `<div style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--surface-3)">${onStream ? `<span title="À l'antenne" style="color:#F43F7E;flex:none">${ic(I.tv, 13)}</span>` : ""}<span style="font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.label}</span>${t.matchPlans?.[it.id] ? `<span style="font-size:10px;font-weight:750;color:#FBBF24;flex:none">${escHtml(whenText(t.matchPlans[it.id]))}</span>` : ""}${station ? `<span style="font-size:10px;font-weight:750;color:var(--text-muted);background:var(--surface-3);border:1px solid var(--border);border-radius:99px;padding:2px 8px;flex:none">${escHtml(station)}</span>` : ""}<span data-activematch="${it.id}" style="font-size:11px;font-weight:750;color:#22D3EE;cursor:pointer;flex:none">Lancer</span></div>`;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--surface-3)">${onStream ? `<span title="À l'antenne" style="color:var(--accent-3);flex:none">${ic(I.tv, 13)}</span>` : ""}<span style="font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.label}</span>${t.matchPlans?.[it.id] ? `<span style="font-size:10px;font-weight:750;color:#FBBF24;flex:none">${escHtml(whenText(t.matchPlans[it.id]))}</span>` : ""}${station ? `<span style="font-size:10px;font-weight:750;color:var(--text-muted);background:var(--surface-3);border:1px solid var(--border);border-radius:99px;padding:2px 8px;flex:none">${escHtml(station)}</span>` : ""}<span data-activematch="${it.id}" style="font-size:11px;font-weight:750;color:var(--accent);cursor:pointer;flex:none">Lancer</span></div>`;
     }).join("")}</div>
   </div>`;
 }
@@ -5051,7 +5051,7 @@ function regieRosterMini(S: State, t: Detail): string {
       <span data-regiepanel="paiements" style="font-size:11px;font-weight:750;color:#FBBF24;cursor:pointer;flex:none">Traiter</span>
     </div>` : "";
   return `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:13px 14px">
-    <div style="display:flex;align-items:center;gap:9px"><span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted)">Joueurs</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-faint)">${roster.length}</span>${dqCount ? `<span style="font-size:10px;font-weight:750;color:#FB7185">${dqCount} disqualifié${dqCount > 1 ? "s" : ""}</span>` : ""}<span style="flex:1"></span><span data-regiepanel="joueurs" style="font-size:11px;font-weight:700;color:#22D3EE;cursor:pointer">Voir tout</span></div>
+    <div style="display:flex;align-items:center;gap:9px"><span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted)">Joueurs</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-faint)">${roster.length}</span>${dqCount ? `<span style="font-size:10px;font-weight:750;color:#FB7185">${dqCount} disqualifié${dqCount > 1 ? "s" : ""}</span>` : ""}<span style="flex:1"></span><span data-regiepanel="joueurs" style="font-size:11px;font-weight:700;color:var(--accent);cursor:pointer">Voir tout</span></div>
     ${rows || `<div style="font-size:11px;color:var(--text-faint);margin-top:6px">Renommer, disqualifier, ajuster les points — sans quitter la régie.</div>`}
     ${alert}
   </div>`;
@@ -5071,16 +5071,16 @@ function matchScoreControl(S: State, t: Detail, active: ActiveMatch): string {
   const savedSets = S.matchSets[key] || [];
   const setsBox = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px">
     ${savedSets.map((x, i) => `<button data-setdel="${key}|${i}" title="Retirer ce set" style="display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;background:var(--surface-4);border:1px solid var(--border);color:var(--text);border-radius:99px;padding:4px 10px;cursor:pointer">Set ${i + 1} : ${x[0]}–${x[1]} ${ic(I.x, 10)}</button>`).join("")}
-    <button data-setadd="${key}" title="Garde ce score comme un set et saisis le suivant" style="background:transparent;border:1px dashed var(--border-strong);color:#22D3EE;border-radius:99px;padding:4px 11px;font-size:11.5px;font-weight:750;cursor:pointer">+ Ajouter un set</button>
+    <button data-setadd="${key}" title="Garde ce score comme un set et saisis le suivant" style="background:transparent;border:1px dashed var(--border-strong);color:var(--accent);border-radius:99px;padding:4px 11px;font-size:11.5px;font-weight:750;cursor:pointer">+ Ajouter un set</button>
     ${savedSets.length ? `<span style="font-size:12px;color:var(--text-muted);font-weight:700">Résultat : ${st.a}–${st.b} ${t.setsMode === "aggregate" ? "(total)" : st.sets.length > 1 ? "(sets)" : ""}</span>` : ""}
   </div>`;
   const side = (name: string, score: number, k: "a" | "b") => `
     <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surface-5);border:1px solid var(--border);flex:1 1 230px;min-width:0">
-      <span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-4);font-size:11px;font-weight:800;color:#22D3EE;flex:none">${escHtml(name).charAt(0).toUpperCase()}</span>
+      <span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-4);font-size:11px;font-weight:800;color:var(--accent);flex:none">${escHtml(name).charAt(0).toUpperCase()}</span>
       <b style="font-size:13.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(name)}</b>
       <button data-scorestep="${key}|${k}|-1" style="display:grid;place-items:center;width:26px;height:26px;border-radius:7px;border:1px solid var(--border-strong);background:transparent;color:var(--text-muted);font-size:15px;font-weight:700;cursor:pointer;flex:none">–</button>
       <span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;min-width:22px;text-align:center">${score}</span>
-      <button data-scorestep="${key}|${k}|1" style="display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#22D3EE;color:#04222a;font-size:15px;font-weight:800;border:0;cursor:pointer;flex:none">+</button>
+      <button data-scorestep="${key}|${k}|1" style="display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--accent);color:#04222a;font-size:15px;font-weight:800;border:0;cursor:pointer;flex:none">+</button>
     </div>`;
   const stationVal = (t.stations && t.stations[key]) || "";
   const stationField = `<span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%">
@@ -5098,31 +5098,31 @@ function matchScoreControl(S: State, t: Detail, active: ActiveMatch): string {
   // différentes peuvent être en cours en même temps, il faut voir de quelle poule vient chaque panneau.
   const poolIdx = active.kind === "pool" ? (t.pools || []).findIndex((pp: Detail) => pp.id === active.poolId) : -1;
   const poolChip = poolIdx >= 0
-    ? `<button data-poolnav="${poolIdx}" title="Afficher cette poule" style="flex:none;display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#7C82FF;background:rgba(124,130,255,.12);border:1px solid rgba(124,130,255,.45);border-radius:99px;padding:3px 10px;cursor:pointer">${escHtml(String(t.pools[poolIdx].name))}</button>`
+    ? `<button data-poolnav="${poolIdx}" title="Afficher cette poule" style="flex:none;display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--accent-2);background:rgba(var(--accent-2-rgb),.12);border:1px solid rgba(var(--accent-2-rgb),.45);border-radius:99px;padding:3px 10px;cursor:pointer">${escHtml(String(t.pools[poolIdx].name))}</button>`
     : "";
   const onStream = t.streamMatchKey === key;
-  const streamBtn = `<button data-streammatch="${t.id}|${key}|${onStream ? "0" : "1"}" title="${onStream ? "Retirer de l'antenne" : "Marquer à l'antenne (mis en avant sur l'écran de diffusion)"}" style="display:inline-flex;align-items:center;gap:5px;flex:none;background:${onStream ? "#F43F7E" : "transparent"};border:1px solid ${onStream ? "#F43F7E" : "var(--border-strong)"};color:${onStream ? "#fff" : "var(--text-muted)"};border-radius:7px;padding:5px 9px;font-size:10.5px;font-weight:700;cursor:pointer">${ic(I.tv, 12)}${onStream ? "À l'antenne" : "Stream"}</button>`;
-  return `<div style="border:1px solid ${onStream ? "#F43F7E" : "rgba(34,211,238,.4)"};border-radius:12px;background:rgba(34,211,238,.05);overflow:hidden">
-    <div style="display:flex;align-items:center;gap:9px;padding:12px 15px;border-bottom:1px solid rgba(34,211,238,.22);flex-wrap:wrap">
-      <span style="width:6px;height:6px;border-radius:50%;background:#22D3EE;animation:blink 1.2s infinite"></span>
-      <span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;flex:1">Match en cours</span>
+  const streamBtn = `<button data-streammatch="${t.id}|${key}|${onStream ? "0" : "1"}" title="${onStream ? "Retirer de l'antenne" : "Marquer à l'antenne (mis en avant sur l'écran de diffusion)"}" style="display:inline-flex;align-items:center;gap:5px;flex:none;background:${onStream ? "var(--accent-3)" : "transparent"};border:1px solid ${onStream ? "var(--accent-3)" : "var(--border-strong)"};color:${onStream ? "#fff" : "var(--text-muted)"};border-radius:7px;padding:5px 9px;font-size:10.5px;font-weight:700;cursor:pointer">${ic(I.tv, 12)}${onStream ? "À l'antenne" : "Stream"}</button>`;
+  return `<div style="border:1px solid ${onStream ? "var(--accent-3)" : "rgba(var(--accent-rgb),.4)"};border-radius:12px;background:rgba(var(--accent-rgb),.05);overflow:hidden">
+    <div style="display:flex;align-items:center;gap:9px;padding:12px 15px;border-bottom:1px solid rgba(var(--accent-rgb),.22);flex-wrap:wrap">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span>
+      <span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);flex:1">Match en cours</span>
       ${poolChip}
       ${t.matchFormatLabel ? `<span style="font-size:10px;font-weight:800;letter-spacing:.6px;color:var(--text-muted);background:var(--surface-3);border:1px solid var(--border);border-radius:99px;padding:3px 9px">${escHtml(t.matchFormatLabel)}</span>` : ""}
-      ${stationVal ? `<span style="font-size:10px;font-weight:800;color:#04222a;background:#22D3EE;border-radius:99px;padding:3px 9px">${escHtml(stationVal)}</span>` : ""}
+      ${stationVal ? `<span style="font-size:10px;font-weight:800;color:#04222a;background:var(--accent);border-radius:99px;padding:3px 9px">${escHtml(stationVal)}</span>` : ""}
       ${startedAt ? timerChip : ""}
       <button data-matchclose="${key}" title="Retirer de la régie (reste jouable, revient dans la file d'attente)" style="display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:transparent;border:0;color:var(--text-faint);cursor:pointer;flex:none">${ic(I.x, 12)}</button>
     </div>
     <div style="padding:14px">
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${side(active.aName, sa, "a")}${side(active.bName, sb, "b")}</div>${setsBox}
-      <div style="display:flex;justify-content:center;margin-top:12px"><button data-matchvalidate="${key}" ${canValidate ? "" : "disabled"} style="display:flex;align-items:center;justify-content:center;gap:8px;background:${canValidate ? (asDraw ? "#22D3EE" : "#22D3EE") : "var(--surface-4)"};color:${canValidate ? "#04222a" : "var(--text-faint)"};border:0;border-radius:9px;padding:11px 20px;font-weight:800;font-size:13px;cursor:${canValidate ? "pointer" : "default"}">${asDraw ? `Valider le match nul (${st.a}–${st.b})` : "Valider le vainqueur"}</button></div>
-      <button type="button" data-matchtools="${key}" aria-expanded="${S.matchTools === key}" style="display:block;width:100%;margin-top:12px;background:transparent;border:0;border-top:1px solid rgba(34,211,238,.18);color:var(--text-muted);font-family:inherit;font-size:11.5px;font-weight:700;padding:10px 0 0;cursor:pointer">Poste, chrono, forfait… <span aria-hidden="true">${S.matchTools === key ? "▴" : "▾"}</span></button>
+      <div style="display:flex;justify-content:center;margin-top:12px"><button data-matchvalidate="${key}" ${canValidate ? "" : "disabled"} style="display:flex;align-items:center;justify-content:center;gap:8px;background:${canValidate ? (asDraw ? "var(--accent)" : "var(--accent)") : "var(--surface-4)"};color:${canValidate ? "#04222a" : "var(--text-faint)"};border:0;border-radius:9px;padding:11px 20px;font-weight:800;font-size:13px;cursor:${canValidate ? "pointer" : "default"}">${asDraw ? `Valider le match nul (${st.a}–${st.b})` : "Valider le vainqueur"}</button></div>
+      <button type="button" data-matchtools="${key}" aria-expanded="${S.matchTools === key}" style="display:block;width:100%;margin-top:12px;background:transparent;border:0;border-top:1px solid rgba(var(--accent-rgb),.18);color:var(--text-muted);font-family:inherit;font-size:11.5px;font-weight:700;padding:10px 0 0;cursor:pointer">Poste, chrono, forfait… <span aria-hidden="true">${S.matchTools === key ? "▴" : "▾"}</span></button>
       <div style="display:${S.matchTools === key ? "block" : "none"}">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">${streamBtn}${startedAt ? "" : timerChip}<button data-notifymatch="${t.id}|${key}" title="Prévenir les deux joueurs par e-mail (avec leur poste)" style="flex:none;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:7px;padding:5px 8px;font-size:10.5px;font-weight:700;cursor:pointer">Prévenir</button></div>
       <div style="margin-top:8px">${stationField}</div>
       <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-faint);font-weight:750;margin-top:12px">Déclarer forfait</div>
       <div style="display:flex;gap:8px;margin-top:6px">
-        <button data-matchforfeit="${key}|a" style="flex:1;text-align:center;border:1px solid rgba(244,63,126,.4);color:#F43F7E;background:transparent;border-radius:8px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(active.aName)}</button>
-        <button data-matchforfeit="${key}|b" style="flex:1;text-align:center;border:1px solid rgba(244,63,126,.4);color:#F43F7E;background:transparent;border-radius:8px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(active.bName)}</button>
+        <button data-matchforfeit="${key}|a" style="flex:1;text-align:center;border:1px solid rgba(var(--accent-3-rgb),.4);color:var(--accent-3);background:transparent;border-radius:8px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(active.aName)}</button>
+        <button data-matchforfeit="${key}|b" style="flex:1;text-align:center;border:1px solid rgba(var(--accent-3-rgb),.4);color:var(--accent-3);background:transparent;border-radius:8px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(active.bName)}</button>
       </div>
       </div>
     </div>
@@ -5316,8 +5316,8 @@ function regieRoundStatusRows(rounds: { label: string; matches: Detail[] }[]): s
     const allDone = doneCount === r.matches.length;
     const anyPlayable = r.matches.some((m: Detail) => m.playable);
     const statusLabel = allDone ? "terminée" : anyPlayable ? `en cours · ${doneCount}/${r.matches.length}` : "à venir";
-    const color = allDone ? "#34D399" : anyPlayable ? "#22D3EE" : "var(--text-faint)";
-    return `<div style="display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;${anyPlayable ? "background:rgba(34,211,238,.06)" : ""}">
+    const color = allDone ? "#34D399" : anyPlayable ? "var(--accent)" : "var(--text-faint)";
+    return `<div style="display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;${anyPlayable ? "background:rgba(var(--accent-rgb),.06)" : ""}">
       <span style="display:grid;place-items:center;width:19px;height:19px;border-radius:50%;${allDone ? "background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);color:#34D399" : "border:1px solid var(--border-strong);color:var(--text-faint)"};font-size:9px;flex:none">${allDone ? ic(I.plus, 9) : ""}</span>
       <span style="font-size:12.5px;color:${anyPlayable ? "var(--text)" : "var(--text-muted)"};font-weight:${anyPlayable ? 700 : 500};flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.label)}</span>
       <span style="font-size:11px;color:${color};flex:none;white-space:nowrap">${statusLabel}</span>
@@ -5330,11 +5330,11 @@ function regiePoolStatusRows(t: Detail, activePoolIds: Set<string>): string {
   return pools.map((p: Detail) => {
     const isActive = activePoolIds.has(p.id);
     const statusLabel = p.done ? "terminée" : p.current ? "en cours" : "à venir";
-    const color = p.done ? "#34D399" : p.current ? "#22D3EE" : "var(--text-faint)";
+    const color = p.done ? "#34D399" : p.current ? "var(--accent)" : "var(--text-faint)";
     // Toutes les poules sont cliquables (pas seulement celle en cours) : une poule terminée reste
     // consultable — sans ça, impossible de revoir ses résultats une fois passée à la suivante.
-    return `<div data-viewpool="${p.id}" style="display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;${isActive ? "background:rgba(34,211,238,.08)" : ""}">
-      <span style="display:grid;place-items:center;width:19px;height:19px;border-radius:50%;${p.done ? "background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);color:#34D399" : p.current ? "background:#22D3EE;color:#04222a" : "border:1px solid var(--border-strong);color:var(--text-faint)"};font-size:10px;font-weight:700;flex:none">${p.done ? ic(I.plus, 9) : "•"}</span>
+    return `<div data-viewpool="${p.id}" style="display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;${isActive ? "background:rgba(var(--accent-rgb),.08)" : ""}">
+      <span style="display:grid;place-items:center;width:19px;height:19px;border-radius:50%;${p.done ? "background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);color:#34D399" : p.current ? "background:var(--accent);color:#04222a" : "border:1px solid var(--border-strong);color:var(--text-faint)"};font-size:10px;font-weight:700;flex:none">${p.done ? ic(I.plus, 9) : "•"}</span>
       <span style="font-size:12.5px;color:${p.current ? "var(--text)" : "var(--text-muted)"};font-weight:${p.current ? 700 : 500};flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name)}</span>
       <span style="font-size:11px;color:${color};flex:none;white-space:nowrap">${statusLabel}</span>
     </div>`;
@@ -5367,9 +5367,9 @@ function regieRail(S: State, t: Detail, manage: boolean, actives: ActiveMatch[])
     body = `<div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-faint);font-weight:800;padding:0 8px 8px">Phase 1 · poules</div>${regiePoolStatusRows(t, activePoolIds)}`;
     if (t.finals) {
       const rounds = t.finals.format === "double" ? t.finals.wb : t.finals.format === "roundrobin" ? null : t.finals.rounds;
-      body += `<div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#7C82FF;font-weight:800;padding:12px 8px 6px">Phase 2 · finale</div>${rounds ? regieRoundStatusRows(rounds) : `<div style="padding:8px 10px;font-size:12px;color:var(--text-muted)">Round Robin en cours</div>`}`;
+      body += `<div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent-2);font-weight:800;padding:12px 8px 6px">Phase 2 · finale</div>${rounds ? regieRoundStatusRows(rounds) : `<div style="padding:8px 10px;font-size:12px;color:var(--text-muted)">Round Robin en cours</div>`}`;
     } else if (t.allPoolsDone) {
-      body += `<div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#7C82FF;font-weight:800;padding:12px 8px 6px">Phase 2 · finale</div><div style="padding:8px 10px;font-size:12px;color:#63C6DA">Poules terminées — à lancer</div>`;
+      body += `<div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent-2);font-weight:800;padding:12px 8px 6px">Phase 2 · finale</div><div style="padding:8px 10px;font-size:12px;color:#63C6DA">Poules terminées — à lancer</div>`;
     }
   }
   // Barème (cagnotte à respecter) : ne concerne que Survival. Les autres formats n'ont rien à y
@@ -5409,14 +5409,14 @@ function regieTopBanner(S: State, t: Detail): string {
     </div>
     <span style="width:1px;height:32px;background:var(--surface-4)"></span>` : "";
   // Placé juste avant la cagnotte (Survival) ou à droite du titre (autres formats).
-  const boardBtn = `<button data-regiepanel="suivi" title="Matchs appelés, en cours et terminés ; message aux joueurs" style="flex:none;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.5);color:#22D3EE;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:750;cursor:pointer">Suivi</button>`;
+  const boardBtn = `<button data-regiepanel="suivi" title="Matchs appelés, en cours et terminés ; message aux joueurs" style="flex:none;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.5);color:var(--accent);border-radius:8px;padding:7px 12px;font-size:12px;font-weight:750;cursor:pointer">Suivi</button>`;
   const orgBtn = `<button data-regiepanel="organisation" title="Annonces, co-administrateurs et journal" style="flex:none;background:transparent;border:1px solid var(--border-strong);color:#FBBF24;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:750;cursor:pointer">Organisation</button>`;
-  return `<div class="regie-banner" style="display:flex;align-items:center;gap:16px;padding:0 26px;height:70px;border-bottom:1px solid var(--surface-3);background:linear-gradient(90deg,rgba(34,211,238,.07),transparent 46%)">
+  return `<div class="regie-banner" style="display:flex;align-items:center;gap:16px;padding:0 26px;height:70px;border-bottom:1px solid var(--surface-3);background:linear-gradient(90deg,rgba(var(--accent-rgb),.07),transparent 46%)">
     <button data-back="1" style="display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);flex:none;cursor:pointer">${icBack(14)}</button>
     <div style="min-width:0">
       <div style="display:flex;align-items:center;gap:10px">
         <h1 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px">${escHtml(t.name)}</h1>
-        <span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#04222a;background:#22D3EE;border-radius:99px;padding:4px 9px;flex:none"><span style="width:5px;height:5px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>${t.publication === "DRAFT" ? "Essai" : "En direct"}</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 9px;flex:none"><span style="width:5px;height:5px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>${t.publication === "DRAFT" ? "Essai" : "En direct"}</span>
       </div>
       <div style="font-size:12px;color:var(--text-muted);margin-top:3px">${[t.game, t.format, t.matchFormatLabel].filter(Boolean).map((v: string) => escHtml(v)).join(" · ")}</div>
     </div>
@@ -5433,7 +5433,7 @@ function regieTopBanner(S: State, t: Detail): string {
 /** Centre de régie pour Battle Royale — même contenu que la page publique (battleRoyaleCenter), avec les contrôles d'organisateur. */
 function battleRoyaleRegieCenter(S: State, t: Detail): string {
   return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
-      <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:4px 10px">${t.finals.rank && t.finals.rank !== "points" ? "Course" : t.finals.heats ? "Free For All" : "Battle Royale"}</div>
+      <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">${t.finals.rank && t.finals.rank !== "points" ? "Course" : t.finals.heats ? "Free For All" : "Battle Royale"}</div>
       <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Résultats &amp; classement</h2></div>
     </div>
     <div style="padding:18px 28px 30px">${battleRoyaleCenter(S, t, true)}</div>`;
@@ -5447,7 +5447,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
   // Une fois en phase finale, les poules qui y ont mené ne doivent pas devenir inconsultables pour
   // autant — troisième onglet du même sélecteur "Arbre/Liste" plutôt qu'un écran séparé à chercher.
   const hasPools = Array.isArray(t.pools) && t.pools.length > 0;
-  const poolsToggleBtn = hasPools ? `<span data-bracketview="pools" style="font-size:11.5px;font-weight:${S.bracketView === "pools" ? 750 : 700};color:${S.bracketView === "pools" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "pools" ? "#22D3EE" : "transparent"};border:1px solid ${S.bracketView === "pools" ? "#22D3EE" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Poules</span>` : "";
+  const poolsToggleBtn = hasPools ? `<span data-bracketview="pools" style="font-size:11.5px;font-weight:${S.bracketView === "pools" ? 750 : 700};color:${S.bracketView === "pools" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "pools" ? "var(--accent)" : "transparent"};border:1px solid ${S.bracketView === "pools" ? "var(--accent)" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Poules</span>` : "";
   const poolsGrid = poolsPager(S, t, manage, t.pools || []);
 
   const champ = t.finals?.champion && !t.finalRanking
@@ -5457,13 +5457,13 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
   if (t.finals && (t.finals.format === "single" || t.finals.format === "double")) {
     const rounds = t.finals.format === "single" ? t.finals.rounds : t.finals.wb;
     const viewToggle = `<div style="display:flex;gap:7px">
-      <span data-bracketview="tree" style="font-size:11.5px;font-weight:${S.bracketView === "tree" ? 750 : 700};color:${S.bracketView === "tree" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "tree" ? "#22D3EE" : "transparent"};border:1px solid ${S.bracketView === "tree" ? "#22D3EE" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Arbre</span>
-      <span data-bracketview="list" style="font-size:11.5px;font-weight:${S.bracketView === "list" ? 750 : 700};color:${S.bracketView === "list" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "list" ? "#22D3EE" : "transparent"};border:1px solid ${S.bracketView === "list" ? "#22D3EE" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Liste des matchs</span>
+      <span data-bracketview="tree" style="font-size:11.5px;font-weight:${S.bracketView === "tree" ? 750 : 700};color:${S.bracketView === "tree" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "tree" ? "var(--accent)" : "transparent"};border:1px solid ${S.bracketView === "tree" ? "var(--accent)" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Arbre</span>
+      <span data-bracketview="list" style="font-size:11.5px;font-weight:${S.bracketView === "list" ? 750 : 700};color:${S.bracketView === "list" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "list" ? "var(--accent)" : "transparent"};border:1px solid ${S.bracketView === "list" ? "var(--accent)" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Liste des matchs</span>
       ${poolsToggleBtn}
     </div>`;
     if (S.bracketView === "pools") {
       return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
-          <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:4px 10px">Phase 1</div>
+          <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1</div>
           <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Poules</h2></div>
           <span style="flex:1"></span>${viewToggle}
         </div>
@@ -5489,7 +5489,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
           </div>`
         : "";
     return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
-        <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:4px 10px">${t.finals.format === "double" ? "Double élimination" : "Élimination simple"}</div>
+        <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">${t.finals.format === "double" ? "Double élimination" : "Élimination simple"}</div>
         <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Arbre de la phase finale</h2></div>
         <span style="flex:1"></span>${viewToggle}
       </div>
@@ -5506,12 +5506,12 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
     const showDiff = isSwiss || t.countGoalDiff !== false;
     // J/G/P (joués/gagnés/perdus) : même tableau de championnat que les poules Round Robin — le Swiss
     // n'a pas de notion de "perdus" comparable (byes, rondes variables), il garde sa colonne V seule.
-    const standings = `<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:20px"><thead><tr style="color:var(--text-faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px"><td style="padding:6px 8px">#</td><td style="padding:6px 8px">Joueur</td>${isSwiss ? `<td style="padding:6px 8px;text-align:right">V</td><td style="padding:6px 8px;text-align:right">N</td><td style="padding:6px 8px;text-align:right">D</td>` : `<td style="padding:6px 8px;text-align:right">J</td><td style="padding:6px 8px;text-align:right">G</td><td style="padding:6px 8px;text-align:right">N</td><td style="padding:6px 8px;text-align:right">P</td>`}${showDiff ? `<td style="padding:6px 8px;text-align:right">${isSwiss ? "Buchholz" : "Diff."}</td>` : ""}<td style="padding:6px 8px;text-align:right">Pts</td></tr></thead><tbody>${t.finals.standings.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:7px 8px;color:var(--text-faint);font-family:'Bebas Neue',sans-serif;font-size:16px">${i + 1}</td><td style="padding:7px 8px;font-weight:600">${escHtml(r.name)}${tieButtons(t.finals.standings, i, manage)}</td>${isSwiss ? `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.draws ?? 0}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.losses ?? 0}</td>` : `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.played}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.draws ?? 0}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.losses}</td>`}${showDiff ? `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${isSwiss ? r.buchholz : (r.gd > 0 ? "+" : "") + r.gd}</td>` : ""}<td style="padding:7px 8px;text-align:right;font-weight:750;color:#22D3EE">${r.pts}</td></tr>`).join("")}</tbody></table>`;
+    const standings = `<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:20px"><thead><tr style="color:var(--text-faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px"><td style="padding:6px 8px">#</td><td style="padding:6px 8px">Joueur</td>${isSwiss ? `<td style="padding:6px 8px;text-align:right">V</td><td style="padding:6px 8px;text-align:right">N</td><td style="padding:6px 8px;text-align:right">D</td>` : `<td style="padding:6px 8px;text-align:right">J</td><td style="padding:6px 8px;text-align:right">G</td><td style="padding:6px 8px;text-align:right">N</td><td style="padding:6px 8px;text-align:right">P</td>`}${showDiff ? `<td style="padding:6px 8px;text-align:right">${isSwiss ? "Buchholz" : "Diff."}</td>` : ""}<td style="padding:6px 8px;text-align:right">Pts</td></tr></thead><tbody>${t.finals.standings.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:7px 8px;color:var(--text-faint);font-family:'Bebas Neue',sans-serif;font-size:16px">${i + 1}</td><td style="padding:7px 8px;font-weight:600">${escHtml(r.name)}${tieButtons(t.finals.standings, i, manage)}</td>${isSwiss ? `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.draws ?? 0}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.losses ?? 0}</td>` : `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.played}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.draws ?? 0}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.losses}</td>`}${showDiff ? `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${isSwiss ? r.buchholz : (r.gd > 0 ? "+" : "") + r.gd}</td>` : ""}<td style="padding:7px 8px;text-align:right;font-weight:750;color:var(--accent)">${r.pts}</td></tr>`).join("")}</tbody></table>`;
     const label = isSwiss ? `Ronde ${t.finals.rounds.length}/${t.finals.roundCount}` : `${t.finals.matches.filter((m: Detail) => m.winnerId).length}/${t.finals.matches.length} matchs joués`;
     const rrBackBtn = `<span data-bracketview="tree" style="font-size:11.5px;font-weight:700;color:var(--text-muted);background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer">${isSwiss ? "Classement Swiss" : "Round Robin"}</span>`;
     if (S.bracketView === "pools" && hasPools) {
       return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
-          <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:4px 10px">Phase 1</div>
+          <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1</div>
           <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Poules</h2></div>
           <span style="flex:1"></span><div style="display:flex;gap:7px">${rrBackBtn}${poolsToggleBtn}</div>
         </div>
@@ -5521,7 +5521,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
       ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${t.finals.rounds[t.finals.rounds.length - 1].matches.map((m: Detail) => matchBox(m, manage, logByMatchId(t.log))).join("")}</div>`
       : journeeCalendar(t.finals.standings.map((r: Detail) => ({ id: r.id, name: r.name })), t.finals.matches, manage, (m) => m.playable ? `data-activematch="${m.matchId}"` : null, false, logByMatchId(t.log));
     return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
-        <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:4px 10px">${label}</div>
+        <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">${label}</div>
         <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${isSwiss ? "Classement Swiss" : "Round Robin"}</h2></div>
         <span style="flex:1"></span>${hasPools ? `<div style="display:flex;gap:7px">${poolsToggleBtn}</div>` : ""}
       </div>
@@ -5534,7 +5534,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
     // réunit tous les qualifiés — même carte que n'importe quelle poule, pas de bracket à tracer.
     const p = t.pools[0];
     return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
-        <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:4px 10px">Phase finale</div>
+        <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase finale</div>
         <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Survival</h2></div>
         <span style="flex:1"></span>
       </div>
@@ -5549,7 +5549,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
   const pools: Detail[] = Array.isArray(t.pools) ? t.pools : [];
   return `<div style="padding:22px 28px 30px">
     <div style="display:flex;align-items:flex-end;gap:14px;margin-bottom:18px">
-      <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:4px 10px">Phase 1 · poules</div>
+      <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1 · poules</div>
       <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Poules</h2></div>
     </div>
     ${pools.length
@@ -5568,7 +5568,7 @@ function regieScoringForm(t: Detail): string {
     <span style="flex:1;font-size:13px">${label}${key === "streakBonus" ? ` (${t.streakLength || 5} victoires d'affilée)` : ""}</span>
     <input id="ls-${key}" type="number" min="0" step="0.25" value="${(t.scoring as Record<string, number>)[key]}" style="width:80px;text-align:center;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:7px" />
   </div>`).join("");
-  return `<div>${rows}</div><button data-livescoresave="${t.id}" style="width:100%;margin-top:14px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:11px;font-weight:750;font-size:13.5px;cursor:pointer">Enregistrer le barème</button>`;
+  return `<div>${rows}</div><button data-livescoresave="${t.id}" style="width:100%;margin-top:14px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:11px;font-weight:750;font-size:13.5px;cursor:pointer">Enregistrer le barème</button>`;
 }
 
 /** Annonces publiées par l'organisation, visibles de tous. */
@@ -5581,14 +5581,14 @@ function announcementsBox(t: Detail, manage: boolean): string {
 function orgPanel(S: State, t: Detail): string {
   const o = S.orgData && S.orgData.tid === t.id ? S.orgData : null;
   const head = (label: string) => `<div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin:16px 0 8px">${label}</div>`;
-  const announce = `${head("Publier une annonce")}<textarea id="ann-text" rows="2" maxlength="600" placeholder="Ex. : début des quarts à 15 h, tables 1 à 4" style="${adminInp};margin-top:0;resize:vertical"></textarea><button data-annsend="1" style="margin-top:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:9px 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Publier</button>`;
+  const announce = `${head("Publier une annonce")}<textarea id="ann-text" rows="2" maxlength="600" placeholder="Ex. : début des quarts à 15 h, tables 1 à 4" style="${adminInp};margin-top:0;resize:vertical"></textarea><button data-annsend="1" style="margin-top:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:9px 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Publier</button>`;
   const qs: Detail[] = t.questions ?? [];
   const players = `${head("Joueurs")}<label style="display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.5;cursor:pointer"><input id="org-reports" type="checkbox" ${t.allowPlayerReports ? "checked" : ""} style="margin-top:3px" /><span>Les joueurs inscrits envoient eux-mêmes le score de leur match (deux envois identiques le valident ; sinon tu tranches).</span></label>
     <label style="display:block;font-size:12px;color:var(--text-muted);font-weight:650;margin-top:12px">Questions posées à l'inscription (une par ligne, 5 au plus ; ajoute * pour la rendre obligatoire)<textarea id="org-questions" rows="3" placeholder="Pseudo en jeu *&#10;Numéro WhatsApp" style="${adminInp};resize:vertical">${escHtml(qs.map((q: Detail) => `${q.label}${q.required ? " *" : ""}`).join("\n"))}</textarea></label>
-    <button data-orgplayers="1" style="margin-top:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Enregistrer</button>`;
+    <button data-orgplayers="1" style="margin-top:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Enregistrer</button>`;
   if (!o) return `${announce}${players}${head("Équipe et journal")}<button data-orgload="${t.id}" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Afficher les réponses des inscrits, les co-administrateurs et le journal</button>`;
   const admins = `${head("Co-administrateurs")}${(o.coAdmins ?? []).map((a: Detail) => `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--surface-4);font-size:13px"><span style="flex:1;min-width:0"><b>${escHtml(a.name)}</b> <span style="color:var(--text-faint)">${escHtml(a.email)}</span></span>${o.isOwner ? btnSm(`data-coadminrm="${a.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)") : ""}</div>`).join("") || `<div style="color:var(--text-faint);font-size:13px">Personne d'autre ne pilote ce tournoi.</div>`}
-    ${o.isOwner ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="coadmin-email" type="email" placeholder="E-mail d'un organisateur" style="${adminInp};margin-top:0;flex:1;min-width:200px;width:auto" /><button data-coadminadd="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:#22D3EE;border-radius:10px;padding:0 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Ajouter</button></div>` : ""}`;
+    ${o.isOwner ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="coadmin-email" type="email" placeholder="E-mail d'un organisateur" style="${adminInp};margin-top:0;flex:1;min-width:200px;width:auto" /><button data-coadminadd="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent);border-radius:10px;padding:0 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Ajouter</button></div>` : ""}`;
   const log: Detail[] = o.activity ?? [];
   const journal = `${head("Journal")}<div style="max-height:260px;overflow-y:auto">${log.map((l: Detail) => `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--surface-4);font-size:12.5px"><span style="color:var(--text-faint);flex:none;font-family:'JetBrains Mono',monospace;font-size:11px">${escHtml(whenText(new Date(l.ts).toISOString()))}</span><span style="flex:1;min-width:0">${escHtml(l.text)}</span><span style="color:var(--text-faint);flex:none">${escHtml(l.by)}</span></div>`).join("") || `<div style="color:var(--text-faint);font-size:13px">Rien pour l'instant.</div>`}</div>`;
   const answers: Detail[] = (o.answers ?? []).filter((a: Detail) => a.answers.length);
@@ -5636,7 +5636,7 @@ function poolFinalModal(S: State): string {
       <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px">Finaliser ${escHtml(p.name)}</div>
       <p style="margin:6px 0 14px;font-size:12.5px;color:var(--text-muted);line-height:1.6">Range les joueurs dans l'ordre final. Les matchs non joués de la poule sont abandonnés ; les ${p.qualify} premier${p.qualify > 1 ? "s" : ""} se qualifie${p.qualify > 1 ? "nt" : ""}. « Annuler » en régie permet de revenir en arrière.</p>
       ${p.order.map((x: Detail, i: number) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--surface-4)"><span style="width:30px;font-weight:800;color:${i < p.qualify ? "#34D399" : "var(--text-faint)"}">${i + 1}</span><span style="flex:1;min-width:0;font-weight:650;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(x.name)}</span>${arrow(i, -1, "Monter", i === 0)}${arrow(i, 1, "Descendre", i === p.order.length - 1)}</div>`).join("")}
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button data-pfcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Fermer</button><button data-pfsave="1" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer">Valider le classement</button></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button data-pfcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Fermer</button><button data-pfsave="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer">Valider le classement</button></div>
     </div>
   </div>`;
 }
@@ -5651,13 +5651,13 @@ function testRunBanner(t: Detail, manage: boolean, margin: string): string {
 function publicationBar(t: Detail): string {
   const order = ["DRAFT", "OPEN", "CLOSED"];
   const at = order.indexOf(t.publication);
-  const step = (label: string, i: number) => `<span style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:${i === at ? 800 : 650};color:${i === at ? "var(--text)" : "var(--text-faint)"}"><span style="display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:800;background:${i === at ? "#22D3EE" : i < at ? "rgba(52,211,153,.16)" : "var(--surface-4)"};color:${i === at ? "#04222a" : i < at ? "#34D399" : "var(--text-faint)"}">${i < at ? "✓" : i + 1}</span>${label}</span>`;
-  const btn = (status: string, label: string, primary: boolean) => `<button data-publish="${t.id}|${status}" style="border-radius:10px;padding:10px 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit;${primary ? "background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0" : "background:var(--surface-3);color:var(--text);border:1px solid var(--border-strong)"}">${label}</button>`;
+  const step = (label: string, i: number) => `<span style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:${i === at ? 800 : 650};color:${i === at ? "var(--text)" : "var(--text-faint)"}"><span style="display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:800;background:${i === at ? "var(--accent)" : i < at ? "rgba(52,211,153,.16)" : "var(--surface-4)"};color:${i === at ? "#04222a" : i < at ? "#34D399" : "var(--text-faint)"}">${i < at ? "✓" : i + 1}</span>${label}</span>`;
+  const btn = (status: string, label: string, primary: boolean) => `<button data-publish="${t.id}|${status}" style="border-radius:10px;padding:10px 16px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit;${primary ? "background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0" : "background:var(--surface-3);color:var(--text);border:1px solid var(--border-strong)"}">${label}</button>`;
   const [note, actions] = t.publication === "DRAFT" ? ["Visible par toi seul. Publie-le pour ouvrir les inscriptions, ou lance-le en brouillon pour l'essayer de bout en bout.", btn("OPEN", "Publier et ouvrir les inscriptions", true)]
     : t.publication === "OPEN" ? ["En ligne : les joueurs peuvent s'inscrire.", `${btn("CLOSED", "Fermer les inscriptions", true)}${btn("DRAFT", "Repasser en brouillon", false)}`]
     : ["En ligne, inscriptions fermées. Lance le tournoi quand tout est prêt.", btn("OPEN", "Rouvrir les inscriptions", false)];
   const arrow = `<span style="color:var(--text-faint)">→</span>`;
-  return `<div style="border:1px solid rgba(34,211,238,.35);border-radius:16px;background:var(--surface);padding:16px 18px;margin-bottom:20px">
+  return `<div style="border:1px solid rgba(var(--accent-rgb),.35);border-radius:16px;background:var(--surface);padding:16px 18px;margin-bottom:20px">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${step("Brouillon", 0)}${arrow}${step("Inscriptions ouvertes", 1)}${arrow}${step("Inscriptions closes", 2)}${arrow}<span style="font-size:12.5px;font-weight:650;color:var(--text-faint)">Lancement</span></div>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><span style="flex:1;min-width:220px;font-size:12.5px;color:var(--text-muted);line-height:1.6">${note}</span>${actions}</div>
   </div>`;
@@ -5678,18 +5678,18 @@ function openBoardMatches(t: Detail): { key: string; label: string; a: string; b
   if (t.finals && t.finals.format !== "survival") for (const { label, m } of finalsLabelledMatches(t.finals)) if (m.playable) out.push({ key: m.matchId, label, a: m.aName, b: m.bName });
   return out;
 }
-const BOARD_COLUMNS: [string, string, string][] = [["todo", "Pas commencés", "var(--text-muted)"], ["called", "Joueurs appelés", "#FBBF24"], ["live", "En cours", "#22D3EE"], ["done", "Terminés", "#34D399"]];
+const BOARD_COLUMNS: [string, string, string][] = [["todo", "Pas commencés", "var(--text-muted)"], ["called", "Joueurs appelés", "#FBBF24"], ["live", "En cours", "var(--accent)"], ["done", "Terminés", "#34D399"]];
 /** Suivi en salle : où en est chaque match, avec les actions du moment et un message groupé aux joueurs. */
 function matchBoard(S: State, t: Detail): string {
   if (t.finals?.format === "battle_royale") return `<div style="color:var(--text-muted);text-align:center;padding:20px">Pas de duels dans ce format : la saisie se fait partie par partie.</div>`;
   const calls: Record<string, number> = t.matchCalls ?? {}, starts: Record<string, number> = t.matchStarts ?? {}, stations: Record<string, string> = t.stations ?? {};
   const open = openBoardMatches(t);
   const column = (m: { key: string }) => (starts[m.key] ? "live" : calls[m.key] ? "called" : "todo");
-  const btn = (attr: string, label: string, primary = false) => `<button ${attr} style="border-radius:8px;padding:6px 10px;font-weight:750;font-size:11.5px;cursor:pointer;font-family:inherit;${primary ? "background:#22D3EE;color:#04222a;border:0" : "background:transparent;color:var(--text-muted);border:1px solid var(--border-strong)"}">${label}</button>`;
+  const btn = (attr: string, label: string, primary = false) => `<button ${attr} style="border-radius:8px;padding:6px 10px;font-weight:750;font-size:11.5px;cursor:pointer;font-family:inherit;${primary ? "background:var(--accent);color:#04222a;border:0" : "background:transparent;color:var(--text-muted);border:1px solid var(--border-strong)"}">${label}</button>`;
   const card = (m: { key: string; label: string; a: string; b: string }, col: string) => `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:10px 11px">
-    <div style="display:flex;justify-content:space-between;gap:8px;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--text-faint)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(m.label)}</span>${stations[m.key] ? `<span style="color:#22D3EE;flex:none">${escHtml(stations[m.key])}</span>` : ""}</div>
+    <div style="display:flex;justify-content:space-between;gap:8px;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--text-faint)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(m.label)}</span>${stations[m.key] ? `<span style="color:var(--accent);flex:none">${escHtml(stations[m.key])}</span>` : ""}</div>
     <div style="font-weight:750;font-size:13.5px;line-height:1.45;margin-top:5px;overflow-wrap:break-word">${escHtml(m.a)}<br><span style="color:var(--text-faint);font-size:11px">contre</span> ${escHtml(m.b)}</div>
-    ${col === "called" ? `<div style="font-size:11px;color:#FBBF24;margin-top:4px">Appelés ${sinceText(calls[m.key])}</div>` : col === "live" ? `<div style="font-size:11px;color:#22D3EE;margin-top:4px">Commencé ${sinceText(starts[m.key])}</div>` : ""}
+    ${col === "called" ? `<div style="font-size:11px;color:#FBBF24;margin-top:4px">Appelés ${sinceText(calls[m.key])}</div>` : col === "live" ? `<div style="font-size:11px;color:var(--accent);margin-top:4px">Commencé ${sinceText(starts[m.key])}</div>` : ""}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${col === "todo" ? `${btn(`data-callmatch="${t.id}|${m.key}"`, "Appeler", true)}${btn(`data-matchstart="${t.id}|${m.key}"`, "Démarrer")}`
       : col === "called" ? `${btn(`data-matchstart="${t.id}|${m.key}"`, "Démarrer", true)}${btn(`data-callmatch="${t.id}|${m.key}"`, "Rappeler")}${btn(`data-uncall="${t.id}|${m.key}"`, "Annuler")}`
       : btn(`data-boardplay="${m.key}"`, "Saisir le score", true)}</div>
@@ -5707,7 +5707,7 @@ function matchBoard(S: State, t: Detail): string {
     <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:14px">
       <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:8px">Message aux joueurs (e-mail)</div>
       <textarea id="board-text" data-draft="1" rows="2" maxlength="600" placeholder="Ex. : les matchs reprennent dans 10 minutes." style="${adminInp};margin-top:0;resize:vertical">${escHtml(REPORT_DRAFT["board-text"] ?? "")}</textarea>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><select id="board-audience" style="${adminInp};margin-top:0;width:auto;min-width:240px">${audience}</select><button data-broadcast="${t.id}" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Envoyer</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><select id="board-audience" style="${adminInp};margin-top:0;width:auto;min-width:240px">${audience}</select><button data-broadcast="${t.id}" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13px;cursor:pointer;font-family:inherit">Envoyer</button></div>
     </div>`;
 }
 
@@ -5718,14 +5718,14 @@ function previewModal(S: State): string {
   const t: Detail = p.state;
   const head = (label: string) => `<div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin:18px 0 10px">${label}</div>`;
   const pools: Detail[] = p.finals ? [] : t.pools ?? [];
-  const poolHtml = pools.length ? `${head("Poules")}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">${pools.map((x: Detail) => `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:12px 14px"><div style="font-weight:800;font-size:13px;margin-bottom:6px;color:#22D3EE">${escHtml(x.name)}</div>${(x.order as Detail[]).map((q, i) => `<div style="font-size:13px;padding:5px 0;border-top:1px solid var(--surface-4)"><span style="color:var(--text-faint);display:inline-block;width:22px">${i + 1}</span>${escHtml(q.name)}</div>`).join("")}</div>`).join("")}</div>` : "";
+  const poolHtml = pools.length ? `${head("Poules")}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">${pools.map((x: Detail) => `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:12px 14px"><div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--accent)">${escHtml(x.name)}</div>${(x.order as Detail[]).map((q, i) => `<div style="font-size:13px;padding:5px 0;border-top:1px solid var(--surface-4)"><span style="color:var(--text-faint);display:inline-block;width:22px">${i + 1}</span>${escHtml(q.name)}</div>`).join("")}</div>`).join("")}</div>` : "";
   const f = t.finals;
   let finalsHtml = "";
   if (f?.format === "single") finalsHtml = `${head("Arbre")}<div style="overflow-x:auto">${bracketTree(f.rounds, [], false)}</div>${f.thirdPlace ? `${head("Petite finale")}<div style="max-width:280px">${matchBox(f.thirdPlace, false)}</div>` : ""}`;
   else if (f?.format === "double") finalsHtml = `${head("Arbre")}<div style="overflow-x:auto">${doubleElimTree(f, [], false)}</div>`;
   else if (f?.format === "roundrobin") finalsHtml = `${head("Calendrier")}${journeeCalendar((f.standings as Detail[]).map((r) => ({ id: r.id, name: r.name })), f.matches, false, () => null, false)}`;
   else if (f?.format === "swiss") finalsHtml = `${head(`Première ronde (sur ${f.roundCount})`)}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${(f.rounds[0]?.matches as Detail[] ?? []).map((m) => matchBox(m, false)).join("")}</div>`;
-  else if (f?.format === "battle_royale") finalsHtml = `${head("Parties")}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${(f.games as Detail[]).map((g) => `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:12px 14px;font-size:13px"><b style="color:#22D3EE">${escHtml(g.label)}</b><div style="margin-top:6px;line-height:1.7">${g.players ? (g.players as Detail[]).map((q) => escHtml(q.name)).join("<br>") : "Tous les participants"}</div></div>`).join("")}</div>`;
+  else if (f?.format === "battle_royale") finalsHtml = `${head("Parties")}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${(f.games as Detail[]).map((g) => `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:12px 14px;font-size:13px"><b style="color:var(--accent)">${escHtml(g.label)}</b><div style="margin-top:6px;line-height:1.7">${g.players ? (g.players as Detail[]).map((q) => escHtml(q.name)).join("<br>") : "Tous les participants"}</div></div>`).join("")}</div>`;
   return `<div data-previewclose="1" style="position:fixed;inset:0;z-index:285;display:flex;align-items:flex-start;justify-content:center;padding:min(5vh,40px) 18px;background:rgba(6,6,10,.8);backdrop-filter:blur(6px);overflow-y:auto">
     <div data-stop="1" style="width:100%;max-width:1100px;border:1px solid var(--border);border-radius:16px;background:var(--surface-2);padding:20px 22px">
       <div style="display:flex;align-items:center;gap:12px"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;flex:1">${p.finals ? "Aperçu de la phase finale" : "Aperçu avant lancement"}</div><button data-previewclose="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer">Fermer</button></div>
@@ -5738,7 +5738,7 @@ function previewModal(S: State): string {
 /** Phases de poules déjà jouées (quand plusieurs s'enchaînent) : classements, qualifiés en vert. */
 function previousStagesBlock(t: Detail): string {
   const stages: Detail[] = t.previousStages ?? [];
-  return stages.map((st) => `<details style="margin-bottom:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px 16px"><summary style="cursor:pointer;font-weight:750;font-size:13.5px">${escHtml(st.label)}</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:12px">${(st.pools as Detail[]).map((p) => `<div><div style="font-weight:800;font-size:12.5px;color:#22D3EE;margin-bottom:4px">${escHtml(p.name)}</div>${(p.ranking as Detail[]).map((r, i) => `<div style="display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--surface-4);font-size:13px"><span style="width:20px;color:var(--text-faint)">${i + 1}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${(p.qualified as string[]).includes(r.name) ? 750 : 500};color:${(p.qualified as string[]).includes(r.name) ? "#34D399" : "var(--text)"}">${escHtml(r.name)}</span><span style="color:var(--text-muted)">${r.wins} V</span></div>`).join("")}</div>`).join("")}</div></details>`).join("");
+  return stages.map((st) => `<details style="margin-bottom:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px 16px"><summary style="cursor:pointer;font-weight:750;font-size:13.5px">${escHtml(st.label)}</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:12px">${(st.pools as Detail[]).map((p) => `<div><div style="font-weight:800;font-size:12.5px;color:var(--accent);margin-bottom:4px">${escHtml(p.name)}</div>${(p.ranking as Detail[]).map((r, i) => `<div style="display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--surface-4);font-size:13px"><span style="width:20px;color:var(--text-faint)">${i + 1}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${(p.qualified as string[]).includes(r.name) ? 750 : 500};color:${(p.qualified as string[]).includes(r.name) ? "#34D399" : "var(--text)"}">${escHtml(r.name)}</span><span style="color:var(--text-muted)">${r.wins} V</span></div>`).join("")}</div>`).join("")}</div></details>`).join("");
 }
 
 /** Overlay Joueurs / Paiements / Réglages ouvert depuis le bas du rail de régie. */
@@ -5921,7 +5921,7 @@ function pTournoi(S: State) {
   const t = S.detail;
   if (!t) return `<main style="max-width:1220px;margin:0 auto;padding:40px 22px;text-align:center;color:var(--text-muted)">Chargement du tournoi…</main>`;
   const manage = canManage(S); // seuls organisateur/admin voient les contrôles de pilotage
-  const statusMap: Record<string, [string, string]> = { setup: ["À lancer", "var(--text-muted)"], live: ["En direct", "#22D3EE"], finished: ["Terminé", "#FBBF24"] };
+  const statusMap: Record<string, [string, string]> = { setup: ["À lancer", "var(--text-muted)"], live: ["En direct", "var(--accent)"], finished: ["Terminé", "#FBBF24"] };
   const pubMap: Record<string, [string, string]> = { DRAFT: ["Brouillon", "#CBD5E1"], OPEN: ["Inscriptions ouvertes", "#34D399"], CLOSED: ["Inscriptions closes", "#FBBF24"] };
   const [slabel, scolor] = (t.publication === "DRAFT" && t.status !== "setup" ? [`Essai · ${statusMap[t.status]?.[0] ?? ""}`, "#CBD5E1"] : t.status === "setup" && t.event?.over ? statusMap.finished : t.status === "setup" && t.publication ? pubMap[t.publication] : statusMap[t.status]) || ["", "var(--text-muted)"];
   const dist = t.distributed || 0, total = t.cagnotte?.total || 0;
@@ -5958,10 +5958,10 @@ function pTournoi(S: State) {
   </div>`;
   // Bascule directe vers un autre tournoi du même événement — sans repasser par la page de l'événement.
   const eventSwitcher = t.event?.tournaments?.length > 1 ? (() => {
-    const acc = /^#[0-9a-f]{6}$/i.test(t.event.accentColor || "") ? t.event.accentColor : "#7C82FF";
+    const acc = /^#[0-9a-f]{6}$/i.test(t.event.accentColor || "") ? t.event.accentColor : "var(--accent-2)";
     const pill = (s: Detail) => {
       const active = s.id === t.id;
-      return `<span ${active ? "" : `data-open="${s.id}"`} style="cursor:${active ? "default" : "pointer"};white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:${active ? 750 : 600};color:${active ? "#04222a" : "var(--text-muted)"};background:${active ? acc : "var(--surface)"};border:1px solid ${active ? acc : "var(--border)"};border-radius:99px;padding:7px 13px">${s.live ? `<span style="width:6px;height:6px;border-radius:50%;background:${active ? "#04222a" : "#22D3EE"};animation:blink 1.2s infinite"></span>` : ""}${escHtml(s.name)}</span>`;
+      return `<span ${active ? "" : `data-open="${s.id}"`} style="cursor:${active ? "default" : "pointer"};white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:${active ? 750 : 600};color:${active ? "#04222a" : "var(--text-muted)"};background:${active ? acc : "var(--surface)"};border:1px solid ${active ? acc : "var(--border)"};border-radius:99px;padding:7px 13px">${s.live ? `<span style="width:6px;height:6px;border-radius:50%;background:${active ? "#04222a" : "var(--accent)"};animation:blink 1.2s infinite"></span>` : ""}${escHtml(s.name)}</span>`;
     };
     return `<div style="margin-bottom:14px">
       <div style="font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:${acc};display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${ic(I.crown, 13)}${escHtml(t.event.name)}</div>
@@ -5978,7 +5978,7 @@ function pTournoi(S: State) {
   const myMatches = !manage ? (S.myNext ?? []).filter((m: Detail) => m.tournamentId === t.id) : [];
   const mineBox = myMatches.length ? nextMatchCard({ ...S, myNext: myMatches }) : "";
   const head = `${eventSwitcher}${cover}${testRunBanner(t, manage, "0 0 16px")}${finalResultsBlock(t)}${previousStagesBlock(t)}${infoCard}${announcementsBox(t, manage)}${mineBox}${org}<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px">
-    <button data-show="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(124,130,255,.14));border:1px solid #22D3EE66;color:#22D3EE;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.tv, 15)}Mode Show</button>
+    <button data-show="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.14),rgba(var(--accent-2-rgb),.14));border:1px solid rgba(var(--accent-rgb),.4);color:var(--accent);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.tv, 15)}Mode Show</button>
     <button data-share="tournoi|${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.share, 15)}Partager</button>
     ${manage ? `<button data-edit="1" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.edit || I.plus, 15)}Modifier</button>
     ${moreMenu(S, "tournoi", `
@@ -5990,11 +5990,11 @@ function pTournoi(S: State) {
       <button data-del="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.trash, 15)}Supprimer</button>
     `)}` : ""}
     <div style="flex:1"></div>
-    ${t.mainFormat === "survival" && total > 0 ? `<div style="min-width:200px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#22D3EE,#7C82FF)"></span></div></div>` : ""}
+    ${t.mainFormat === "survival" && total > 0 ? `<div style="min-width:200px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div></div>` : ""}
   </div>`;
 
   const inpE = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;margin-top:6px";
-  const editCard = S.editing && manage ? `<div style="border:1px solid rgba(34,211,238,.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:20px">
+  const editCard = S.editing && manage ? `<div style="border:1px solid rgba(var(--accent-rgb),.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:20px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">Modifier le tournoi</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom<input id="e-name" value="${(t.name || "").replace(/"/g, "&quot;")}" style="${inpE}" /></label>
@@ -6011,7 +6011,7 @@ function pTournoi(S: State) {
       <div><div style="font-size:12px;color:var(--text-muted);font-weight:600">Couverture (paysage — fond de la page)</div>${filePicker("e-banner", "Remplacer la couverture", "image/*", t.bannerUrl)}</div>
     </div>
     ${t.status !== "setup" ? `<div style="font-size:12px;color:var(--text-faint);margin-top:10px">Poules et points par joueur ne sont modifiables qu'avant le lancement.</div>` : ""}
-    <div style="display:flex;gap:10px;margin-top:14px"><button data-editsave="${t.id}" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button><button data-editcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
+    <div style="display:flex;gap:10px;margin-top:14px"><button data-editsave="${t.id}" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">Enregistrer</button><button data-editcancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
   </div>` : "";
   // Tournoi Survival non lancé : « Modifier » ouvre l'assistant de création (pré-rempli) plutôt que ce petit formulaire.
   const wizModal = S.creating && S.wizEditId === t.id && manage ? tournamentWizard(S) : "";
@@ -6027,15 +6027,15 @@ function pTournoi(S: State) {
     let action: string;
     let regDiscount = 0; // réduction en points fidélité en cours, reprise par le bouton fixe du téléphone
     if (manage) {
-      action = `<button data-launch="${t.id}" ${S.detailBusy ? "disabled" : ""} style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${S.detailBusy ? "default" : "pointer"};opacity:${S.detailBusy ? ".6" : "1"};box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.bolt)}${S.detailBusy ? "Lancement…" : t.publication === "DRAFT" ? "Lancer en test" : "Lancer le tournoi"}</button>`;
+      action = `<button data-launch="${t.id}" ${S.detailBusy ? "disabled" : ""} style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${S.detailBusy ? "default" : "pointer"};opacity:${S.detailBusy ? ".6" : "1"};box-shadow:0 0 34px rgba(var(--accent-rgb),.24)">${ic(I.bolt)}${S.detailBusy ? "Lancement…" : t.publication === "DRAFT" ? "Lancer en test" : "Lancer le tournoi"}</button>`;
     } else if (!S.user) {
-      action = `<button class="reg-inline" data-auth-open="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.user, 18)}Se connecter pour s'inscrire</button>`;
+      action = `<button class="reg-inline" data-auth-open="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(var(--accent-rgb),.24)">${ic(I.user, 18)}Se connecter pour s'inscrire</button>`;
     } else if (isPending) {
-      action = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px;color:#FBBF24;font-weight:750;font-size:15px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);border-radius:12px;padding:12px 22px">${ic(I.warn, 17)}Paiement en attente de confirmation (${money(myReg!.amountXof)})</span>${onlinePaused(S)}${myReg!.regId && onlinePayOn(S) && ONLINE_PAY.includes(myReg!.method || "") ? `<button data-payretry="registration|${myReg!.regId}|${myReg!.method}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14.5px;cursor:pointer">Réessayer le paiement en ligne</button>` : ""}<button data-unreg="${t.id}" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:10px;padding:9px 16px;font-weight:700;font-size:12.5px;cursor:pointer">Annuler l'inscription</button></div>`;
+      action = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px;color:#FBBF24;font-weight:750;font-size:15px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);border-radius:12px;padding:12px 22px">${ic(I.warn, 17)}Paiement en attente de confirmation (${money(myReg!.amountXof)})</span>${onlinePaused(S)}${myReg!.regId && onlinePayOn(S) && ONLINE_PAY.includes(myReg!.method || "") ? `<button data-payretry="registration|${myReg!.regId}|${myReg!.method}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14.5px;cursor:pointer">Réessayer le paiement en ligne</button>` : ""}<button data-unreg="${t.id}" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:10px;padding:9px 16px;font-weight:700;font-size:12.5px;cursor:pointer">Annuler l'inscription</button></div>`;
     } else if (isReg) {
       action = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px;color:#34D399;font-weight:750;font-size:15px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.4);border-radius:12px;padding:12px 22px">${ic(I.crown, 17)}Tu es inscrit à ce tournoi</span><button data-unreg="${t.id}" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:10px;padding:9px 16px;font-weight:700;font-size:12.5px;cursor:pointer">Se désinscrire</button>${ticketCard(t, myReg!)}</div>`;
     } else if (fee > 0) {
-      const chips = payMethods(S, fee).map((m) => `<button data-paypick="${m}" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:9px 14px;cursor:pointer;background:${S.payPick === m ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${S.payPick === m ? "#22D3EE" : "var(--border)"};color:${S.payPick === m ? "#22D3EE" : "var(--text-muted)"}">${m}</button>`).join("");
+      const chips = payMethods(S, fee).map((m) => `<button data-paypick="${m}" style="font-size:12.5px;font-weight:700;border-radius:10px;padding:9px 14px;cursor:pointer;background:${S.payPick === m ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${S.payPick === m ? "var(--accent)" : "var(--border)"};color:${S.payPick === m ? "var(--accent)" : "var(--text-muted)"}">${m}</button>`).join("");
       const ly = S.loyaltySettings || { pointValueXof: 100, maxRedeemPercent: 50 };
       const maxXof = Math.floor((fee * ly.maxRedeemPercent) / 100);
       const maxPoints = Math.max(0, Math.min(S.loyaltyBalance, Math.floor(maxXof / ly.pointValueXof)));
@@ -6052,7 +6052,7 @@ function pTournoi(S: State) {
           <button data-regpts="${Math.max(0, chosenPoints - 1)}" style="width:30px;height:30px;border-radius:8px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer">−</button>
           <span style="flex:1;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:700">${chosenPoints} pt${chosenPoints > 1 ? "s" : ""}</span>
           <button data-regpts="${Math.min(maxPoints, chosenPoints + 1)}" style="width:30px;height:30px;border-radius:8px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer">+</button>
-          <button data-regpts="${maxPoints}" style="font-size:11.5px;font-weight:700;color:#22D3EE;background:transparent;border:1px solid rgba(34,211,238,.35);border-radius:8px;padding:0 10px;height:30px;cursor:pointer">Max</button>
+          <button data-regpts="${maxPoints}" style="font-size:11.5px;font-weight:700;color:var(--accent);background:transparent;border:1px solid rgba(var(--accent-rgb),.35);border-radius:8px;padding:0 10px;height:30px;cursor:pointer">Max</button>
         </div>
         ${discount > 0 ? `<div style="margin-top:8px;font-size:12.5px;color:#34D399;font-weight:700">− ${money(discount)} appliqués</div>` : ""}
       </div>` : "";
@@ -6060,10 +6060,10 @@ function pTournoi(S: State) {
         ${netFee > 0 ? onlinePaused(S, { attr: "paypick", value: S.payPick }) : ""}
         ${onlinePayOn(S, netFee) || S.payConfig?.paused ? "" : `<div style="width:100%;max-width:420px"><div style="color:var(--text-muted);font-size:12.5px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div><div class="pay-chips">${chips}</div></div>`}
         ${loyaltyBox}
-        <button class="reg-inline" ${onlinePayOn(S, netFee) && netFee > 0 ? `data-payopen="reg"` : `data-reg="${t.id}" ${S.payPick || netFee === 0 ? "" : "disabled"}`} style="display:inline-flex;align-items:center;gap:8px;background:${onlinePayOn(S) || S.payPick || netFee === 0 ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${onlinePayOn(S) || S.payPick || netFee === 0 ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${onlinePayOn(S) || S.payPick || netFee === 0 ? "pointer" : "default"};box-shadow:${onlinePayOn(S) || S.payPick || netFee === 0 ? "0 0 34px rgba(34,211,238,.24)" : "none"}">${ic(I.plus, 18)}${onlinePayOn(S) && netFee > 0 ? "Payer l'inscription" : "S'inscrire"} · ${discount > 0 ? `<span style="text-decoration:line-through;opacity:.6;font-weight:600;font-size:13px">${money(fee)}</span> ` : ""}${money(netFee)}</button>
+        <button class="reg-inline" ${onlinePayOn(S, netFee) && netFee > 0 ? `data-payopen="reg"` : `data-reg="${t.id}" ${S.payPick || netFee === 0 ? "" : "disabled"}`} style="display:inline-flex;align-items:center;gap:8px;background:${onlinePayOn(S) || S.payPick || netFee === 0 ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${onlinePayOn(S) || S.payPick || netFee === 0 ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:${onlinePayOn(S) || S.payPick || netFee === 0 ? "pointer" : "default"};box-shadow:${onlinePayOn(S) || S.payPick || netFee === 0 ? "0 0 34px rgba(var(--accent-rgb),.24)" : "none"}">${ic(I.plus, 18)}${onlinePayOn(S) && netFee > 0 ? "Payer l'inscription" : "S'inscrire"} · ${discount > 0 ? `<span style="text-decoration:line-through;opacity:.6;font-weight:600;font-size:13px">${money(fee)}</span> ` : ""}${money(netFee)}</button>
       </div>`;
     } else {
-      action = `<button class="reg-inline" data-reg="${t.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.plus, 18)}S'inscrire au tournoi</button>`;
+      action = `<button class="reg-inline" data-reg="${t.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(var(--accent-rgb),.24)">${ic(I.plus, 18)}S'inscrire au tournoi</button>`;
     }
     const eventOver = !!t.event?.over;
     const regClosed = !manage && !isReg && !isPending && (t.publication === "CLOSED" || eventOver);
@@ -6095,7 +6095,7 @@ function pTournoi(S: State) {
     // un message neutre à la place tant que ce n'est pas encore opérationnel.
     const capBar = !capMax ? "" : t.playersHidden
       ? `<div style="margin:0 0 16px;text-align:left"><div style="font-size:12px;color:var(--text-muted)">Places</div><div style="font-size:13.5px;color:var(--text);margin-top:4px">Inscriptions ouvertes — ${capMax} place${capMax > 1 ? "s" : ""} au total</div></div>`
-      : `<div style="margin:0 0 16px;text-align:left"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Places</span><b style="color:${full ? "#FB7185" : "var(--text)"}">${rosterCount} / ${capMax}</b></div><div style="height:8px;border-radius:99px;background:var(--surface-4);overflow:hidden"><span style="display:block;height:100%;width:${Math.min(100, (rosterCount / capMax) * 100)}%;background:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "linear-gradient(90deg,#22D3EE,#7C82FF)"}"></span></div><div style="font-size:11.5px;font-weight:700;margin-top:6px;color:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "var(--text-muted)"}">${full ? "Complet" : `${capLeft} place${capLeft > 1 ? "s" : ""} restante${capLeft > 1 ? "s" : ""}`}</div></div>`;
+      : `<div style="margin:0 0 16px;text-align:left"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Places</span><b style="color:${full ? "#FB7185" : "var(--text)"}">${rosterCount} / ${capMax}</b></div><div style="height:8px;border-radius:99px;background:var(--surface-4);overflow:hidden"><span style="display:block;height:100%;width:${Math.min(100, (rosterCount / capMax) * 100)}%;background:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "linear-gradient(90deg,var(--accent),var(--accent-2))"}"></span></div><div style="font-size:11.5px;font-weight:700;margin-top:6px;color:${full ? "#FB7185" : capLeft <= Math.ceil(capMax * 0.2) ? "#FBBF24" : "var(--text-muted)"}">${full ? "Complet" : `${capLeft} place${capLeft > 1 ? "s" : ""} restante${capLeft > 1 ? "s" : ""}`}</div></div>`;
     const sub = manage && t.publication === "DRAFT" ? "Tu peux le lancer sans le publier : un essai complet, visible par toi seul et hors classements. Réinitialise-le ensuite pour le publier."
       : manage
       ? t.mainFormat === "survival"
@@ -6106,23 +6106,23 @@ function pTournoi(S: State) {
       : fee > 0 ? "Inscription payante : choisis un moyen de paiement, l'organisateur confirmera à réception."
       : t.publication === "CLOSED" ? "Les inscriptions sont closes : le tournoi sera bientôt lancé." : "Les inscriptions sont ouvertes jusqu'au lancement par l'organisateur.";
     const feeBadge = fee > 0 ? `<div style="display:inline-flex;align-items:center;gap:7px;color:#FBBF24;font-weight:700;font-size:13px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:99px;padding:6px 14px;margin-bottom:18px;margin-right:10px">${ic(I.cart, 14)}Frais d'inscription : ${money(fee)}</div>` : "";
-    const pointBadge = !manage && t.givesLoyaltyPoint !== false ? `<div style="display:inline-flex;align-items:center;gap:7px;color:#22D3EE;font-weight:700;font-size:13px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35);border-radius:99px;padding:6px 14px;margin-bottom:18px">${ic(I.medal, 14)}+1 point fidélité</div>` : "";
+    const pointBadge = !manage && t.givesLoyaltyPoint !== false ? `<div style="display:inline-flex;align-items:center;gap:7px;color:var(--accent);font-weight:700;font-size:13px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:6px 14px;margin-bottom:18px">${ic(I.medal, 14)}+1 point fidélité</div>` : "";
     const roster: { id: string; name: string; club?: string }[] = Array.isArray(t.players) ? t.players : [];
     // Pastille en édition (renommer/club) : même mécanisme (editingPlayerId, data-pledit-*) que le
     // panneau Joueurs en régie — fonctionne aussi avant lancement, l'API n'impose aucune restriction.
-    const plEditRow = (p: { id: string; name: string; club?: string }) => `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid #22D3EE55;border-radius:10px;padding:8px">
+    const plEditRow = (p: { id: string; name: string; club?: string }) => `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid rgba(var(--accent-rgb),.33);border-radius:10px;padding:8px">
       <input id="pl-edit-name" value="${escAttr(p.name)}" placeholder="Nom" style="flex:1;min-width:110px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 9px" />
       ${t.teamSize && t.status === "setup" ? `<input id="pl-edit-members" value="${escAttr(((t.teams?.[p.name] as string[]) || []).join(", "))}" placeholder="Joueurs de l'équipe (virgules)" style="flex:2 1 100%;min-width:200px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 9px" />` : ""}
       <input id="pl-edit-club" value="${escAttr(p.club || "")}" placeholder="Club" style="flex:1;min-width:90px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 9px" />
-      <button data-pledit-save="${t.id}|${p.id}" style="background:var(--surface-4);border:1px solid var(--border-strong);color:#22D3EE;border-radius:8px;padding:6px 11px;font-weight:700;font-size:12px;cursor:pointer">OK</button>
+      <button data-pledit-save="${t.id}|${p.id}" style="background:var(--surface-4);border:1px solid var(--border-strong);color:var(--accent);border-radius:8px;padding:6px 11px;font-weight:700;font-size:12px;cursor:pointer">OK</button>
       <button data-pledit-cancel="1" style="background:transparent;border:0;color:var(--text-muted);cursor:pointer;font-size:12px">Annuler</button>
     </div>`;
     const participants = roster.length || manage
       ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-top:18px">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px"><h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Participants (${roster.length})</h3>${manage && roster.length ? `<button data-plremall="${t.id}" style="font-size:12px;font-weight:700;color:#FB7185;background:transparent;border:0;cursor:pointer">Retirer tous les participants</button>` : ""}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;${roster.length > 15 ? "max-height:620px;overflow-y:auto;padding-right:4px" : ""}">${roster.map((p) => S.editingPlayerId === p.id ? plEditRow(p) : `<span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 8px 7px 13px">${p.club ? `<span style="color:var(--text-faint);font-weight:500">@${escHtml(p.club)}</span>` : ""}<span style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface-4);font-size:10px;font-weight:800;color:#22D3EE">${p.name.charAt(0).toUpperCase()}</span>${escHtml(p.name)}${t.teams?.[p.name] ? `<span style="color:var(--text-faint);font-weight:500;font-size:12px">· ${escHtml((t.teams[p.name] as string[]).join(", "))}</span>` : ""}${manage ? `<button data-pledit-open="${p.id}" title="Renommer / club" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:var(--text-muted);cursor:pointer">${ic(I.edit || I.plus, 11)}</button><button data-plrem="${t.id}|${p.id}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:var(--text-muted);cursor:pointer">${ic(I.x, 12)}</button>` : ""}</span>`).join("")}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;${roster.length > 15 ? "max-height:620px;overflow-y:auto;padding-right:4px" : ""}">${roster.map((p) => S.editingPlayerId === p.id ? plEditRow(p) : `<span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 8px 7px 13px">${p.club ? `<span style="color:var(--text-faint);font-weight:500">@${escHtml(p.club)}</span>` : ""}<span style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface-4);font-size:10px;font-weight:800;color:var(--accent)">${p.name.charAt(0).toUpperCase()}</span>${escHtml(p.name)}${t.teams?.[p.name] ? `<span style="color:var(--text-faint);font-weight:500;font-size:12px">· ${escHtml((t.teams[p.name] as string[]).join(", "))}</span>` : ""}${manage ? `<button data-pledit-open="${p.id}" title="Renommer / club" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:var(--text-muted);cursor:pointer">${ic(I.edit || I.plus, 11)}</button><button data-plrem="${t.id}|${p.id}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:transparent;border:0;color:var(--text-muted);cursor:pointer">${ic(I.x, 12)}</button>` : ""}</span>`).join("")}</div>
           ${roster.length ? "" : `<div style="color:var(--text-faint);font-size:13px;margin-bottom:${manage ? "12px" : "0"}">Aucun participant pour l'instant.</div>`}
-          ${manage && !(t.status === "setup" && !t.teamSize) ? `<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><input id="pl-add-name" placeholder="${t.teamSize ? "Nom de l'équipe" : "Nom du joueur (@club optionnel)"}" style="flex:1;min-width:200px;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px" />${t.teamSize ? `<input id="pl-add-members" placeholder="${t.teamSize} joueurs, séparés par des virgules" style="flex:2;min-width:240px;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px" />` : ""}<button data-pladd="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px dashed var(--border-strong);color:#22D3EE;border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 14)}Ajouter</button></div>` : ""}
+          ${manage && !(t.status === "setup" && !t.teamSize) ? `<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><input id="pl-add-name" placeholder="${t.teamSize ? "Nom de l'équipe" : "Nom du joueur (@club optionnel)"}" style="flex:1;min-width:200px;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px" />${t.teamSize ? `<input id="pl-add-members" placeholder="${t.teamSize} joueurs, séparés par des virgules" style="flex:2;min-width:240px;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px" />` : ""}<button data-pladd="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 14)}Ajouter</button></div>` : ""}
         </div>`
       : "";
     // Répartition des poules : prévisualiser, réordonner et rééquilibrer l'effectif avant le
@@ -6137,13 +6137,13 @@ function pTournoi(S: State) {
     const poolsPreview = manage && t.usesPools
       ? poolsList.length
         ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-top:18px">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:8px"><h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Répartition des poules</h3><button data-pools-distribute="${t.id}" style="font-size:12px;font-weight:700;color:#22D3EE;background:transparent;border:0;cursor:pointer">Re-répartir au hasard</button></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:8px"><h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Répartition des poules</h3><button data-pools-distribute="${t.id}" style="font-size:12px;font-weight:700;color:var(--accent);background:transparent;border:0;cursor:pointer">Re-répartir au hasard</button></div>
             <p style="color:var(--text-faint);font-size:12.5px;margin:0 0 14px">L'ordre définit qui entre sur le terrain en premier dans chaque poule. Les flèches ◀ ▶ déplacent un joueur vers la poule voisine, pour rééquilibrer manuellement l'effectif.</p>
             <div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--surface-5)">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                 <span style="font-size:12px;color:var(--text-muted);font-weight:650">Qualifiés par poule</span>
                 <input id="pq-input-${t.id}" type="number" min="1" value="${qualifyPerPool}" style="width:76px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:13px;padding:6px 9px" />
-                <button data-poolqualify-apply="${t.id}" style="font-size:12px;font-weight:700;color:#04222a;background:#22D3EE;border:0;border-radius:8px;padding:7px 13px;cursor:pointer">Appliquer</button>
+                <button data-poolqualify-apply="${t.id}" style="font-size:12px;font-weight:700;color:#04222a;background:var(--accent);border:0;border-radius:8px;padding:7px 13px;cursor:pointer">Appliquer</button>
               </div>
               <p style="color:${poolsList.some((p) => p.order.length < qualifyPerPool) ? "#FBBF24" : "var(--text-faint)"};font-size:11.5px;margin:8px 0 0">${poolQualifyNote(poolsList.map((p) => ({ name: p.name, size: p.order.length })), qualifyPerPool)}</p>
             </div>
@@ -6156,7 +6156,7 @@ function pTournoi(S: State) {
                 // Une poule à un seul joueur ne peut pas se vider davantage (voir Engine.movePlayerToPool) : désactivé plutôt que de laisser échouer la requête.
                 const canLeave = p.order.length > 1;
                 const canPrev = pi > 0 && canLeave, canNext = pi < poolsList.length - 1 && canLeave;
-                return `<div style="display:flex;align-items:center;gap:6px;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px"><span style="color:var(--text-faint);width:16px">${i + 1}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(pl.name)}</span><button data-pool-moveto="${t.id}|${p.id}|${pl.id}|-1" title="Vers la poule précédente" ${canPrev ? "" : "disabled"} style="background:transparent;border:0;color:${canPrev ? "#7C82FF" : "var(--border-strong)"};cursor:${canPrev ? "pointer" : "default"};padding:2px;font-size:11px">◀</button><button data-pool-moveto="${t.id}|${p.id}|${pl.id}|1" title="Vers la poule suivante" ${canNext ? "" : "disabled"} style="background:transparent;border:0;color:${canNext ? "#7C82FF" : "var(--border-strong)"};cursor:${canNext ? "pointer" : "default"};padding:2px;font-size:11px">▶</button><button data-pool-move="${t.id}|${p.id}|${i}|-1" title="Monter dans l'ordre de passage" ${i === 0 ? "disabled" : ""} style="background:transparent;border:0;color:${i === 0 ? "var(--border-strong)" : "var(--text-muted)"};cursor:${i === 0 ? "default" : "pointer"};padding:2px">▲</button><button data-pool-move="${t.id}|${p.id}|${i}|1" title="Descendre dans l'ordre de passage" ${i === p.order.length - 1 ? "disabled" : ""} style="background:transparent;border:0;color:${i === p.order.length - 1 ? "var(--border-strong)" : "var(--text-muted)"};cursor:${i === p.order.length - 1 ? "default" : "pointer"};padding:2px">▼</button></div>`;
+                return `<div style="display:flex;align-items:center;gap:6px;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px"><span style="color:var(--text-faint);width:16px">${i + 1}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(pl.name)}</span><button data-pool-moveto="${t.id}|${p.id}|${pl.id}|-1" title="Vers la poule précédente" ${canPrev ? "" : "disabled"} style="background:transparent;border:0;color:${canPrev ? "var(--accent-2)" : "var(--border-strong)"};cursor:${canPrev ? "pointer" : "default"};padding:2px;font-size:11px">◀</button><button data-pool-moveto="${t.id}|${p.id}|${pl.id}|1" title="Vers la poule suivante" ${canNext ? "" : "disabled"} style="background:transparent;border:0;color:${canNext ? "var(--accent-2)" : "var(--border-strong)"};cursor:${canNext ? "pointer" : "default"};padding:2px;font-size:11px">▶</button><button data-pool-move="${t.id}|${p.id}|${i}|-1" title="Monter dans l'ordre de passage" ${i === 0 ? "disabled" : ""} style="background:transparent;border:0;color:${i === 0 ? "var(--border-strong)" : "var(--text-muted)"};cursor:${i === 0 ? "default" : "pointer"};padding:2px">▲</button><button data-pool-move="${t.id}|${p.id}|${i}|1" title="Descendre dans l'ordre de passage" ${i === p.order.length - 1 ? "disabled" : ""} style="background:transparent;border:0;color:${i === p.order.length - 1 ? "var(--border-strong)" : "var(--text-muted)"};cursor:${i === p.order.length - 1 ? "default" : "pointer"};padding:2px">▼</button></div>`;
               }).join("")}</div>
             </div>`;
             }).join("")}</div>
@@ -6215,9 +6215,9 @@ function pTournoi(S: State) {
             <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px">
               <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0">
                 <h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750;white-space:nowrap">Oppositions du 1er tour</h3>
-                <span style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">${stat(String(nDuels), nDuels > 1 ? "duels" : "duel", "#22D3EE")}${nByes ? stat(String(nByes), nByes > 1 ? "exempts" : "exempt", "#FBBF24") : ""}</span>
+                <span style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">${stat(String(nDuels), nDuels > 1 ? "duels" : "duel", "var(--accent)")}${nByes ? stat(String(nByes), nByes > 1 ? "exempts" : "exempt", "#FBBF24") : ""}</span>
               </div>
-              <button data-roster-shuffle="${t.id}" style="flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#22D3EE;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.28);border-radius:9px;padding:6px 12px;cursor:pointer">${ic(I.arrow, 13)}Rebrasser</button>
+              <button data-roster-shuffle="${t.id}" style="flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--accent);background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.28);border-radius:9px;padding:6px 12px;cursor:pointer">${ic(I.arrow, 13)}Rebrasser</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:9px">${matchups}</div>
             ${nByes ? `<p style="color:var(--text-faint);font-size:11.5px;margin:12px 0 0;max-width:62ch">${t.mainFormat === "single"
@@ -6253,13 +6253,13 @@ function pTournoi(S: State) {
     // Explication du format réellement choisi (même texte que l'assistant de création — pas de
     // description dupliquée par tournoi, mais chaque format a la sienne, pas seulement Survival).
     const formatInfo = `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:16px;margin-bottom:30px">
-      <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px"><span style="display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);color:#22D3EE">${ic(I.bolt, 14)}</span><b style="font-size:13.5px">Comment ça se joue</b></div>
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px"><span style="display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent)">${ic(I.bolt, 14)}</span><b style="font-size:13.5px">Comment ça se joue</b></div>
       <div style="font-size:12.5px;color:var(--text-muted);line-height:1.7">${(WIZ_FORMAT_EXPLAIN[ENGINE_TO_DB_FORMAT[t.mainFormat] || "SURVIVAL"] || "").replace(/ que tu définiras à l'étape 4/, " du tournoi").replace(manage ? /$^/ : /<br><br>Par défaut.*$/, "")}</div>
     </div>`;
     // "Changer le format" (brouillon uniquement) : rouvre l'assistant complet plutôt que d'obliger à
     // supprimer et recréer le tournoi pour changer de type — les participants déjà saisis sont conservés.
-    const actionRail = `<div id="reg-rail" style="border:1px solid rgba(34,211,238,.35);border-radius:12px;background:rgba(34,211,238,.05);padding:20px;text-align:center">
-      <div style="font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:#22D3EE;font-weight:800;margin-bottom:10px">${manage ? (t.publication === "DRAFT" ? "Prêt à essayer" : "Prêt à démarrer") : "Inscription"}</div>
+    const actionRail = `<div id="reg-rail" style="border:1px solid rgba(var(--accent-rgb),.35);border-radius:12px;background:rgba(var(--accent-rgb),.05);padding:20px;text-align:center">
+      <div style="font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:10px">${manage ? (t.publication === "DRAFT" ? "Prêt à essayer" : "Prêt à démarrer") : "Inscription"}</div>
       ${feeBadge}${pointBadge}
       ${capBar}
       <p style="color:var(--text-muted);font-size:13.5px;margin:0 0 18px">${sub}</p>
@@ -6299,13 +6299,13 @@ function pTournoi(S: State) {
     let fmtLabel = "";
     if (t.finals.format === "swiss") {
       fmtLabel = ` · Swiss (ronde ${t.finals.rounds.length}/${t.finals.roundCount})`;
-      const standings = `<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:20px"><thead><tr style="color:var(--text-faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px"><td style="padding:6px 8px">#</td><td style="padding:6px 8px">Joueur</td><td style="padding:6px 8px;text-align:right">V</td><td style="padding:6px 8px;text-align:right">Buchholz</td><td style="padding:6px 8px;text-align:right">Pts</td></tr></thead><tbody>${t.finals.standings.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:7px 8px;color:var(--text-faint);font-family:'Bebas Neue',sans-serif;font-size:16px">${i + 1}</td><td style="padding:7px 8px;font-weight:600">${escHtml(r.name)}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.buchholz}</td><td style="padding:7px 8px;text-align:right;font-weight:750;color:#22D3EE">${r.pts}</td></tr>`).join("")}</tbody></table>`;
+      const standings = `<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:20px"><thead><tr style="color:var(--text-faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px"><td style="padding:6px 8px">#</td><td style="padding:6px 8px">Joueur</td><td style="padding:6px 8px;text-align:right">V</td><td style="padding:6px 8px;text-align:right">Buchholz</td><td style="padding:6px 8px;text-align:right">Pts</td></tr></thead><tbody>${t.finals.standings.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:7px 8px;color:var(--text-faint);font-family:'Bebas Neue',sans-serif;font-size:16px">${i + 1}</td><td style="padding:7px 8px;font-weight:600">${escHtml(r.name)}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.buchholz}</td><td style="padding:7px 8px;text-align:right;font-weight:750;color:var(--accent)">${r.pts}</td></tr>`).join("")}</tbody></table>`;
       body = standings + `<div style="display:flex;flex-direction:column;gap:18px">${t.finals.rounds.map((r: Detail) => roundCol(r.label, r.matches, manage, false, logByMatchId(t.log))).join("")}</div>`;
     } else if (t.finals.format === "roundrobin") {
       fmtLabel = " · Round Robin";
       // Colonne masquée si le tournoi a désactivé le départage par différence de buts (voir wizInfosStep).
       const showDiff = t.countGoalDiff !== false;
-      const standings = `<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:20px"><thead><tr style="color:var(--text-faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px"><td style="padding:6px 8px">#</td><td style="padding:6px 8px">Joueur</td><td style="padding:6px 8px;text-align:right">J</td><td style="padding:6px 8px;text-align:right">G</td><td style="padding:6px 8px;text-align:right">N</td><td style="padding:6px 8px;text-align:right">P</td>${showDiff ? `<td style="padding:6px 8px;text-align:right">Diff.</td>` : ""}<td style="padding:6px 8px;text-align:right">Pts</td></tr></thead><tbody>${t.finals.standings.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:7px 8px;color:var(--text-faint);font-family:'Bebas Neue',sans-serif;font-size:16px">${i + 1}</td><td style="padding:7px 8px;font-weight:600">${escHtml(r.name)}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.played}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.draws ?? 0}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.losses}</td>${showDiff ? `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.gd > 0 ? "+" : ""}${r.gd}</td>` : ""}<td style="padding:7px 8px;text-align:right;font-weight:750;color:#22D3EE">${r.pts}</td></tr>`).join("")}</tbody></table>`;
+      const standings = `<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:20px"><thead><tr style="color:var(--text-faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px"><td style="padding:6px 8px">#</td><td style="padding:6px 8px">Joueur</td><td style="padding:6px 8px;text-align:right">J</td><td style="padding:6px 8px;text-align:right">G</td><td style="padding:6px 8px;text-align:right">N</td><td style="padding:6px 8px;text-align:right">P</td>${showDiff ? `<td style="padding:6px 8px;text-align:right">Diff.</td>` : ""}<td style="padding:6px 8px;text-align:right">Pts</td></tr></thead><tbody>${t.finals.standings.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:7px 8px;color:var(--text-faint);font-family:'Bebas Neue',sans-serif;font-size:16px">${i + 1}</td><td style="padding:7px 8px;font-weight:600">${escHtml(r.name)}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.played}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.wins}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.draws ?? 0}</td><td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.losses}</td>${showDiff ? `<td style="padding:7px 8px;text-align:right;color:var(--text-muted)">${r.gd > 0 ? "+" : ""}${r.gd}</td>` : ""}<td style="padding:7px 8px;text-align:right;font-weight:750;color:var(--accent)">${r.pts}</td></tr>`).join("")}</tbody></table>`;
       // Calendrier par journées plutôt que la grille plate de mini-cartes — même traitement que les
       // poules Round Robin, cohérent avec "faut corriger tous les tableaux comme ça".
       const calendar = journeeCalendar(t.finals.standings.map((r: Detail) => ({ id: r.id, name: r.name })), t.finals.matches, manage, (m) => m.playable ? `data-activematch="${m.matchId}"` : null, false, logByMatchId(t.log));
@@ -6326,13 +6326,13 @@ function pTournoi(S: State) {
     } else {
       body = bracketTree(t.finals.rounds, [], manage);
     }
-    const bracketCol = `${champ}${t.finals.format === "double" ? doubleElimFinalStandings(t, "0 0 26px") : ""}<div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:22px;border-radius:3px;background:#22D3EE"></span>Phase finale${fmtLabel}</div>${body}`;
+    const bracketCol = `${champ}${t.finals.format === "double" ? doubleElimFinalStandings(t, "0 0 26px") : ""}<div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:22px;border-radius:3px;background:var(--accent)"></span>Phase finale${fmtLabel}</div>${body}`;
     // La cagnotte (points distribués par victoire) ne concerne que le mode Survival.
     const cagnotteTracker = t.mainFormat === "survival" ? `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:14px">
       <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:10px">Cagnotte</div>
       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-muted);margin-bottom:6px">Distribuée<b style="color:var(--text);font-family:'JetBrains Mono',monospace">${dist}</b></div>
       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Reste à distribuer<b style="color:#FBBF24;font-family:'JetBrains Mono',monospace">${Math.max(0, total - dist)}</b></div>
-      <div style="height:7px;border-radius:99px;background:var(--surface-3);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#22D3EE,#7C82FF)"></span></div>
+      <div style="height:7px;border-radius:99px;background:var(--surface-3);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div>
     </div>` : "";
     const sideCol = cagnotteTracker;
     finalsHtml = manage && sideCol
@@ -6349,8 +6349,8 @@ function pTournoi(S: State) {
   const hasPoolsHistory = Array.isArray(t.pools) && t.pools.length > 0 && t.mainFormat !== "battle_royale";
   const poolsToggle = hasPoolsHistory && t.finals
     ? `<div style="display:flex;gap:7px;margin-top:26px">
-        <span data-bracketview="tree" style="font-size:11.5px;font-weight:${S.bracketView !== "pools" ? 750 : 700};color:${S.bracketView !== "pools" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView !== "pools" ? "#22D3EE" : "transparent"};border:1px solid ${S.bracketView !== "pools" ? "#22D3EE" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Phase finale</span>
-        <span data-bracketview="pools" style="font-size:11.5px;font-weight:${S.bracketView === "pools" ? 750 : 700};color:${S.bracketView === "pools" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "pools" ? "#22D3EE" : "transparent"};border:1px solid ${S.bracketView === "pools" ? "#22D3EE" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Poules</span>
+        <span data-bracketview="tree" style="font-size:11.5px;font-weight:${S.bracketView !== "pools" ? 750 : 700};color:${S.bracketView !== "pools" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView !== "pools" ? "var(--accent)" : "transparent"};border:1px solid ${S.bracketView !== "pools" ? "var(--accent)" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Phase finale</span>
+        <span data-bracketview="pools" style="font-size:11.5px;font-weight:${S.bracketView === "pools" ? 750 : 700};color:${S.bracketView === "pools" ? "#04222a" : "var(--text-muted)"};background:${S.bracketView === "pools" ? "var(--accent)" : "transparent"};border:1px solid ${S.bracketView === "pools" ? "var(--accent)" : "var(--border)"};border-radius:8px;padding:7px 12px;cursor:pointer">Poules</span>
       </div>`
     : "";
   const mainSection = hasPoolsHistory && t.finals && S.bracketView === "pools"
@@ -6418,17 +6418,17 @@ function pAuth(S: State) {
       <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:1px;margin-bottom:6px">Tu es déjà connecté</div>
       <p style="color:var(--text-muted);font-size:14px;margin:0 0 20px">${escHtml(S.user.displayName)} · ${escHtml(S.user.email)}</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-        <button data-go="profil" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer">Mon espace</button>
+        <button data-go="profil" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer">Mon espace</button>
         <button data-logout="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer">Déconnexion</button>
       </div></div></main>`;
   }
 
-  const tab = (k: string, label: string) => `<button data-auth-tab="${k}" style="flex:1;padding:12px;border:0;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;background:${S.authTab === k ? "var(--surface-4)" : "transparent"};color:${S.authTab === k ? "#22D3EE" : "var(--text-muted)"}">${label}</button>`;
+  const tab = (k: string, label: string) => `<button data-auth-tab="${k}" style="flex:1;padding:12px;border:0;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;background:${S.authTab === k ? "var(--surface-4)" : "transparent"};color:${S.authTab === k ? "var(--accent)" : "var(--text-muted)"}">${label}</button>`;
   const roleBtns = ["PLAYER", "ORGANIZER", "ASSOCIATION"].map((r) => {
     const on = S.authRole === r;
     const t2 = r === "PLAYER" ? ["Joueur", "Je participe aux tournois"] : r === "ORGANIZER" ? ["Organisateur", "Je crée et pilote des tournois"] : ["Association", "Je gère un club et ses membres"];
-    return `<button data-authrole="${r}" style="flex:1;min-width:140px;padding:12px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;background:${on ? "rgba(34,211,238,.08)" : "var(--surface-3)"};border:1px solid ${on ? "#22D3EE" : "var(--border)"}">
-      <div style="font-weight:750;font-size:13.5px;color:${on ? "#22D3EE" : "var(--text)"}">${t2[0]}</div>
+    return `<button data-authrole="${r}" style="flex:1;min-width:140px;padding:12px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;background:${on ? "rgba(var(--accent-rgb),.08)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"}">
+      <div style="font-weight:750;font-size:13.5px;color:${on ? "var(--accent)" : "var(--text)"}">${t2[0]}</div>
       <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${t2[1]}</div></button>`;
   }).join("");
 
@@ -6476,12 +6476,12 @@ function pAuth(S: State) {
     [I.medal, "Classements & progression", "Points, ELO et historique de tes performances."],
     [I.cart, "Boutique officielle", "Maillots, billets et goodies — paiement mobile money."],
     [I.tv, "Mode Show", "Suis les matchs en plein écran, comme à la télé."],
-  ].map(([icn, t2, s2]) => `<div style="display:flex;gap:14px;align-items:flex-start"><span style="display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.25);color:#22D3EE;flex:none">${ic(icn, 19)}</span><div><div style="font-weight:700;font-size:14.5px">${t2}</div><div style="color:var(--text-muted);font-size:13px;line-height:1.5;margin-top:3px">${s2}</div></div></div>`).join("");
+  ].map(([icn, t2, s2]) => `<div style="display:flex;gap:14px;align-items:flex-start"><span style="display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.25);color:var(--accent);flex:none">${ic(icn, 19)}</span><div><div style="font-weight:700;font-size:14.5px">${t2}</div><div style="color:var(--text-muted);font-size:13px;line-height:1.5;margin-top:3px">${s2}</div></div></div>`).join("");
 
   return `<main class="rise" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">
     <div class="grid2" style="display:grid;grid-template-columns:1fr 1.1fr;gap:28px;max-width:1180px;margin:0 auto;align-items:center;min-height:70vh">
       <div class="rise d1 auth-pitch" style="padding:10px 6px">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">${brandLogo(S, 44, 24)}<span style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1.6px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:#22D3EE">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">${brandLogo(S, 44, 24)}<span style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1.6px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
         <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(32px,3.6vw,50px);letter-spacing:1.2px;line-height:.95;margin:0 0 12px">Rejoins la communauté<br>esport du Togo</h1>
         <p style="color:var(--text-muted);font-size:14.5px;line-height:1.6;max-width:460px;margin:0 0 26px">Un seul compte pour t'inscrire aux tournois, suivre tes résultats, commander à la boutique et vibrer avec la scène.</p>
         <div style="display:flex;flex-direction:column;gap:18px">${perks}</div>
@@ -6492,10 +6492,10 @@ function pAuth(S: State) {
         ${isForgot ? forgotForm : isReset ? resetForm : isLogin ? loginForm : registerForm}
         ${S.authNotice ? `<div style="display:flex;align-items:flex-start;gap:8px;color:#34D399;font-size:12.5px;margin-top:14px;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.3);border-radius:10px;padding:10px 12px">${ic(I.plus, 15)}<span>${escHtml(S.authNotice)}</span></div>` : ""}
         ${S.authError ? `<div style="display:flex;align-items:center;gap:8px;color:#FB7185;font-size:12.5px;margin-top:14px;background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:10px 12px">${ic(I.warn, 15)}${escHtml(S.authError)}</div>` : ""}
-        <button data-auth-submit="1" ${S.authBusy ? "disabled" : ""} style="width:100%;margin-top:18px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px;font-weight:750;font-size:15px;cursor:${S.authBusy ? "default" : "pointer"};opacity:${S.authBusy ? ".6" : "1"};box-shadow:0 0 30px rgba(34,211,238,.2)">${S.authBusy ? "…" : isForgot ? "Envoyer le lien" : isReset ? "Enregistrer le mot de passe" : isLogin ? "Se connecter" : "Créer mon compte"}</button>
+        <button data-auth-submit="1" ${S.authBusy ? "disabled" : ""} style="width:100%;margin-top:18px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px;font-weight:750;font-size:15px;cursor:${S.authBusy ? "default" : "pointer"};opacity:${S.authBusy ? ".6" : "1"};box-shadow:0 0 30px rgba(var(--accent-rgb),.2)">${S.authBusy ? "…" : isForgot ? "Envoyer le lien" : isReset ? "Enregistrer le mot de passe" : isLogin ? "Se connecter" : "Créer mon compte"}</button>
         <p style="color:var(--text-faint);font-size:12px;text-align:center;margin:14px 0 0">${isForgot || isReset
-          ? `<button data-auth-tab="login" style="background:none;border:0;color:#22D3EE;font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Retour à la connexion</button>`
-          : isLogin ? `Pas encore de compte ? <button data-auth-tab="register" style="background:none;border:0;color:#22D3EE;font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Inscris-toi</button>` : `Déjà membre ? <button data-auth-tab="login" style="background:none;border:0;color:#22D3EE;font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Connecte-toi</button>`}</p>
+          ? `<button data-auth-tab="login" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Retour à la connexion</button>`
+          : isLogin ? `Pas encore de compte ? <button data-auth-tab="register" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Inscris-toi</button>` : `Déjà membre ? <button data-auth-tab="login" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Connecte-toi</button>`}</p>
       </div>
     </div></main>`;
 }
@@ -6520,7 +6520,7 @@ function playerDetailModal(S: State) {
     if (!p.linked || !acc) {
       return roster + `<div style="display:flex;align-items:center;gap:7px;justify-content:center;color:var(--text-faint);font-size:13px;text-align:center;padding:10px 0">${ic(I.warn, 13)} Pas de compte relié — ajouté manuellement, ou pas encore inscrit sur le site.</div>`;
     }
-    const rc = ROLE_COLOR[acc.role] || "#22D3EE";
+    const rc = ROLE_COLOR[acc.role] || "var(--accent)";
     const accountCard = `<div style="border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:16px">
       ${infoRow("Email", escHtml(acc.email))}
       ${infoRow("Rôle", `<span style="color:${rc};font-weight:800">${ROLE_LABEL[acc.role] || acc.role}</span>`)}
@@ -6542,7 +6542,7 @@ function playerDetailModal(S: State) {
   return `<div data-playerviewclose="1" style="position:fixed;inset:0;z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:min(6vh,60px) 18px;background:rgba(6,6,10,.75);backdrop-filter:blur(6px);overflow-y:auto">
     <div data-stop="1" style="width:100%;max-width:520px;background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--border-strong);border-radius:20px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:fadeUp .18s ease both">
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
-        <span style="display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#22D3EE,#7C82FF);font-family:'Bebas Neue',sans-serif;font-size:22px;color:#04222a;flex:none">${(p?.name || "?").charAt(0).toUpperCase()}</span>
+        <span style="display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));font-family:'Bebas Neue',sans-serif;font-size:22px;color:#04222a;flex:none">${(p?.name || "?").charAt(0).toUpperCase()}</span>
         <div style="min-width:0;flex:1"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.5px;line-height:1">${escHtml(p?.name || "")}</div></div>
         <button data-playerviewclose="1" style="display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 15)}</button>
       </div>
@@ -6557,7 +6557,7 @@ function attachModal(S: State): string {
   if (!m) return "";
   const field = (id: string, label: string, value: string) => `<div style="text-align:left;margin-top:12px"><div style="font-size:12px;color:var(--text-muted);font-weight:600;margin-bottom:6px">${label}</div>
     <div style="display:flex;gap:8px"><input id="${id}" readonly value="${escAttr(value)}" style="flex:1;min-width:0;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px 12px" />
-    <button data-copytext="${id}" style="flex:none;background:var(--surface-3);border:1px solid var(--border-strong);color:#22D3EE;border-radius:10px;padding:0 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">Copier</button></div></div>`;
+    <button data-copytext="${id}" style="flex:none;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent);border-radius:10px;padding:0 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">Copier</button></div></div>`;
   const r = m.result;
   const body = r
     ? `<div style="display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);color:#34D399;margin:0 auto 14px">${ic(I.plus, 24)}</div>
@@ -6566,8 +6566,8 @@ function attachModal(S: State): string {
       ${field("att-r-email", "Identifiant", r.email)}
       ${r.password ? field("att-r-pass", "Mot de passe temporaire", r.password) : ""}
       ${r.password ? `<p style="display:flex;gap:8px;align-items:flex-start;text-align:left;color:${r.emailed ? "var(--text-faint)" : "#FBBF24"};font-size:12px;line-height:1.55;margin:14px 0 0"><span style="flex:none;margin-top:1px">${ic(I.warn, 14)}</span><span>${r.emailed ? "Ces informations ont aussi été envoyées par e-mail. " : "L'e-mail n'a pas pu partir : transmets-lui ces informations toi-même. "}Note le mot de passe maintenant, il ne sera plus affiché. Le responsable pourra le changer dans « Mon compte ».</span></p>` : ""}
-      <div style="display:flex;margin-top:20px"><button data-attachclose="1" style="flex:1;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer;font-family:inherit">Terminé</button></div>`
-    : `<div style="display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:rgba(124,130,255,.1);border:1px solid rgba(124,130,255,.4);color:#7C82FF;margin:0 auto 14px">${ic(I.user, 24)}</div>
+      <div style="display:flex;margin-top:20px"><button data-attachclose="1" style="flex:1;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer;font-family:inherit">Terminé</button></div>`
+    : `<div style="display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:rgba(var(--accent-2-rgb),.1);border:1px solid rgba(var(--accent-2-rgb),.4);color:var(--accent-2);margin:0 auto 14px">${ic(I.user, 24)}</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:6px">${m.replace ? "Changer de responsable" : "Rattacher un compte"}</div>
       <p style="color:var(--text-muted);font-size:13.5px;line-height:1.55;margin:0">Club : <b style="color:var(--text)">${escHtml(m.name)}</b></p>
       <div style="text-align:left;margin-top:16px"><label for="att-email" style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-bottom:6px">E-mail du responsable</label>
@@ -6576,7 +6576,7 @@ function attachModal(S: State): string {
       ${m.error ? `<div style="display:flex;align-items:flex-start;gap:8px;text-align:left;color:#FB7185;font-size:12.5px;line-height:1.5;margin-top:12px;background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:10px 12px"><span style="flex:none;margin-top:1px">${ic(I.warn, 14)}</span><span>${escHtml(m.error)}</span></div>` : ""}
       <div style="display:flex;gap:10px;margin-top:20px">
         <button data-attachclose="1" style="flex:1;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:12px;padding:12px 18px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">Annuler</button>
-        <button data-attachgo="1" ${m.busy ? "disabled" : ""} style="flex:1;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:${m.busy ? "default" : "pointer"};opacity:${m.busy ? ".6" : "1"};font-family:inherit">${m.busy ? "…" : "Rattacher"}</button>
+        <button data-attachgo="1" ${m.busy ? "disabled" : ""} style="flex:1;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:${m.busy ? "default" : "pointer"};opacity:${m.busy ? ".6" : "1"};font-family:inherit">${m.busy ? "…" : "Rattacher"}</button>
       </div>`;
   return `<div data-attachclose="1" style="position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgba(6,6,10,.72);backdrop-filter:blur(6px)">
     <div data-stop="1" style="width:100%;max-width:440px;background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--border-strong);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;animation:fadeUp .18s ease both">${body}</div></div>`;
@@ -6588,10 +6588,10 @@ function confirmModal(S: State) {
   const danger = c.action !== "logout" && c.action !== "gocredits" && !(c.action.startsWith("setrole|") && !c.action.endsWith("|ADMIN")) && !c.action.endsWith("|approve");
   const okColor = danger
     ? "background:linear-gradient(135deg,#FB7185,#e35065);color:#fff"
-    : "background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a";
+    : "background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a";
   return `<div data-confirm-cancel="1" style="position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgba(6,6,10,.72);backdrop-filter:blur(6px)">
     <div data-stop="1" style="width:100%;max-width:400px;background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--border-strong);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;animation:fadeUp .18s ease both">
-      <div style="display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:${danger ? "rgba(251,113,133,.1)" : "rgba(34,211,238,.08)"};border:1px solid ${danger ? "rgba(251,113,133,.4)" : "rgba(34,211,238,.35)"};color:${danger ? "#FB7185" : "#22D3EE"};margin:0 auto 14px">${ic(danger ? I.warn : I.logout, 24)}</div>
+      <div style="display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:${danger ? "rgba(251,113,133,.1)" : "rgba(var(--accent-rgb),.08)"};border:1px solid ${danger ? "rgba(251,113,133,.4)" : "rgba(var(--accent-rgb),.35)"};color:${danger ? "#FB7185" : "var(--accent)"};margin:0 auto 14px">${ic(danger ? I.warn : I.logout, 24)}</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:8px">${c.title}</div>
       <p style="color:var(--text-muted);font-size:14px;line-height:1.55;margin:0 0 20px">${c.message}</p>
       <div style="display:flex;gap:10px;justify-content:center">
@@ -6656,18 +6656,18 @@ function cartDrawer(S: State) {
           <div style="color:var(--text-muted);font-size:13.5px;max-width:280px;margin-top:4px">Réf. <b style="color:var(--text)">${escHtml(o.reference)}</b> · ${money(o.totalXof)} · paiement ${escHtml(o.paymentMethod)}. Elle sera confirmée par l'équipe Miabe à réception du paiement.</div>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px;display:flex;flex-direction:column;gap:8px">
-          <button data-cart-vieworders="1" style="width:100%;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:13px;font-weight:750;font-size:15px;cursor:pointer">Voir mes commandes</button>
+          <button data-cart-vieworders="1" style="width:100%;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:13px;font-weight:750;font-size:15px;cursor:pointer">Voir mes commandes</button>
           <button data-cart-close="1" style="width:100%;background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:12px;padding:11px;font-weight:600;font-size:13px;cursor:pointer">Continuer mes achats</button>
         </div>
       </div></div>`;
   }
   const total = S.cartItems.reduce((a, i) => a + i.price, 0);
   const rows = S.cartItems.length
-    ? S.cartItems.map((i, idx) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--surface-4)"><div><div style="font-weight:600;font-size:14px">${escHtml(i.name)}</div><div style="font-size:12.5px;color:#22D3EE;font-weight:700;font-family:'JetBrains Mono',monospace">${money(i.price)}</div></div><button data-cart-remove="${idx}" style="display:grid;place-items:center;width:32px;height:32px;background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--text-muted);cursor:pointer">${ic(I.trash, 15)}</button></div>`).join("")
+    ? S.cartItems.map((i, idx) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--surface-4)"><div><div style="font-weight:600;font-size:14px">${escHtml(i.name)}</div><div style="font-size:12.5px;color:var(--accent);font-weight:700;font-family:'JetBrains Mono',monospace">${money(i.price)}</div></div><button data-cart-remove="${idx}" style="display:grid;place-items:center;width:32px;height:32px;background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--text-muted);cursor:pointer">${ic(I.trash, 15)}</button></div>`).join("")
     : `<div style="color:var(--text-faint);font-size:14px;text-align:center;padding:40px 0">Ton panier est vide.<br>Ajoute des articles depuis la boutique.</div>`;
   const payChips = S.cartItems.length && S.payConfig?.paused ? onlinePaused(S, { attr: "cartpaypick", value: S.cartPayPick }, "order") : S.cartItems.length && !onlinePayOn(S, total) ? `<div style="margin-bottom:14px">
     <div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
-    <div style="display:flex;gap:7px;flex-wrap:wrap">${payMethods(S, total).map((m) => `<button data-cartpaypick="${m}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 12px;cursor:pointer;background:${S.cartPayPick === m ? "rgba(34,211,238,.1)" : "var(--surface-3)"};border:1px solid ${S.cartPayPick === m ? "#22D3EE" : "var(--border)"};color:${S.cartPayPick === m ? "#22D3EE" : "var(--text-muted)"}">${m}</button>`).join("")}</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">${payMethods(S, total).map((m) => `<button data-cartpaypick="${m}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 12px;cursor:pointer;background:${S.cartPayPick === m ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${S.cartPayPick === m ? "var(--accent)" : "var(--border)"};color:${S.cartPayPick === m ? "var(--accent)" : "var(--text-muted)"}">${m}</button>`).join("")}</div>
   </div>` : "";
   // Réduction en points fidélité : uniquement sur la part du panier composée d'articles éligibles (choix admin).
   const eligibleSubtotal = S.cartItems.reduce((a, i) => {
@@ -6689,7 +6689,7 @@ function cartDrawer(S: State) {
       <button data-cartpts="${Math.max(0, chosenPoints - 1)}" style="width:30px;height:30px;border-radius:8px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer">−</button>
       <span style="flex:1;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:700">${chosenPoints} pt${chosenPoints > 1 ? "s" : ""}</span>
       <button data-cartpts="${Math.min(maxPoints, chosenPoints + 1)}" style="width:30px;height:30px;border-radius:8px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);cursor:pointer">+</button>
-      <button data-cartpts="${maxPoints}" style="font-size:11.5px;font-weight:700;color:#22D3EE;background:transparent;border:1px solid rgba(34,211,238,.35);border-radius:8px;padding:0 10px;height:30px;cursor:pointer">Max</button>
+      <button data-cartpts="${maxPoints}" style="font-size:11.5px;font-weight:700;color:var(--accent);background:transparent;border:1px solid rgba(var(--accent-rgb),.35);border-radius:8px;padding:0 10px;height:30px;cursor:pointer">Max</button>
     </div>
     ${discount > 0 ? `<div style="margin-top:8px;font-size:12.5px;color:#34D399;font-weight:700">− ${money(discount)} appliqués</div>` : ""}
   </div>` : "";
@@ -6699,10 +6699,10 @@ function cartDrawer(S: State) {
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px">Panier</span><span data-cart-close="1" style="color:var(--text-muted);cursor:pointer">${ic(I.x, 20)}</span></div>
       <div style="flex:1;overflow-y:auto">${rows}</div>
       <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="color:var(--text-muted);font-size:14px">Total</span><span style="text-align:right">${discount > 0 ? `<div style="font-size:13px;color:var(--text-faint);text-decoration:line-through">${money(total)}</div>` : ""}<span style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:#22D3EE">${money(netTotal)}</span></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="color:var(--text-muted);font-size:14px">Total</span><span style="text-align:right">${discount > 0 ? `<div style="font-size:13px;color:var(--text-faint);text-decoration:line-through">${money(total)}</div>` : ""}<span style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--accent)">${money(netTotal)}</span></span></div>
         ${loyaltyBox}
         ${payChips}
-        <button ${canOrder ? "" : "disabled"} ${onlinePayOn(S, total) ? `data-payopen="cart"` : `data-checkout="1"`} style="width:100%;background:${canOrder ? "linear-gradient(135deg,#22D3EE,#12aec4)" : "var(--surface-4)"};color:${canOrder ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:13px;font-weight:750;font-size:15px;cursor:${canOrder ? "pointer" : "default"};opacity:${S.cartItems.length ? "1" : ".5"}">${S.cartBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Commander"}</button>
+        <button ${canOrder ? "" : "disabled"} ${onlinePayOn(S, total) ? `data-payopen="cart"` : `data-checkout="1"`} style="width:100%;background:${canOrder ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${canOrder ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:13px;font-weight:750;font-size:15px;cursor:${canOrder ? "pointer" : "default"};opacity:${S.cartItems.length ? "1" : ".5"}">${S.cartBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Commander"}</button>
         ${S.cartItems.length ? `<button data-cart-clear="1" style="width:100%;margin-top:8px;background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:12px;padding:11px;font-weight:600;font-size:13px;cursor:pointer">Vider le panier</button>` : ""}
       </div>
     </div></div>`;
@@ -6713,7 +6713,7 @@ function showStandingsTable(rows: { name: string; pts: number }[], ptsLabel: str
   if (!rows.length) return `<div style="text-align:center;color:var(--text-faint);font-size:2.2vh;margin-top:3vh">Classement pas encore disponible.</div>`;
   return `<div style="max-width:min(880px,74vw);margin:2.4vh auto 0"><table style="width:100%;border-collapse:collapse">
     <thead><tr style="color:var(--text-faint);font-size:1.4vh;text-transform:uppercase;letter-spacing:2px"><td style="padding:.7vh 1vw">#</td><td style="padding:.7vh 1vw">Joueur</td><td style="padding:.7vh 1vw;text-align:right">${ptsLabel}</td></tr></thead>
-    <tbody>${rows.map((r, i) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:1vh 1vw;font-family:'Bebas Neue',sans-serif;font-size:3vh;color:${i + offset === 0 ? "#FBBF24" : "var(--text-faint)"}">${i + 1 + offset}</td><td style="padding:1vh 1vw;font-weight:700;font-size:2.2vh">${escHtml(r.name)}</td><td style="padding:1vh 1vw;text-align:right;font-weight:800;color:#22D3EE;font-size:2.6vh">${r.pts}</td></tr>`).join("")}</tbody>
+    <tbody>${rows.map((r, i) => `<tr style="border-top:1px solid var(--surface-4)"><td style="padding:1vh 1vw;font-family:'Bebas Neue',sans-serif;font-size:3vh;color:${i + offset === 0 ? "#FBBF24" : "var(--text-faint)"}">${i + 1 + offset}</td><td style="padding:1vh 1vw;font-weight:700;font-size:2.2vh">${escHtml(r.name)}</td><td style="padding:1vh 1vw;text-align:right;font-weight:800;color:var(--accent);font-size:2.6vh">${r.pts}</td></tr>`).join("")}</tbody>
   </table></div>`;
 }
 /** Un à trois duels en gros plan (Mode Show) — phase finale single/double/round robin/swiss, ou file d'attente Survival. */
@@ -6724,13 +6724,13 @@ function showMatchesFocus(matches: { aName: string; bName: string; label?: strin
   const box = (m: { aName: string; bName: string; label?: string; station?: string; onStream?: boolean }) => `<div>
     ${m.label || m.station || m.onStream ? `<div style="display:flex;align-items:center;justify-content:center;gap:1vh;margin-bottom:.8vh">
       ${m.label ? `<span style="color:#FBBF24;font-size:1.5vh;font-weight:800;letter-spacing:1.6px;text-transform:uppercase">${escHtml(m.label)}</span>` : ""}
-      ${m.onStream ? `<span style="display:inline-flex;align-items:center;gap:.5vh;font-size:1.3vh;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:#F43F7E;border-radius:99px;padding:.4vh 1.2vh">${ic(I.tv, 11)}À l'antenne</span>` : ""}
-      ${m.station ? `<span style="font-size:1.3vh;font-weight:800;color:#04222a;background:#22D3EE;border-radius:99px;padding:.4vh 1.2vh">${escHtml(m.station)}</span>` : ""}
+      ${m.onStream ? `<span style="display:inline-flex;align-items:center;gap:.5vh;font-size:1.3vh;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:var(--accent-3);border-radius:99px;padding:.4vh 1.2vh">${ic(I.tv, 11)}À l'antenne</span>` : ""}
+      ${m.station ? `<span style="font-size:1.3vh;font-weight:800;color:#04222a;background:var(--accent);border-radius:99px;padding:.4vh 1.2vh">${escHtml(m.station)}</span>` : ""}
     </div>` : ""}
     <div style="display:flex;align-items:center;justify-content:center;gap:2vw;flex-wrap:wrap">
-    <div style="text-align:center;flex:1;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:${matches.length > 1 ? 5.5 : 8}vh;color:#22D3EE;line-height:1">${escHtml(m.aName)}</div></div>
+    <div style="text-align:center;flex:1;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:${matches.length > 1 ? 5.5 : 8}vh;color:var(--accent);line-height:1">${escHtml(m.aName)}</div></div>
     <div style="font-family:'Bebas Neue',sans-serif;font-size:${matches.length > 1 ? 2 : 3.4}vh;color:var(--text-faint);flex:none">VS</div>
-    <div style="text-align:center;flex:1;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:${matches.length > 1 ? 5.5 : 8}vh;color:#F43F7E;line-height:1">${escHtml(m.bName)}</div></div>
+    <div style="text-align:center;flex:1;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:${matches.length > 1 ? 5.5 : 8}vh;color:var(--accent-3);line-height:1">${escHtml(m.bName)}</div></div>
     </div></div>`;
   return `<div style="display:flex;flex-direction:column;gap:${matches.length > 1 ? 2.6 : 0}vh;margin-top:3vh;max-width:82vw;margin-left:auto;margin-right:auto">${sorted.map(box).join("")}</div>`;
 }
@@ -6740,9 +6740,9 @@ function showRecentResults(matches: Detail[]): string {
   return `<div style="max-width:min(760px,66vw);margin:2.6vh auto 0;display:flex;flex-direction:column;gap:1.6vh">${matches.map((m: Detail) => {
     const aWon = m.winnerId === m.aId;
     const win = aWon ? m.aName : m.bName, lose = aWon ? m.bName : m.aName;
-    const score = hasScore(m) ? `<span style="color:#22D3EE;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:2vh">${aWon ? m.sa : m.sb}–${aWon ? m.sb : m.sa}</span>` : "";
+    const score = hasScore(m) ? `<span style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:800;font-size:2vh">${aWon ? m.sa : m.sb}–${aWon ? m.sb : m.sa}</span>` : "";
     if (isDraw(m)) return `<div style="display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:2.4vh;border-bottom:1px solid var(--surface-3);padding-bottom:1.4vh"><span style="color:var(--text);font-weight:800">${escHtml(m.aName)}</span><span style="color:var(--text-faint);font-size:1.9vh">match nul ${m.sa ?? 0}–${m.sb ?? 0}</span><span style="color:var(--text);font-weight:800">${escHtml(m.bName)}</span></div>`;
-    return `<div style="display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:2.4vh;border-bottom:1px solid var(--surface-3);padding-bottom:1.4vh">${ic(I.crown, 18)}<span style="color:#22D3EE;font-weight:800">${escHtml(win)}</span><span style="color:var(--text-faint);font-size:1.9vh">a battu</span><span style="color:var(--text-faint)">${escHtml(lose)}</span>${score}</div>`;
+    return `<div style="display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:2.4vh;border-bottom:1px solid var(--surface-3);padding-bottom:1.4vh">${ic(I.crown, 18)}<span style="color:var(--accent);font-weight:800">${escHtml(win)}</span><span style="color:var(--text-faint);font-size:1.9vh">a battu</span><span style="color:var(--text-faint)">${escHtml(lose)}</span>${score}</div>`;
   }).join("")}</div>`;
 }
 /** Battle Royale (Mode Show) — partie à venir, ou podium de la dernière partie jouée. */
@@ -6750,7 +6750,7 @@ function showBRSlide(f: Detail): string {
   const nextGame = f.games.find((g: Detail) => !g.played);
   const lastGame = [...f.games].reverse().find((g: Detail) => g.played);
   const status = nextGame
-    ? `<div style="color:#22D3EE;font-weight:800;letter-spacing:2px;font-size:1.7vh;text-transform:uppercase">${escHtml(nextGame.label)} à venir</div>`
+    ? `<div style="color:var(--accent);font-weight:800;letter-spacing:2px;font-size:1.7vh;text-transform:uppercase">${escHtml(nextGame.label)} à venir</div>`
     : `<div style="color:#34D399;font-weight:800;letter-spacing:2px;font-size:1.7vh;text-transform:uppercase">Toutes les parties ont été jouées</div>`;
   const podium = lastGame ? `<div style="margin-top:3vh;display:flex;justify-content:center;align-items:flex-end;gap:3vw"><div style="text-align:center;color:var(--text-faint);font-size:1.4vh">${escHtml(lastGame.label)}</div></div>
     <div style="margin-top:1vh;display:flex;justify-content:center;align-items:flex-end;gap:3vw">${lastGame.ranking.slice(0, 3).map((r: Detail, i: number) => `<div style="text-align:center"><div style="font-family:'Bebas Neue',sans-serif;font-size:${i === 0 ? 8 : 5.5}vh;color:${i === 0 ? "#FBBF24" : i === 1 ? "#D1D5DB" : "#B45309"};line-height:1">${escHtml(r.name)}</div><div style="color:var(--text-faint);font-size:1.4vh;margin-top:.6vh">${i + 1}${i === 0 ? "ʳᵉ" : "ᵉ"} place</div></div>`).join("")}</div>` : "";
@@ -6803,10 +6803,10 @@ function pEvShow(S: State) {
     const streamed = ms.find((m) => m.onStream);
     const phase = st ? (st.finals ? "Phase finale" : "Phase de poules") : "";
     const rows = ms.length
-      ? ms.map((m) => `<div style="padding:1.2vh 0;border-top:1px solid var(--surface-4)"><div style="display:flex;align-items:center;justify-content:space-between;gap:1vh;margin-bottom:.5vh"><span style="color:var(--text-muted);font-size:1.3vh;letter-spacing:1.4px;text-transform:uppercase;font-weight:800">${escHtml(m.label)}</span><span style="display:flex;align-items:center;gap:.6vh">${m.onStream ? `<span style="display:inline-flex;align-items:center;gap:.4vh;font-size:1.2vh;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:#F43F7E;border-radius:99px;padding:.3vh 1vh;white-space:nowrap">${ic(I.tv, 10)}Sur le stream</span>` : ""}${m.station ? `<span style="font-size:1.3vh;font-weight:800;color:#04222a;background:${accent};border-radius:99px;padding:.3vh 1vh;white-space:nowrap">${escHtml(m.station)}</span>` : ""}</span></div>
-          <div style="display:flex;align-items:baseline;justify-content:center;gap:1.4vw;flex-wrap:wrap"><span style="font-family:'Bebas Neue',sans-serif;font-size:3.6vh;color:${accent};letter-spacing:1px">${escHtml(m.a)}</span><span style="color:var(--text-faint);font-size:1.6vh;font-weight:800">VS</span><span style="font-family:'Bebas Neue',sans-serif;font-size:3.6vh;color:#F43F7E;letter-spacing:1px">${escHtml(m.b)}</span></div></div>`).join("")
+      ? ms.map((m) => `<div style="padding:1.2vh 0;border-top:1px solid var(--surface-4)"><div style="display:flex;align-items:center;justify-content:space-between;gap:1vh;margin-bottom:.5vh"><span style="color:var(--text-muted);font-size:1.3vh;letter-spacing:1.4px;text-transform:uppercase;font-weight:800">${escHtml(m.label)}</span><span style="display:flex;align-items:center;gap:.6vh">${m.onStream ? `<span style="display:inline-flex;align-items:center;gap:.4vh;font-size:1.2vh;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:var(--accent-3);border-radius:99px;padding:.3vh 1vh;white-space:nowrap">${ic(I.tv, 10)}Sur le stream</span>` : ""}${m.station ? `<span style="font-size:1.3vh;font-weight:800;color:#04222a;background:${accent};border-radius:99px;padding:.3vh 1vh;white-space:nowrap">${escHtml(m.station)}</span>` : ""}</span></div>
+          <div style="display:flex;align-items:baseline;justify-content:center;gap:1.4vw;flex-wrap:wrap"><span style="font-family:'Bebas Neue',sans-serif;font-size:3.6vh;color:${accent};letter-spacing:1px">${escHtml(m.a)}</span><span style="color:var(--text-faint);font-size:1.6vh;font-weight:800">VS</span><span style="font-family:'Bebas Neue',sans-serif;font-size:3.6vh;color:var(--accent-3);letter-spacing:1px">${escHtml(m.b)}</span></div></div>`).join("")
       : `<div style="text-align:center;color:var(--text-faint);padding:2vh 0;font-size:1.8vh">${st ? "Aucune confrontation en cours…" : "Chargement…"}</div>`;
-    return `<div style="border:1px solid ${streamed ? "#F43F7E" : accent + "55"};border-radius:18px;background:linear-gradient(180deg,rgba(20,20,29,.92),rgba(14,14,22,.92));padding:2.4vh 1.8vw">
+    return `<div style="border:1px solid ${streamed ? "var(--accent-3)" : accent + "55"};border-radius:18px;background:linear-gradient(180deg,rgba(20,20,29,.92),rgba(14,14,22,.92));padding:2.4vh 1.8vw">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:1vw;flex-wrap:wrap"><div style="font-family:'Bebas Neue',sans-serif;font-size:3.4vh;letter-spacing:1.2px;line-height:1">${escHtml(t.name)}</div>${phase ? `<span style="font-size:1.3vh;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#04222a;background:${accent};border-radius:99px;padding:.6vh 1.2vh;white-space:nowrap">${phase}</span>` : ""}</div>
       <div style="color:var(--text-muted);font-size:1.5vh;margin:.6vh 0 1vh">${[t.game, t.format, `${t.players} joueurs`].filter(Boolean).map(escHtml).join(" · ")}</div>${rows}</div>`;
   };
@@ -6874,7 +6874,7 @@ function showResultLine(m: Detail, prefix = ""): string {
   const draw = isDraw(m);
   const score = draw ? `${m.sa ?? 0}–${m.sb ?? 0}` : scored ? `${aWon ? m.sa : m.sb}–${aWon ? m.sb : m.sa}` : "bat";
   const side = "flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  return `<div style="display:flex;align-items:center;gap:.8vw;padding:.55vh 0;border-top:1px solid var(--surface-4)">${prefix ? `<span style="flex:none;width:3.4vh;font-family:'Bebas Neue',sans-serif;color:var(--text-faint);font-size:1.9vh">${escHtml(prefix)}</span>` : ""}<span style="${side};text-align:right;font-weight:800;color:${draw ? "var(--text-muted)" : "#22D3EE"}">${escHtml(draw ? m.aName : win)}</span><span style="flex:none;font-family:'JetBrains Mono',monospace;font-weight:800;background:var(--surface-4);border-radius:.8vh;padding:.1vh .9vh">${score}</span><span style="${side};color:${draw ? "var(--text-muted)" : "var(--text-muted)"}">${escHtml(draw ? m.bName : lose)}</span></div>`;
+  return `<div style="display:flex;align-items:center;gap:.8vw;padding:.55vh 0;border-top:1px solid var(--surface-4)">${prefix ? `<span style="flex:none;width:3.4vh;font-family:'Bebas Neue',sans-serif;color:var(--text-faint);font-size:1.9vh">${escHtml(prefix)}</span>` : ""}<span style="${side};text-align:right;font-weight:800;color:${draw ? "var(--text-muted)" : "var(--accent)"}">${escHtml(draw ? m.aName : win)}</span><span style="flex:none;font-family:'JetBrains Mono',monospace;font-weight:800;background:var(--surface-4);border-radius:.8vh;padding:.1vh .9vh">${score}</span><span style="${side};color:${draw ? "var(--text-muted)" : "var(--text-muted)"}">${escHtml(draw ? m.bName : lose)}</span></div>`;
 }
 /** Classement d'une poule ; les places qualificatives sont surlignées. */
 function showPoolRanking(t: Detail, p: Detail, rows: Detail[], fontVh: number): string {
@@ -6885,12 +6885,12 @@ function showPoolRanking(t: Detail, p: Detail, rows: Detail[], fontVh: number): 
   const stat = (r: Detail) => {
     const x = tallies.get(r.id);
     const muted = (v: string) => `<td style="width:6.4vh;padding:.45vh .5vh;text-align:right;color:var(--text-muted);white-space:nowrap">${v}</td>`;
-    const strong = (v: string) => `<td style="width:9vh;padding:.45vh .5vh;text-align:right;font-weight:800;color:#22D3EE;white-space:nowrap">${v}</td>`;
+    const strong = (v: string) => `<td style="width:9vh;padding:.45vh .5vh;text-align:right;font-weight:800;color:var(--accent);white-space:nowrap">${v}</td>`;
     if (isRR && !usesBareme(t.mainFormat)) return `${muted(`${r.wins ?? 0} V`)}${muted(`${r.draws ?? 0} N`)}${strong(ptsText(r.pts))}`;
     if (isRR || bareme) return `${muted(`${r.wins ?? 0} V`)}${strong(ptsText(r.pts))}`;
     return `${strong(`${x?.wins ?? 0} V`)}${muted(`${x?.losses ?? 0} D`)}${muted(signed(x?.diff ?? 0))}`;
   };
-  return `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:${fontVh}vh"><tbody>${rows.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4);${i < quota && !t.finals ? "background:rgba(34,211,238,.06)" : ""}"><td style="width:4.2vh;padding:.45vh .5vh;font-family:'Bebas Neue',sans-serif;color:${i < quota && !t.finals ? "#22D3EE" : "var(--text-faint)"}">${i + 1}</td><td style="padding:.45vh .5vh;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.name)}</td>${stat(r)}</tr>`).join("")}</tbody></table>`;
+  return `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:${fontVh}vh"><tbody>${rows.map((r: Detail, i: number) => `<tr style="border-top:1px solid var(--surface-4);${i < quota && !t.finals ? "background:rgba(var(--accent-rgb),.06)" : ""}"><td style="width:4.2vh;padding:.45vh .5vh;font-family:'Bebas Neue',sans-serif;color:${i < quota && !t.finals ? "var(--accent)" : "var(--text-faint)"}">${i + 1}</td><td style="padding:.45vh .5vh;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.name)}</td>${stat(r)}</tr>`).join("")}</tbody></table>`;
 }
 /** Carte « en direct » d'une poule : le match du moment, ce qui suit, les derniers scores et la tête du classement.
  * `compact` : quatre poules à l'écran. */
@@ -6898,7 +6898,7 @@ function showPoolCard(t: Detail, p: Detail, compact: boolean): string {
   const station: string | undefined = t.stations?.[p.id];
   const onStream = p.id === t.streamMatchKey;
   const played: Detail[] = (t.log || []).filter((m: Detail) => m.poolId === p.id && m.winnerId).sort((a: Detail, b: Detail) => b.ts - a.ts);
-  const badges = `${onStream ? `<span style="display:inline-flex;align-items:center;gap:.5vh;font-size:1.3vh;font-weight:800;text-transform:uppercase;color:#fff;background:#F43F7E;border-radius:99px;padding:.35vh 1.1vh">${ic(I.tv, 11)}À l'antenne</span>` : ""}${station && p.current ? `<span style="font-size:1.5vh;font-weight:800;color:#04222a;background:#22D3EE;border-radius:99px;padding:.35vh 1.2vh">${escHtml(station)}</span>` : ""}`;
+  const badges = `${onStream ? `<span style="display:inline-flex;align-items:center;gap:.5vh;font-size:1.3vh;font-weight:800;text-transform:uppercase;color:#fff;background:var(--accent-3);border-radius:99px;padding:.35vh 1.1vh">${ic(I.tv, 11)}À l'antenne</span>` : ""}${station && p.current ? `<span style="font-size:1.5vh;font-weight:800;color:#04222a;background:var(--accent);border-radius:99px;padding:.35vh 1.2vh">${escHtml(station)}</span>` : ""}`;
   const head = `<div style="display:flex;align-items:center;gap:1vh;flex:none"><span style="font-family:'Bebas Neue',sans-serif;font-size:3vh;letter-spacing:1.5px">${escHtml(p.name)}</span><span style="flex:1"></span>${badges}<span style="font-size:1.35vh;color:var(--text-faint);font-weight:700">${played.length} match${played.length > 1 ? "s" : ""} joué${played.length > 1 ? "s" : ""}</span></div>`;
   let match: string;
   const cur: Detail | null = p.current;
@@ -6914,10 +6914,10 @@ function showPoolCard(t: Detail, p: Detail, compact: boolean): string {
     const roles = survival && cur.stage !== "poolFinal" && cur.stage !== "losers" ? [`Survivant${cur.streak > 1 ? ` · série ${cur.streak}` : ""}`, "Challenger"] : ["", ""];
     const size = compact ? 5 : 9;
     const side = (name: string, color: string, role: string) => `<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center">${role ? showLabel(escHtml(role), color) : ""}${showName(name, color, size)}</div>`;
-    match = `<div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:.6vh;min-height:0;text-align:center">${showLabel(stage, "#7C82FF")}<div style="display:flex;align-items:center;gap:1vw">${side(cur.aName, "#22D3EE", roles[0])}<div style="font-family:'Bebas Neue',sans-serif;font-size:${compact ? 2.6 : 4}vh;color:var(--text-faint);flex:none">VS</div>${side(cur.bName, "#F43F7E", roles[1])}</div></div>`;
+    match = `<div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:.6vh;min-height:0;text-align:center">${showLabel(stage, "var(--accent-2)")}<div style="display:flex;align-items:center;gap:1vw">${side(cur.aName, "var(--accent)", roles[0])}<div style="font-family:'Bebas Neue',sans-serif;font-size:${compact ? 2.6 : 4}vh;color:var(--text-faint);flex:none">VS</div>${side(cur.bName, "var(--accent-3)", roles[1])}</div></div>`;
   } else if (p.done) {
     const names: string[] = Array.isArray(p.qualified) && p.qualified.length ? p.qualified.map((q: Detail) => q.name) : [p.top1, p.top2].filter(Boolean);
-    match = `<div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1vh;min-height:0">${showLabel("Poule terminée — qualifiés", "#34D399")}<div style="display:flex;gap:1vh;flex-wrap:wrap;justify-content:center">${names.map((n, i) => `<span style="font-family:'Bebas Neue',sans-serif;font-size:${compact ? 3 : 4.6}vh;color:${i === 0 ? "#FBBF24" : "#22D3EE"};border:1px solid var(--border-strong);border-radius:99px;padding:.2vh 2vh">${escHtml(n)}</span>`).join("")}</div></div>`;
+    match = `<div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1vh;min-height:0">${showLabel("Poule terminée — qualifiés", "#34D399")}<div style="display:flex;gap:1vh;flex-wrap:wrap;justify-content:center">${names.map((n, i) => `<span style="font-family:'Bebas Neue',sans-serif;font-size:${compact ? 3 : 4.6}vh;color:${i === 0 ? "#FBBF24" : "var(--accent)"};border:1px solid var(--border-strong);border-radius:99px;padding:.2vh 2vh">${escHtml(n)}</span>`).join("")}</div></div>`;
   } else match = `<div style="flex:1 1 auto;display:grid;place-items:center;color:var(--text-faint);font-size:1.8vh">En attente du lancement…</div>`;
   // Les rencontres déjà connues qui viendront après (arbre ou calendrier de la poule).
   const known: Detail[] = p.dbracket ? [...p.dbracket.wb, ...p.dbracket.lb].flatMap((r: Detail) => r.matches)
@@ -6929,7 +6929,7 @@ function showPoolCard(t: Detail, p: Detail, compact: boolean): string {
     <div style="min-width:0">${showLabel("Derniers scores")}<div style="margin-top:.5vh">${results.length ? results.map((m) => showResultLine(m)).join("") : `<div style="color:var(--text-faint);padding:.6vh 0;border-top:1px solid var(--surface-4)">Aucun match joué.</div>`}</div></div>
     <div style="min-width:0">${showLabel("Classement")}<div style="margin-top:.5vh">${showPoolRanking(t, p, (p.ranking || []).slice(0, compact ? 3 : 6), compact ? 1.5 : 1.8)}</div></div>
   </div>`;
-  return showCard(`${head}${match}${nextLine}${foot}`, onStream ? "#F43F7E" : "var(--border)");
+  return showCard(`${head}${match}${nextLine}${foot}`, onStream ? "var(--accent-3)" : "var(--border)");
 }
 /** Diapositives d'une phase de poules : toutes les poules défilent (en direct, puis classements complets, puis scores). */
 function pushPoolSlides(slides: { caption: string; body: string }[], t: Detail) {
@@ -6966,10 +6966,10 @@ function pushStandingSlides(slides: { caption: string; body: string }[], rows: D
 function pShowInner(S: State) {
   const t = S.detail;
   const close = `<button data-showclose="1" style="position:absolute;top:16px;right:18px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text-muted);border-radius:10px;padding:8px 12px;font-weight:700;font-size:12px;cursor:pointer;z-index:5">Fermer</button>`;
-  const brand0 = `<div style="display:flex;align-items:center;justify-content:center;gap:1.4vh;margin-bottom:2vh">${brandLogo(S, 38, 20)}<span style="font-family:'Bebas Neue',sans-serif;font-size:3vh;letter-spacing:2.5px;color:var(--text-muted)">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:#22D3EE">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>`;
+  const brand0 = `<div style="display:flex;align-items:center;justify-content:center;gap:1.4vh;margin-bottom:2vh">${brandLogo(S, 38, 20)}<span style="font-family:'Bebas Neue',sans-serif;font-size:3vh;letter-spacing:2.5px;color:var(--text-muted)">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>`;
   // Tournoi rattaché à un événement : le Mode Show l'annonce (et reprend sa couverture en fond, voir pShow).
   const showEv = t?.event as Detail | null | undefined;
-  const evAcc = showEv ? evAccent(showEv) : "#22D3EE";
+  const evAcc = showEv ? evAccent(showEv) : "var(--accent)";
   const eventLine = showEv
     ? `<div style="text-align:center;margin:-0.6vh 0 2.4vh"><span style="display:inline-flex;align-items:center;gap:1vh;font-size:1.9vh;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:${evAcc};border:1px solid ${evAcc}66;background:${evAcc}14;border-radius:99px;padding:.9vh 2vh">Événement · ${escHtml(showEv.name)}</span>${showEv.tagline ? `<div style="color:#A6A8BC;font-size:1.8vh;margin-top:1vh">${escHtml(showEv.tagline)}</div>` : ""}</div>`
     : "";
@@ -6978,7 +6978,7 @@ function pShowInner(S: State) {
   if (t.status === "finished" && t.champion) {
     return `<div style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4vh 3vw;position:relative">${close}${brand}
       <div style="text-align:center"><div style="display:inline-flex;align-items:center;gap:1vh;color:#FBBF24;font-size:2vh;letter-spacing:2px;text-transform:uppercase;font-weight:800">${ic(I.crown, 22)} Champion du tournoi</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:14vh;line-height:.9;color:#22D3EE;letter-spacing:1px;margin-top:1vh">${escHtml(t.champion)}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:14vh;line-height:.9;color:var(--accent);letter-spacing:1px;margin-top:1vh">${escHtml(t.champion)}</div>
       <div style="color:var(--text-muted);font-size:2.4vh;margin-top:1vh">${escHtml(t.name)}</div></div>
       <div style="display:flex;gap:3vw;justify-content:center;flex-wrap:wrap;margin-top:4vh">${((t.finalRanking ?? []) as Detail[]).filter((r) => r.place > 1 && r.place <= 3).slice(0, 3).map((r) => `<div style="text-align:center"><div style="font-size:1.8vh;font-weight:800;letter-spacing:2px;color:${PLACE_COLORS[r.place - 1]}">${placeLabel(r.place)}</div><div style="font-family:'Bebas Neue',sans-serif;font-size:5.5vh;line-height:1;color:var(--text)">${escHtml(r.name)}</div></div>`).join("")}</div></div>`;
   }
@@ -7034,14 +7034,14 @@ function pShowInner(S: State) {
   if (!slides.length) slides.push({ caption: "", body: `<div style="text-align:center;color:var(--text-faint);font-size:2.2vh;margin-top:3vh">En attente…</div>` });
   const idx = ((S.showSlide % slides.length) + slides.length) % slides.length;
   const active = slides[idx];
-  const dots = slides.length > 1 ? `<div style="display:flex;gap:.9vh;justify-content:center;margin-top:1.6vh">${slides.map((_, i) => `<span style="display:inline-block;width:${i === idx ? "2.6vh" : "1vh"};height:.6vh;border-radius:99px;background:${i === idx ? "#22D3EE" : "var(--border-strong)"};transition:width .3s"></span>`).join("")}</div>` : "";
+  const dots = slides.length > 1 ? `<div style="display:flex;gap:.9vh;justify-content:center;margin-top:1.6vh">${slides.map((_, i) => `<span style="display:inline-block;width:${i === idx ? "2.6vh" : "1vh"};height:.6vh;border-radius:99px;background:${i === idx ? "var(--accent)" : "var(--border-strong)"};transition:width .3s"></span>`).join("")}</div>` : "";
 
   // Format des manches (Bo3, Ft10…) — n'a pas de sens en Battle Royale (pas de duels 1 contre 1).
   const formatBadge = t.matchFormatLabel && t.finals?.format !== "battle_royale" ? ` · ${t.matchFormatLabel}` : "";
   const header = `<div class="show-head">
-    <div style="display:flex;align-items:center;gap:1.2vh;min-width:0">${brandLogo(S, 38, 20)}<span style="font-family:'Bebas Neue',sans-serif;font-size:2.4vh;letter-spacing:2px;color:var(--text-muted)">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:#22D3EE">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
+    <div style="display:flex;align-items:center;gap:1.2vh;min-width:0">${brandLogo(S, 38, 20)}<span style="font-family:'Bebas Neue',sans-serif;font-size:2.4vh;letter-spacing:2px;color:var(--text-muted)">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
     <div style="text-align:center;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:5vh;letter-spacing:2px;line-height:1">${escHtml(t.name)}</div>
-      <div style="display:inline-flex;align-items:center;gap:.8vh;color:${t.status === "live" ? "#22D3EE" : "var(--text-muted)"};font-weight:800;letter-spacing:2px;font-size:1.6vh;text-transform:uppercase;margin-top:.5vh">${t.status === "live" ? `<span style="width:1vh;height:1vh;border-radius:50%;background:#22D3EE;animation:blink 1.2s infinite"></span>` : ""}${phaseLabel}${escHtml(formatBadge)}</div></div>
+      <div style="display:inline-flex;align-items:center;gap:.8vh;color:${t.status === "live" ? "var(--accent)" : "var(--text-muted)"};font-weight:800;letter-spacing:2px;font-size:1.6vh;text-transform:uppercase;margin-top:.5vh">${t.status === "live" ? `<span style="width:1vh;height:1vh;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span>` : ""}${phaseLabel}${escHtml(formatBadge)}</div></div>
     <div></div>
   </div>${eventLine ? `<div style="margin-top:1.8vh">${eventLine}</div>` : ""}`;
   const caption = active.caption ? `<div style="text-align:center;color:var(--text-faint);font-size:1.6vh;letter-spacing:1.5px;text-transform:uppercase;font-weight:750;margin:1.6vh 0 1.2vh">${escHtml(active.caption)}</div>` : "";
@@ -7070,7 +7070,7 @@ function adSlideData(S: State, pageKey: string): { items: Detail[]; idx: number;
  * lien : d'où le sous-titre et le fond de secours personnalisables). */
 function adSlideCard(ad: Detail, subtitle = "Cet emplacement soutient l'organisation des tournois Miabe."): string {
   const inner = `<div class="slidein" style="display:flex;align-items:center;gap:20px;padding:14px 20px;flex-wrap:wrap">
-    <div style="flex:none;width:132px;height:76px;border-radius:12px;overflow:hidden;background:${ad.imageUrl ? "var(--bg)" : "linear-gradient(140deg,rgba(34,211,238,.14),rgba(124,130,255,.1))"};display:flex;align-items:center;justify-content:center">
+    <div style="flex:none;width:132px;height:76px;border-radius:12px;overflow:hidden;background:${ad.imageUrl ? "var(--bg)" : "linear-gradient(140deg,rgba(var(--accent-rgb),.14),rgba(var(--accent-2-rgb),.1))"};display:flex;align-items:center;justify-content:center">
       ${ad.imageUrl ? `<img src="${mediaUrl(ad.imageUrl)}" alt="${escAttr(ad.label || "Publicité")}" style="max-width:100%;max-height:100%;object-fit:contain" />` : ic(I.crown, 32)}
     </div>
     <div style="flex:1;min-width:200px">
@@ -7084,7 +7084,7 @@ function adSlideCard(ad: Detail, subtitle = "Cet emplacement soutient l'organisa
 }
 function adSlideDots(items: Detail[], idx: number): string {
   return items.length > 1
-    ? `<div style="display:flex;gap:6px;justify-content:center;margin-top:12px">${items.map((_, i) => `<span data-adslide="${i}" style="display:inline-block;width:${i === idx ? 18 : 7}px;height:6px;border-radius:99px;background:${i === idx ? "#7C82FF" : "var(--border-strong)"};cursor:pointer;transition:width .2s"></span>`).join("")}</div>`
+    ? `<div style="display:flex;gap:6px;justify-content:center;margin-top:12px">${items.map((_, i) => `<span data-adslide="${i}" style="display:inline-block;width:${i === idx ? 18 : 7}px;height:6px;border-radius:99px;background:${i === idx ? "var(--accent-2)" : "var(--border-strong)"};cursor:pointer;transition:width .2s"></span>`).join("")}</div>`
     : "";
 }
 /** Bannière sponsorisée : section pleine largeur au style cohérent avec le reste du site, placée en fin de page (jamais coincée entre deux blocs de contenu). */
@@ -7142,14 +7142,14 @@ function checkinPanel(S: State, t: Detail): string {
       <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-faint);letter-spacing:1.5px">${escHtml(r.code || "")}</div></div>
     ${r.checkedIn
       ? `<span style="font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#34D399;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35);border-radius:99px;padding:4px 10px;white-space:nowrap">Présent</span>${btnSm(`data-checkin="${t.id}|${r.id}|0"`, "Annuler")}`
-      : btnSm(`data-checkin="${t.id}|${r.id}|1"`, "Marquer présent", "#22D3EE", "rgba(34,211,238,.35)")}
+      : btnSm(`data-checkin="${t.id}|${r.id}|1"`, "Marquer présent", "var(--accent)", "rgba(var(--accent-rgb),.35)")}
   </div>`).join("");
   return `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-top:18px;text-align:left">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px">
       <h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Présences</h3>
       <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${here === regs.length ? "#34D399" : "var(--text)"}">${here} / ${regs.length}</span>
       <span style="flex:1"></span>
-      <button data-scanopen="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:9px 14px;font-weight:750;font-size:13px;cursor:pointer">${ic(I.search, 14)}Scanner les billets</button>
+      <button data-scanopen="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:9px 14px;font-weight:750;font-size:13px;cursor:pointer">${ic(I.search, 14)}Scanner les billets</button>
     </div>
     <p style="margin:0 0 6px;font-size:12px;color:var(--text-faint);line-height:1.55">Chaque joueur inscrit et payé a un billet QR sur la page du tournoi. Scanne-le ici (ou avec l'appareil photo du téléphone), ou pointe-le à la main.</p>
     ${rows}</div>`;
@@ -7161,8 +7161,8 @@ function storedRole(): string | undefined {
   try { return JSON.parse(localStorage.getItem("vlome_user") || "null")?.role; } catch { return undefined; }
 }
 const isVideoUrl = (u?: string | null) => !!u && /\.(mp4|webm)(\?|$)/i.test(u);
-const evAccent = (ev: Detail) => (/^#[0-9a-f]{6}$/i.test(ev?.accentColor || "") ? ev.accentColor : "#22D3EE");
-const EVENT_STATE: Record<string, [string, string]> = { live: ["En direct", "#22D3EE"], upcoming: ["À venir", "#FBBF24"], ended: ["Terminé", "var(--text-muted)"] };
+const evAccent = (ev: Detail) => (/^#[0-9a-f]{6}$/i.test(ev?.accentColor || "") ? ev.accentColor : "var(--accent)");
+const EVENT_STATE: Record<string, [string, string]> = { live: ["En direct", "var(--accent)"], upcoming: ["À venir", "#FBBF24"], ended: ["Terminé", "var(--text-muted)"] };
 
 function fmtEventDates(ev: Detail): string {
   const f = (iso: string, withYear: boolean) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) });
@@ -7174,7 +7174,7 @@ function fmtEventDates(ev: Detail): string {
 /** Visuel d'un événement : bannière animée (vidéo/GIF/image), sinon l'affiche, sinon un dégradé à la couleur de l'événement. */
 function eventMedia(ev: Detail, alt: string, mode: "hero" | "card" = "hero"): string {
   const accent = evAccent(ev);
-  const fallback = `background:radial-gradient(120% 140% at 15% 0%,${accent}55,transparent 60%),linear-gradient(135deg,${accent}22,#7C82FF1A)`;
+  const fallback = `background:radial-gradient(120% 140% at 15% 0%,${accent}55,transparent 60%),linear-gradient(135deg,${accent}22,rgba(var(--accent-2-rgb),.1))`;
   if (isVideoUrl(ev.bannerUrl)) {
     return `<video src="${mediaUrl(ev.bannerUrl)}" ${ev.posterUrl ? `poster="${mediaUrl(ev.posterUrl)}"` : ""} muted autoplay loop playsinline preload="metadata" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>`;
   }
@@ -7285,7 +7285,7 @@ function pendingModal(S: State): string {
         ? `<span style="font-size:12.5px;color:var(--text-muted)">Confirmation…</span>`
         : p.ask === r.id
           ? `<button data-pendconfirm="${r.tournamentId}|${r.id}" style="${btn};background:#34D399;color:#04220f;border:0">Oui, argent reçu</button><button data-pendask="" style="${btn};background:transparent;color:var(--text-muted);border:1px solid var(--border-strong)">Non</button>`
-          : `<button data-pendask="${r.id}" style="${btn};background:#22D3EE;color:#04222a;border:0">Confirmer le paiement</button>`;
+          : `<button data-pendask="${r.id}" style="${btn};background:var(--accent);color:#04222a;border:0">Confirmer le paiement</button>`;
     return `<div data-pend="${escAttr(keyOf(r))}" style="display:${matches(r) ? "flex" : "none"};align-items:center;gap:10px 14px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--surface-4)">
       <div style="flex:1;min-width:190px">
         <div style="font-weight:750;font-size:14px;overflow-wrap:anywhere">${escHtml(r.playerName)}</div>
@@ -7319,7 +7319,7 @@ function pEvenements(S: State) {
   const list = S.events;
   const manage = canEvents(S);
   const head = railPageHead("Événements", "Compétitions, LAN et rendez-vous de la communauté : chaque événement regroupe un ou plusieurs tournois, parfois en même temps.",
-    manage ? `<button data-evlist="1" style="display:inline-flex;align-items:center;gap:8px;background:#22D3EE;color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Gérer mes événements</button>` : "");
+    manage ? `<button data-evlist="1" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Gérer mes événements</button>` : "");
   if (list === null) return head + `<div style="color:var(--text-muted);text-align:center;padding:60px 0">Chargement des événements…</div>`;
   const past = list.filter((e: Detail) => e.state === "ended");
   const current = list.filter((e: Detail) => e.state !== "ended");
@@ -7344,7 +7344,7 @@ function pEvenement(S: State) {
   const live = tournaments.filter((t) => t.live);
   const meta = [fmtEventDates(ev), ev.place].filter(Boolean);
   const chips = meta.map((m, i) => `<span style="display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:#E8E9F4;background:rgba(11,11,17,.6);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 13px;backdrop-filter:blur(6px)">${escHtml(m)}</span>`).join("");
-  const showBtn = `<button data-evshow="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(124,130,255,.14));border:1px solid #22D3EE66;color:#22D3EE;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.tv, 15)}Écran de diffusion</button>`;
+  const showBtn = `<button data-evshow="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.14),rgba(var(--accent-2-rgb),.14));border:1px solid rgba(var(--accent-rgb),.4);color:var(--accent);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.tv, 15)}Écran de diffusion</button>`;
   const shareEvBtn = `<button data-share="evenement|${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.share, 15)}Partager</button>`;
   const actions = isOwner
     ? `<div class="ev-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${shareEvBtn}${showBtn}
@@ -7413,7 +7413,7 @@ function pEvenement(S: State) {
  * (evId renseigné : menu « Retirer de l'événement ») et sur la page publique de l'événement (evId = null). */
 /** Pastille d'état d'une carte de tournoi d'événement (grille plate ET calendrier) — partagée par les deux vues. */
 function eventTournStateBadge(t: Detail): string {
-  const [label, color] = t.live ? ["En direct", "#22D3EE"] : t.status === "Terminé" ? ["Terminé", "#FBBF24"] : ["À venir", "#34D399"];
+  const [label, color] = t.live ? ["En direct", "var(--accent)"] : t.status === "Terminé" ? ["Terminé", "#FBBF24"] : ["À venir", "#34D399"];
   return `<span style="font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:${color};border:1px solid ${color}55;background:${color}14;border-radius:99px;padding:3px 9px;white-space:nowrap">${label}</span>`;
 }
 /** Carte d'un tournoi d'événement — utilisée par la grille plate (console et page publique). evId renseigné :
@@ -7438,8 +7438,8 @@ function eventSummaryAndFilter(S: State, ts: Detail[]): { summary: string; chips
   const playersHiddenSomewhere = ts.some((t: Detail) => t.playersHidden);
   const liveCount = ts.filter((t: Detail) => t.live).length;
   const stat = (v: string | number, k: string, color = "var(--text)") => `<div class="stat-pill" style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 16px;min-width:110px"><div style="font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:${color}">${v}</div><div style="font-size:10.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-top:4px">${k}</div></div>`;
-  const summary = ts.length ? `<div class="stat-pills" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px">${stat(ts.length, "Tournois")}${playersHiddenSomewhere ? stat("—", "Joueurs inscrits", "var(--text-faint)") : stat(totalPlayers, "Joueurs inscrits", "#22D3EE")}${stat(liveCount, "En direct", liveCount ? "#22D3EE" : "var(--text-faint)")}${stat(games.length, games.length > 1 ? "Jeux" : "Jeu")}</div>` : "";
-  const chip = (g: string, n: number) => `<span data-evgame="${escAttr(g)}" style="cursor:pointer;white-space:nowrap;font-size:12px;font-weight:${gameFilter === g ? 750 : 600};color:${gameFilter === g ? "#04222a" : "var(--text-muted)"};background:${gameFilter === g ? "#22D3EE" : "transparent"};border:1px solid ${gameFilter === g ? "#22D3EE" : "var(--border)"};border-radius:99px;padding:6px 12px">${escHtml(g)} <span style="opacity:.7;font-family:'JetBrains Mono',monospace">${n}</span></span>`;
+  const summary = ts.length ? `<div class="stat-pills" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px">${stat(ts.length, "Tournois")}${playersHiddenSomewhere ? stat("—", "Joueurs inscrits", "var(--text-faint)") : stat(totalPlayers, "Joueurs inscrits", "var(--accent)")}${stat(liveCount, "En direct", liveCount ? "var(--accent)" : "var(--text-faint)")}${stat(games.length, games.length > 1 ? "Jeux" : "Jeu")}</div>` : "";
+  const chip = (g: string, n: number) => `<span data-evgame="${escAttr(g)}" style="cursor:pointer;white-space:nowrap;font-size:12px;font-weight:${gameFilter === g ? 750 : 600};color:${gameFilter === g ? "#04222a" : "var(--text-muted)"};background:${gameFilter === g ? "var(--accent)" : "transparent"};border:1px solid ${gameFilter === g ? "var(--accent)" : "var(--border)"};border-radius:99px;padding:6px 12px">${escHtml(g)} <span style="opacity:.7;font-family:'JetBrains Mono',monospace">${n}</span></span>`;
   const chips = games.length > 1 && ts.length > games.length ? `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px">${chip("Tous", ts.length)}${games.map((g) => chip(g, ts.filter((t: Detail) => (t.game || "Autre") === g).length)).join("")}</div>` : "";
   return { summary, chips, shown };
 }
@@ -7519,7 +7519,7 @@ function consoleEvents(S: State) {
   const inp = "width:100%;margin-top:6px;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px";
   const thumb = (ev: Detail) => {
     const src = ev.posterUrl || (!isVideoUrl(ev.bannerUrl) ? ev.bannerUrl : null);
-    return `<span style="display:grid;place-items:center;width:64px;height:80px;border-radius:10px;overflow:hidden;flex:none;background:${src ? `url('${mediaUrl(src)}') center/cover` : `linear-gradient(135deg,${evAccent(ev)}44,#7C82FF33)`};border:1px solid var(--border);color:var(--text-faint)">${src ? "" : ic(I.crown, 18)}</span>`;
+    return `<span style="display:grid;place-items:center;width:64px;height:80px;border-radius:10px;overflow:hidden;flex:none;background:${src ? `url('${mediaUrl(src)}') center/cover` : `linear-gradient(135deg,${evAccent(ev)}44,rgba(var(--accent-2-rgb),.2))`};border:1px solid var(--border);color:var(--text-faint)">${src ? "" : ic(I.crown, 18)}</span>`;
   };
   const rows = list === null
     ? `<div style="color:var(--text-muted);text-align:center;padding:24px 0">Chargement…</div>`
@@ -7532,17 +7532,17 @@ function consoleEvents(S: State) {
               <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${[fmtEventDates(ev), ev.place, `${ev.tournamentCount} tournoi${ev.tournamentCount > 1 ? "s" : ""}`].filter(Boolean).map(escHtml).join(" · ")}</div></div>
             <span style="white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${stColor};border:1px solid ${stColor}55;border-radius:99px;padding:4px 9px">${stLabel}</span>
             <span style="white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${ev.status === "PUBLISHED" ? "#34D399" : "#FBBF24"};border:1px solid ${ev.status === "PUBLISHED" ? "rgba(52,211,153,.4)" : "rgba(251,191,36,.4)"};border-radius:99px;padding:4px 9px">${ev.status === "PUBLISHED" ? "Publié" : "Brouillon"}</span>
-            <div style="display:flex;gap:8px">${btnSm(`data-openevent="${ev.id}"`, "Voir")}${btnSm(`data-evedit="${ev.id}"`, "Modifier", "#22D3EE", "rgba(34,211,238,.35)")}${btnSm(`data-evdel="${ev.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></div>`;
+            <div style="display:flex;gap:8px">${btnSm(`data-openevent="${ev.id}"`, "Voir")}${btnSm(`data-evedit="${ev.id}"`, "Modifier", "var(--accent)", "rgba(var(--accent-rgb),.35)")}${btnSm(`data-evdel="${ev.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></div>`;
         }).join("")
       : `<div style="color:var(--text-faint);font-size:13.5px;padding:18px 0;text-align:center">Aucun événement pour l'instant. Crée le premier : affiche, animation, dates et tournois.</div>`;
   const listCard = card(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">${secTitle(`Mes événements${list ? ` (${list.length})` : ""}`).replace("margin:0 0 14px", "margin:0")}<span style="flex:1"></span>
-      <button data-evnew="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouvel événement</button></div>${rows}`);
+      <button data-evnew="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouvel événement</button></div>${rows}`);
   if (!ed) return listCard;
 
   const val = (v: unknown) => escAttr(String(v ?? ""));
   const date10 = (v?: string | null) => (v ? v.slice(0, 10) : "");
-  const accent = /^#[0-9a-f]{6}$/i.test(ed.accentColor || "") ? ed.accentColor : "#22d3ee";
-  const editor = `<div style="border:1px solid rgba(34,211,238,.35);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:22px;margin-bottom:18px">
+  const accent = /^#[0-9a-f]{6}$/i.test(ed.accentColor || "") ? ed.accentColor : "var(--accent)";
+  const editor = `<div style="border:1px solid rgba(var(--accent-rgb),.35);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:22px;margin-bottom:18px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:14px">${ed.id ? "Modifier l'événement" : "Nouvel événement"}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
       <label style="${lbl};grid-column:1/-1">Nom de l'événement<input id="ev-name" value="${val(ed.name)}" placeholder="Lomé Gaming Week" style="${inp}" /></label>
@@ -7557,7 +7557,7 @@ function consoleEvents(S: State) {
       <label style="${lbl}">Visibilité<select id="ev-status" style="${inp}"><option value="DRAFT" ${ed.status !== "PUBLISHED" ? "selected" : ""}>Brouillon (invisible du public)</option><option value="PUBLISHED" ${ed.status === "PUBLISHED" ? "selected" : ""}>Publié</option></select></label>
     </div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap">
-      <button data-evsave="1" ${S.busy ? "disabled" : ""} style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:11px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">${S.busy ? "Enregistrement…" : ed.id ? "Enregistrer" : "Créer l'événement"}</button>
+      <button data-evsave="1" ${S.busy ? "disabled" : ""} style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">${S.busy ? "Enregistrement…" : ed.id ? "Enregistrer" : "Créer l'événement"}</button>
       <button data-evcancel="1" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:11px;padding:12px 18px;font-weight:700;font-size:14px;cursor:pointer">Fermer</button>
       ${S.eventMsg ? `<span style="font-size:13px;color:#34D399;font-weight:700">${escHtml(S.eventMsg)}</span>` : ""}
     </div></div>`;
@@ -7575,7 +7575,7 @@ function consoleEvents(S: State) {
           <button data-evattach="1" ${S.busy ? "disabled" : ""} style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:11px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${S.busy ? "Rattachement…" : "Rattacher ce tournoi"}</button></div>`
       : "";
     manage = card(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">${secTitle(`Tournois de l'événement (${ts.length})`).replace("margin:0 0 14px", "margin:0")}<span style="flex:1"></span>
-        <button data-act="create-open" data-evid="${ed.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Créer un tournoi dans cet événement</button></div>
+        <button data-act="create-open" data-evid="${ed.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Créer un tournoi dans cet événement</button></div>
       <p style="margin:0 0 6px;font-size:12.5px;color:var(--text-muted);line-height:1.6">Plusieurs tournois peuvent se dérouler en même temps : chacun a sa propre régie. Chaque tournoi consomme un crédit organisateur, comme d'habitude.</p>${tRows}${attach}`);
   }
   return editor + manage + scheduleCard + `<div style="margin-top:18px">${listCard}</div>`;
@@ -7589,7 +7589,7 @@ function scheduleManagerCard(S: State, eventId: string, ts: Detail[]): string {
   const lbl = "font-size:12px;color:var(--text-muted);font-weight:600";
   const inp = "width:100%;margin-top:6px;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px";
   const val = (v: unknown) => escAttr(String(v ?? ""));
-  const form = f ? `<div style="border:1px solid rgba(34,211,238,.35);border-radius:14px;background:var(--surface);padding:16px;margin-bottom:16px">
+  const form = f ? `<div style="border:1px solid rgba(var(--accent-rgb),.35);border-radius:14px;background:var(--surface);padding:16px;margin-bottom:16px">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.6px;margin-bottom:12px">${f.id ? "Modifier ce point" : "Nouveau point du programme"}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
         <label style="${lbl};grid-column:1/-1">Titre<input id="sc-title" value="${val(f.title)}" placeholder="Cérémonie d'ouverture, Finale EA FC…" style="${inp}" /></label>
@@ -7599,7 +7599,7 @@ function scheduleManagerCard(S: State, eventId: string, ts: Detail[]): string {
         <label style="${lbl};grid-column:1/-1">Tournoi rattaché (facultatif)<select id="sc-tourn" style="${inp}"><option value="">— Aucun —</option>${ts.map((t: Detail) => `<option value="${t.id}" ${f.tournamentId === t.id ? "selected" : ""}>${escHtml(t.name)}${t.game ? " · " + escHtml(t.game) : ""}</option>`).join("")}</select></label>
       </div>
       <div style="display:flex;gap:10px;margin-top:14px">
-        <button data-schedsave="${eventId}" ${S.busy ? "disabled" : ""} style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13.5px;cursor:pointer">${S.busy ? "Enregistrement…" : "Enregistrer"}</button>
+        <button data-schedsave="${eventId}" ${S.busy ? "disabled" : ""} style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13.5px;cursor:pointer">${S.busy ? "Enregistrement…" : "Enregistrer"}</button>
         <button data-schedcancel="1" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">Annuler</button>
       </div>
     </div>` : "";
@@ -7611,12 +7611,12 @@ function scheduleManagerCard(S: State, eventId: string, ts: Detail[]): string {
   };
   const rows = items.length
     ? items.map((it: Detail) => `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--surface-4);flex-wrap:wrap">
-        <div style="flex:none;width:150px;font-size:12.5px;color:#22D3EE;font-weight:700">${escHtml(fmtWhen(it))}</div>
+        <div style="flex:none;width:150px;font-size:12.5px;color:var(--accent);font-weight:700">${escHtml(fmtWhen(it))}</div>
         <div style="flex:1;min-width:180px"><div style="font-weight:650">${escHtml(it.title)}</div>${[it.note, it.tournament?.name].filter(Boolean).length ? `<div style="font-size:12px;color:var(--text-muted)">${[it.note, it.tournament?.name].filter(Boolean).map(escHtml).join(" · ")}</div>` : ""}</div>
-        <div style="display:flex;gap:8px">${btnSm(`data-schededit="${it.id}"`, "Modifier", "#22D3EE", "rgba(34,211,238,.35)")}${btnSm(`data-scheddel="${eventId}|${it.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)")}</div>
+        <div style="display:flex;gap:8px">${btnSm(`data-schededit="${it.id}"`, "Modifier", "var(--accent)", "rgba(var(--accent-rgb),.35)")}${btnSm(`data-scheddel="${eventId}|${it.id}"`, "Retirer", "#FB7185", "rgba(251,113,133,.35)")}</div>
       </div>`).join("")
     : `<div style="color:var(--text-faint);font-size:13.5px;padding:14px 0">Aucun point de programme pour l'instant — ajoute au moins l'ouverture et la remise des prix pour donner un déroulé à ton événement.</div>`;
-  return `<div style="margin-top:18px">${card(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">${secTitle(`Programme (${items.length})`).replace("margin:0 0 14px", "margin:0")}<span style="flex:1"></span>${f ? "" : `<button data-schedadd="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Ajouter un point</button>`}</div>
+  return `<div style="margin-top:18px">${card(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">${secTitle(`Programme (${items.length})`).replace("margin:0 0 14px", "margin:0")}<span style="flex:1"></span>${f ? "" : `<button data-schedadd="1" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Ajouter un point</button>`}</div>
       <p style="margin:0 0 6px;font-size:12.5px;color:var(--text-muted);line-height:1.6">Le calendrier affiché aux visiteurs vient de cette liste — dates et heures précises, pas seulement les dates des tournois.</p>${form}${rows}`)}</div>`;
 }
 
@@ -7814,11 +7814,11 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         <button id="scan-close" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer">Fermer</button></div>
       <div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1;border:1px solid var(--border-strong)">
         <video id="scan-video" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
-        <div style="position:absolute;inset:18%;border:3px solid rgba(34,211,238,.85);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none"></div>
+        <div style="position:absolute;inset:18%;border:3px solid rgba(var(--accent-rgb),.85);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none"></div>
       </div>
       <div id="scan-msg" style="min-height:44px;border-radius:12px;padding:11px 14px;font-weight:700;font-size:14px;background:var(--surface);border:1px solid var(--border);color:var(--text-muted);display:flex;align-items:center">Place le QR code du joueur dans le cadre…</div>
       <div style="display:flex;gap:8px"><input id="scan-code" placeholder="Ou saisis le code à 6 caractères" maxlength="40" style="flex:1;min-width:0;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;letter-spacing:2px;text-transform:uppercase;padding:11px 13px" />
-        <button id="scan-go" style="background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:10px;padding:0 18px;font-weight:750;font-size:14px;cursor:pointer">Valider</button></div>
+        <button id="scan-go" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:0 18px;font-weight:750;font-size:14px;cursor:pointer">Valider</button></div>
     </div>`;
     document.body.appendChild(layer);
     const $ = <T extends HTMLElement>(id: string) => layer.querySelector<T>("#" + id)!;
@@ -9622,8 +9622,8 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         el.textContent = `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
         const over = limit > 0 && ms > limit;
         el.style.color = over ? "#fff" : "var(--text-muted)";
-        el.style.background = over ? "#F43F7E" : "transparent";
-        el.style.borderColor = over ? "#F43F7E" : "var(--border-strong)";
+        el.style.background = over ? "var(--accent-3)" : "transparent";
+        el.style.borderColor = over ? "var(--accent-3)" : "var(--border-strong)";
       });
     };
     tick();
@@ -10288,7 +10288,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     prog.textContent = String(c.programmed);
     prog.style.color = "var(--text)";
     bar.style.width = `${pct}%`;
-    bar.style.background = c.valid ? "linear-gradient(90deg,#22D3EE,#7C82FF)" : "linear-gradient(90deg,#FB7185,#F43F7E)";
+    bar.style.background = c.valid ? "linear-gradient(90deg,var(--accent),var(--accent-2))" : "linear-gradient(90deg,#FB7185,var(--accent-3))";
     gap.textContent = `${c.gap >= 0 ? "+" : ""}${c.gap}`;
     gap.style.color = c.valid ? "#34D399" : "#FB7185";
     badgeTxt.textContent = c.valid ? "Valide" : "Dépassement";
@@ -10329,7 +10329,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const pct = Math.min(100, c.total ? (c.programmed / c.total) * 100 : 0);
     prog.textContent = String(c.programmed);
     bar.style.width = `${pct}%`;
-    bar.style.background = c.valid ? "linear-gradient(90deg,#22D3EE,#7C82FF)" : "linear-gradient(90deg,#FB7185,#F43F7E)";
+    bar.style.background = c.valid ? "linear-gradient(90deg,var(--accent),var(--accent-2))" : "linear-gradient(90deg,#FB7185,var(--accent-3))";
     gap.textContent = `${c.gap >= 0 ? "+" : ""}${c.gap}`;
     gap.style.color = c.valid ? "#34D399" : "#FB7185";
     badgeTxt.textContent = c.valid ? "Valide" : "Dépassement";
@@ -11050,16 +11050,16 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       // Sélection gérée sans redessiner (rien de ce qui est tapé ailleurs dans le panneau ne s'efface).
       const on = el.dataset.on !== "1";
       el.dataset.on = on ? "1" : "";
-      el.style.background = on ? "rgba(34,211,238,.1)" : "var(--surface-3)";
-      el.style.borderColor = on ? "#22D3EE" : "var(--border)";
-      el.style.color = on ? "#22D3EE" : "var(--text-muted)";
+      el.style.background = on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)";
+      el.style.borderColor = on ? "var(--accent)" : "var(--border)";
+      el.style.color = on ? "var(--accent)" : "var(--text-muted)";
       const c = document.getElementById("cfg-pick-count");
       if (c) c.textContent = String(document.querySelectorAll('[data-cfgpick][data-on="1"]').length);
     }
     else if (d.cfgpickall !== undefined) {
       document.querySelectorAll<HTMLElement>("[data-cfgpick]").forEach((b) => {
         if (b.style.display === "none") return;
-        b.dataset.on = "1"; b.style.background = "rgba(34,211,238,.1)"; b.style.borderColor = "#22D3EE"; b.style.color = "#22D3EE";
+        b.dataset.on = "1"; b.style.background = "rgba(var(--accent-rgb),.1)"; b.style.borderColor = "var(--accent)"; b.style.color = "var(--accent)";
       });
       const c = document.getElementById("cfg-pick-count");
       if (c) c.textContent = String(document.querySelectorAll('[data-cfgpick][data-on="1"]').length);
@@ -11781,7 +11781,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       style={{
         minHeight: "100vh",
         background:
-          "radial-gradient(1200px 620px at 82% -12%,rgba(34,211,238,.10),transparent 62%),radial-gradient(1000px 520px at -6% 108%,rgba(244,63,126,.09),transparent 60%),var(--bg)",
+          "radial-gradient(1200px 620px at 82% -12%,rgba(var(--accent-rgb),.10),transparent 62%),radial-gradient(1000px 520px at -6% 108%,rgba(var(--accent-3-rgb),.09),transparent 60%),var(--bg)",
         ...(pageChanged ? {} : ({ "--rise-anim": "none" } as React.CSSProperties)),
       }}
       onClick={onClick}

@@ -40,20 +40,20 @@ export default async function Image() {
                 width: 54,
                 height: 54,
                 borderRadius: 16,
-                background: "linear-gradient(140deg,#22D3EE,#7C82FF)",
+                background: "linear-gradient(140deg,#22C55E,#EAB308)",
               }}
             />
           )}
           {/* Satori impose display:flex dès qu'un élément a plusieurs enfants. */}
           <div style={{ display: "flex", gap: 12, fontSize: 34, fontWeight: 800, letterSpacing: 4 }}>
             <span style={{ color: "#8E8FA6" }}>Miabe</span>
-            <span style={{ color: "#22D3EE" }}>ESPORT</span>
+            <span style={{ color: "#22C55E" }}>ESPORT</span>
           </div>
         </div>
         <div style={{ fontSize: 78, fontWeight: 800, lineHeight: 1.06, letterSpacing: -1 }}>
           Le hub de l&apos;esport
         </div>
-        <div style={{ fontSize: 78, fontWeight: 800, lineHeight: 1.06, letterSpacing: -1, color: "#22D3EE" }}>
+        <div style={{ fontSize: 78, fontWeight: 800, lineHeight: 1.06, letterSpacing: -1, color: "#22C55E" }}>
           togolais &amp; ouest-africain
         </div>
         <div style={{ fontSize: 30, color: "#8E8FA6", marginTop: 30 }}>

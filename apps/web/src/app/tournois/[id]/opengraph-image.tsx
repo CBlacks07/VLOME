@@ -11,7 +11,7 @@ export const contentType = "image/png";
 
 const STATUS: Record<string, { label: string; color: string }> = {
   setup: { label: "INSCRIPTIONS OUVERTES", color: "#34D399" },
-  live: { label: "EN DIRECT", color: "#22D3EE" },
+  live: { label: "EN DIRECT", color: "#22C55E" },
   finished: { label: "TERMINÉ", color: "#FBBF24" },
 };
 
@@ -39,17 +39,17 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                 <img src={logo} width={56} height={56} style={{ width: 56, height: 56, objectFit: "contain" }} alt="" />
               </div>
             ) : (
-              <div style={{ display: "flex", width: 44, height: 44, borderRadius: 12, background: "linear-gradient(140deg,#22D3EE,#7C82FF)" }} />
+              <div style={{ display: "flex", width: 44, height: 44, borderRadius: 12, background: "linear-gradient(140deg,#22C55E,#EAB308)" }} />
             )}
             <div style={{ display: "flex", gap: 10, fontSize: 28, fontWeight: 800, letterSpacing: 3 }}>
               <span style={{ color: "#8E8FA6" }}>Miabe</span>
-              <span style={{ color: "#22D3EE" }}>ESPORT</span>
+              <span style={{ color: "#22C55E" }}>ESPORT</span>
             </div>
           </div>
           <div style={{ display: "flex", fontSize: 24, fontWeight: 800, letterSpacing: 2, color: "#04222a", background: st.color, borderRadius: 99, padding: "10px 24px" }}>{st.label}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
-          {t?.game ? <div style={{ display: "flex", fontSize: 30, fontWeight: 700, color: "#22D3EE", letterSpacing: 2, marginBottom: 14 }}>{t.game.toUpperCase()}</div> : null}
+          {t?.game ? <div style={{ display: "flex", fontSize: 30, fontWeight: 700, color: "#22C55E", letterSpacing: 2, marginBottom: 14 }}>{t.game.toUpperCase()}</div> : null}
           <div style={{ display: "flex", fontSize: name.length > 40 ? 62 : 78, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1 }}>{name}</div>
           {t?.champion ? <div style={{ display: "flex", fontSize: 34, color: "#FBBF24", marginTop: 20 }}>Champion : {t.champion}</div> : null}
         </div>

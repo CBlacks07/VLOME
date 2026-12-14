@@ -18,8 +18,8 @@ type ClubData = {
 };
 
 const STATUS: Record<string, { label: string; color: string }> = {
-  DRAFT: { label: "À venir", color: "#7C82FF" },
-  LIVE: { label: "En direct", color: "#22D3EE" },
+  DRAFT: { label: "À venir", color: "#EAB308" },
+  LIVE: { label: "En direct", color: "#22C55E" },
   FINISHED: { label: "Terminé", color: "#34D399" },
 };
 
@@ -67,7 +67,7 @@ export default function ClubEmbed() {
 
   const wrap: React.CSSProperties = { background: c.bg, color: c.text, fontFamily: "Inter, system-ui, sans-serif", padding: 16, minHeight: 200 };
   const tabBtn = (k: typeof tab, label: string, n?: number) => (
-    <button key={k} onClick={() => setTab(k)} style={{ flex: "none", padding: "9px 14px", borderRadius: 10, border: `1px solid ${tab === k ? "#22D3EE" : c.border}`, background: tab === k ? "rgba(34,211,238,.12)" : "transparent", color: tab === k ? "#0891b2" : c.muted, fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+    <button key={k} onClick={() => setTab(k)} style={{ flex: "none", padding: "9px 14px", borderRadius: 10, border: `1px solid ${tab === k ? "#22C55E" : c.border}`, background: tab === k ? "rgba(34,197,94,.12)" : "transparent", color: tab === k ? "#16A34A" : c.muted, fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
       {label}{n !== undefined ? ` · ${n}` : ""}
     </button>
   );
@@ -86,13 +86,13 @@ export default function ClubEmbed() {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logo} alt="" style={{ width: 52, height: 52, borderRadius: 14, objectFit: "cover", border: `1px solid ${c.border}` }} />
         ) : (
-          <span style={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: 14, background: "linear-gradient(135deg,#22D3EE,#7C82FF)", color: "#04222a", fontWeight: 800, fontSize: 22 }}>{club.name.charAt(0).toUpperCase()}</span>
+          <span style={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: 14, background: "linear-gradient(135deg,#22C55E,#EAB308)", color: "#04222a", fontWeight: 800, fontSize: 22 }}>{club.name.charAt(0).toUpperCase()}</span>
         )}
         <div style={{ flex: 1, minWidth: 180 }}>
           <h1 style={{ margin: 0, fontSize: 22, lineHeight: 1.15, letterSpacing: 0.3 }}>{club.name}</h1>
           <div style={{ color: c.muted, fontSize: 13, marginTop: 3 }}>
             {[club.city, `${stats.members} membre${stats.members > 1 ? "s" : ""}`, `${stats.organized} tournoi${stats.organized > 1 ? "s" : ""} organisé${stats.organized > 1 ? "s" : ""}`].filter(Boolean).join(" · ")}
-            {club.website ? <> · <a href={club.website} target="_blank" rel="noopener noreferrer" style={{ color: "#0891b2" }}>Site web</a></> : null}
+            {club.website ? <> · <a href={club.website} target="_blank" rel="noopener noreferrer" style={{ color: "#16A34A" }}>Site web</a></> : null}
           </div>
         </div>
       </header>
@@ -112,7 +112,7 @@ export default function ClubEmbed() {
               const img = mediaUrl(t.imageUrl);
               return (
                 <a key={t.id} href={`${origin}/tournois/${t.id}`} target="_blank" rel="noopener noreferrer" style={{ ...card, display: "block", overflow: "hidden", textDecoration: "none", color: c.text }}>
-                  <div style={{ height: 88, background: img ? `url(${img}) center/cover` : "linear-gradient(135deg,rgba(34,211,238,.25),rgba(124,130,255,.25))" }} />
+                  <div style={{ height: 88, background: img ? `url(${img}) center/cover` : "linear-gradient(135deg,rgba(34,197,94,.25),rgba(124,130,255,.25))" }} />
                   <div style={{ padding: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 6 }}>
                       <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: st.color }}>{st.label}</span>
@@ -138,7 +138,7 @@ export default function ClubEmbed() {
                 <span style={{ width: 26, textAlign: "right", color: m.rank <= 3 ? "#d99a00" : c.faint, fontWeight: 800 }}>{m.rank}</span>
                 <span style={{ flex: 1, minWidth: 0, fontWeight: 650, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
                 <span style={{ color: c.faint, fontSize: 12 }}>{m.matches} match{m.matches > 1 ? "s" : ""}</span>
-                <span style={{ fontWeight: 800, fontSize: 14, color: "#0891b2", minWidth: 64, textAlign: "right" }}>{m.points} pts</span>
+                <span style={{ fontWeight: 800, fontSize: 14, color: "#16A34A", minWidth: 64, textAlign: "right" }}>{m.points} pts</span>
               </div>
             ))}
           </div>
@@ -154,7 +154,7 @@ export default function ClubEmbed() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={mediaUrl(m.avatarUrl) as string} alt="" style={{ width: 26, height: 26, borderRadius: "50%", objectFit: "cover" }} />
                 ) : (
-                  <span style={{ display: "grid", placeItems: "center", width: 26, height: 26, borderRadius: "50%", background: "rgba(34,211,238,.15)", color: "#0891b2", fontSize: 12, fontWeight: 800 }}>{m.name.charAt(0).toUpperCase()}</span>
+                  <span style={{ display: "grid", placeItems: "center", width: 26, height: 26, borderRadius: "50%", background: "rgba(34,197,94,.15)", color: "#16A34A", fontSize: 12, fontWeight: 800 }}>{m.name.charAt(0).toUpperCase()}</span>
                 )}
                 {m.name}{m.city ? <span style={{ color: c.faint, fontWeight: 500 }}> · {m.city}</span> : null}
               </span>
@@ -164,7 +164,7 @@ export default function ClubEmbed() {
       )}
 
       <footer style={{ marginTop: 18, paddingTop: 12, borderTop: `1px solid ${c.border}`, fontSize: 11.5, color: c.faint }}>
-        Propulsé par <a href={origin || "#"} target="_blank" rel="noopener noreferrer" style={{ color: "#0891b2", fontWeight: 700 }}>Miabe Esport</a>
+        Propulsé par <a href={origin || "#"} target="_blank" rel="noopener noreferrer" style={{ color: "#16A34A", fontWeight: 700 }}>Miabe Esport</a>
       </footer>
     </div>
   );

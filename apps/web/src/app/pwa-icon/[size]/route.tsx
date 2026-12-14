@@ -53,7 +53,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ size: s
         <div
           style={{
             display: "flex", alignItems: "center", justifyContent: "center", width: inner, height: inner, borderRadius: Math.round(inner * 0.24),
-            background: "linear-gradient(140deg,#22D3EE,#7C82FF)", color: "#04222a", fontSize: Math.round(inner * 0.42), fontWeight: 800, fontFamily: "sans-serif",
+            background: "linear-gradient(140deg,#22C55E,#EAB308)", color: "#04222a", fontSize: Math.round(inner * 0.42), fontWeight: 800, fontFamily: "sans-serif",
           }}
         >
           {initials}

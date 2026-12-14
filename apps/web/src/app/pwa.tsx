@@ -110,7 +110,7 @@ export default function PwaSetup() {
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: "none" }}>
         {!ios && (
-          <button onClick={install} style={{ background: "linear-gradient(135deg,#22D3EE,#12aec4)", color: "#04222a", border: 0, borderRadius: 10, padding: "8px 14px", fontWeight: 750, fontSize: 13, cursor: "pointer" }}>
+          <button onClick={install} style={{ background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "#04222a", border: 0, borderRadius: 10, padding: "8px 14px", fontWeight: 750, fontSize: 13, cursor: "pointer" }}>
             Installer
           </button>
         )}

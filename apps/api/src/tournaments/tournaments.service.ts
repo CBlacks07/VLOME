@@ -1,3 +1,4 @@
+import { rejectClosedRegistrations } from '../common/reject-closed';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { computeElo, ELO_START } from './elo';
@@ -902,6 +903,7 @@ export class TournamentsService {
 
     const t = (r.engineState ?? Engine.newTournament({ name: r.name })) as Engine.Tournament;
     // Nom réservé : distinct des joueurs déjà dans le moteur ET des autres inscriptions (payées ou en attente).
+    await this.prisma.registration.deleteMany({ where: { tournamentId: id, userId: user.sub, paymentStatus: 'rejected' } });
     const allRegs = await this.prisma.registration.findMany({ where: { tournamentId: id }, select: { playerName: true, paymentStatus: true } });
     // Tournoi complet : les joueurs déjà dans le moteur + les paiements en attente (qui réservent leur place).
     if (r.maxPlayers) {
@@ -1049,6 +1051,7 @@ export class TournamentsService {
     const r = await this.prisma.tournament.findUnique({ where: { id: tournamentId } });
     if (!r) throw new NotFoundException('Tournoi introuvable');
     this.assertCanManage(r, user);
+    await rejectClosedRegistrations(this.prisma);
     const regs = await this.prisma.registration.findMany({
       where: { tournamentId },
       orderBy: { createdAt: 'asc' },
@@ -1113,6 +1116,7 @@ export class TournamentsService {
     const r = await this.prisma.tournament.findUnique({ where: { id: tournamentId } });
     if (!r) throw new NotFoundException('Tournoi introuvable');
     this.assertCanManage(r, user);
+    await rejectClosedRegistrations(this.prisma);
     const regs = await this.prisma.registration.findMany({
       where: { tournamentId },
       orderBy: { createdAt: 'asc' },
@@ -1121,7 +1125,7 @@ export class TournamentsService {
     const questions = Array.isArray(r.questions) ? (r.questions as { label: string }[]) : [];
     const rows = regs.map((x) => [
       x.playerName, x.user.displayName, x.user.email, x.amountXof,
-      x.paymentMethod || '', x.paymentStatus === 'paid' ? 'Payé' : 'En attente',
+      x.paymentMethod || '', x.paymentStatus === 'paid' ? 'Payé' : x.paymentStatus === 'rejected' ? 'Rejetée' : 'En attente',
       x.checkedInAt ? 'Oui' : 'Non', this.ticketCode(x.id),
       x.createdAt.toLocaleString('fr-FR'),
       ...questions.map((q) => (Array.isArray(x.answers) ? (x.answers as { label: string; value: string }[]) : []).find((a) => a.label === q.label)?.value || ''),
@@ -1651,8 +1655,9 @@ export class TournamentsService {
 
   /** Tournois où l'utilisateur est inscrit, avec le statut de paiement (pour l'affichage). */
   async registrationIds(user: JwtUser) {
+    await rejectClosedRegistrations(this.prisma);
     const regs = await this.prisma.registration.findMany({
-      where: { userId: user.sub },
+      where: { userId: user.sub, paymentStatus: { not: 'rejected' } },
       select: { id: true, tournamentId: true, paymentStatus: true, paymentMethod: true, amountXof: true, checkedInAt: true },
     });
     return regs.map((x) => ({ id: x.tournamentId, regId: x.id, method: x.paymentMethod, status: x.paymentStatus, amountXof: x.amountXof, checkedIn: !!x.checkedInAt, code: this.ticketCode(x.id) }));
@@ -1782,6 +1787,7 @@ export class TournamentsService {
     if (!t.format) t.format = 'survival';
     // Compat : tournois créés avant l'ajout du mode de poule (double élim) et du bonus striker.
     if (!t.poolFormat) t.poolFormat = 'survival';
+    Engine.dropPoolFinals(t); // poules double élim lancées avant la suppression de leur finale
     // Compat : tournois enregistrés avant que "survival" (le mode de poule, marque de fabrique du
     // format Survival) ne soit réservé à ce seul format — un Bracket simple/Double élim/Round Robin
     // hérité affichait encore "Survival classique" dans son réglage de poules. Restreint au brouillon

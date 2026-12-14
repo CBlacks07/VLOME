@@ -1,3 +1,4 @@
+import { rejectClosedRegistrations } from '../common/reject-closed';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
@@ -214,6 +215,7 @@ export class AdminService {
   }
 
   async overview() {
+    await rejectClosedRegistrations(this.prisma);
     const [users, tournaments, orders, products, admins, organizers, news, pendingPayments, gallery] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.tournament.count(),
@@ -235,7 +237,8 @@ export class AdminService {
 
   /* ---------- Paiements d'inscription (vue d'ensemble) ---------- */
 
-  listPayments() {
+  async listPayments() {
+    await rejectClosedRegistrations(this.prisma);
     return this.prisma.registration.findMany({
       where: { amountXof: { gt: 0 } },
       orderBy: { createdAt: 'desc' },

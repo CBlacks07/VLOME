@@ -1,3 +1,4 @@
+import { rejectClosedRegistrations } from '../common/reject-closed';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { VisitsService } from '../visits/visits.service';
@@ -114,6 +115,7 @@ export class DashboardService {
 
   /** Tableau de bord de pilotage (admin) : chiffres clés, courbes sur 14 jours, à-traiter, tournois en direct, activité récente. */
   async get() {
+    await rejectClosedRegistrations(this.prisma);
     const now = new Date();
     const keys = dayKeys(now);
     const from = new Date(`${keys[0]}T00:00:00.000Z`);
@@ -186,7 +188,7 @@ export class DashboardService {
       recentUsers.map((u) => ({ type: 'user' as const, ts: u.createdAt.getTime(), ...accountActivity(u) })),
       recentRegs.map((r) => ({
         type: 'registration' as const, ts: r.createdAt.getTime(), tone: r.paymentStatus === 'pending' ? 'warn' as const : 'good' as const,
-        title: `${r.playerName} s'inscrit${r.paymentStatus === 'pending' ? ' (paiement en attente)' : ''}`,
+        title: `${r.playerName} s'inscrit${r.paymentStatus === 'pending' ? ' (paiement en attente)' : r.paymentStatus === 'rejected' ? ' (rejetée)' : ''}`,
         detail: `${r.tournament?.name ?? 'Tournoi'}${r.amountXof ? ` · ${money(r.amountXof)}` : ''}`,
       })),
       recentOrders.map((o) => ({

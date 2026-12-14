@@ -382,6 +382,9 @@ export declare function movePlayerToPool(t: Tournament, playerId: string, poolId
 /** Nouvelle phase de poules avec les qualifiés de la précédente (hors Survival, avant la phase finale). */
 export declare function nextPoolStage(t: Tournament, nbPools: number): boolean;
 export declare function launch(t: Tournament): void;
+/** Poules lancées avant la suppression de la finale de poule : on la retire tant qu'elle n'a pas été jouée, avec la même
+ *  condition qu'au lancement (au moins deux qualifiés et un tableau des perdants). Sans effet sur les autres poules. */
+export declare function dropPoolFinals(t: Tournament): void;
 export interface LeagueRow {
     id: string;
     wins: number;

@@ -708,3 +708,20 @@ test('poule en double élimination avec 2 qualifiés : pas de finale de poule, e
   assert.equal(E.currentMatch(done), null);
   assert.deepEqual(E.poolQualified(t, done), [done.top1, done.top2]);
 });
+
+test('dropPoolFinals : une poule déjà lancée perd sa finale non jouée', () => {
+  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'double', qualifyPerPool: 2, finalsFormat: 'single' });
+  for (let i = 0; i < 4; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launchTournament(t);
+  const pool = t.pools[0];
+  delete pool.dbracket.noFinal; // comme un tournoi lancé avant la mise à jour
+  let guard = 0;
+  for (let m = E.currentMatch(pool); m && m.stage !== 'poolFinal' && guard++ < 20; m = E.currentMatch(pool)) E.reportResult(t, pool.id, m.a, 1, 0);
+  assert.strictEqual(E.currentMatch(pool).stage, 'poolFinal');
+  E.dropPoolFinals(t);
+  assert.strictEqual(E.currentMatch(pool), null);
+  assert.strictEqual(pool.phase, 'done');
+  assert.strictEqual(pool.top1, pool.dbracket.wbChampion);
+  assert.strictEqual(pool.top2, pool.dbracket.lbChampion);
+});

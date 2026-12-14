@@ -1,3 +1,4 @@
+import { rejectClosedRegistrations } from '../common/reject-closed';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
@@ -95,6 +96,7 @@ export class EventsService {
     const ev = await this.prisma.event.findUnique({ where: { id }, select: { createdById: true } });
     if (!ev) throw new NotFoundException('Événement introuvable.');
     this.assertCanManage(ev, user);
+    await rejectClosedRegistrations(this.prisma);
     const regs = await this.prisma.registration.findMany({
       where: { paymentStatus: 'pending', tournament: { eventId: id } },
       orderBy: { createdAt: 'asc' },

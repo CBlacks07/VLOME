@@ -698,6 +698,18 @@ function initPoolDouble(pool: Pool, twoQualify = false): void {
   checkPoolDoubleChampion(pool); // couronne immédiatement les cas triviaux (2 joueurs : grande finale déjà en bye)
 }
 
+/** Poules lancées avant la suppression de la finale de poule : on la retire tant qu'elle n'a pas été jouée, avec la même
+ *  condition qu'au lancement (au moins deux qualifiés et un tableau des perdants). Sans effet sur les autres poules. */
+export function dropPoolFinals(t: Tournament): void {
+  if (clampQualifyPerPool(t.qualifyPerPool) < 2) return;
+  for (const pool of t.pools || []) {
+    const f = pool.dbracket;
+    if (!f || f.noFinal || !f.lb.length || f.gf.winner) continue;
+    f.noFinal = true;
+    checkPoolDoubleChampion(pool);
+  }
+}
+
 /** Lance une poule en mini-bracket à élimination directe (poolFormat 'single') : mêmes primitives que le Bracket
  *  simple / la finale de poule Survival. Classement d'arrivée : finaliste, puis points gagnés dans la poule. */
 function initPoolSingle(pool: Pool): void {

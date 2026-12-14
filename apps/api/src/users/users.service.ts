@@ -1,3 +1,4 @@
+import { rejectClosedRegistrations } from '../common/reject-closed';
 import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import * as Engine from '@vlome/engine';
@@ -134,6 +135,7 @@ export class UsersService {
 
   /** Mes inscriptions aux tournois (avec l'état du tournoi). */
   async myRegistrations(userId: string) {
+    await rejectClosedRegistrations(this.prisma);
     const regs = await this.prisma.registration.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },

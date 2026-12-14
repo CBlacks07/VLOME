@@ -237,6 +237,7 @@ type State = {
   /** Admin « Joueurs & clubs » : onglet affiché (par défaut « À traiter » s'il y a quelque chose) et filtre de la liste. */
   peopleTab?: "todo" | "players" | "clubs"; peopleFilter?: string;
   evTab?: "current" | "past"; // page Événements : à venir / historique
+  moreMenu?: string; matchTools?: string; // menu « Plus » ouvert ; match dont les options sont dépliées
   circGame?: string; circAll?: boolean; // classement du circuit : jeu affiché, liste dépliée
   /** Admin « Paiements » : liste affichée, tournoi filtré, inscription dont on demande de confirmer l'encaissement. */
   payView?: "pending" | "paid" | "rejected" | "all"; payTournament?: string; payAsk?: string | null;
@@ -2915,7 +2916,7 @@ const DV_ACT_ICON: Record<string, string> = { user: I.user, registration: I.crow
 function adminDashboard(S: State): string {
   const dash = S.dash;
   const d = dash?.data;
-  const head = (right: string) => `<div class="dv-top"><div><h2 class="dv-title">Pilotage</h2><p class="dv-muted" style="margin:4px 0 0">Ce qui se passe sur le site, en direct.</p></div>${right}</div>`;
+  const head = (right: string) => `<div class="dv-top"><div><p class="dv-muted" style="margin:0">Ce qui se passe sur le site, en direct.</p></div>${right}</div>`;
   if (!d) {
     return `<div class="dv-wrap" aria-busy="true">${head(`<div class="dv-live"><span class="dv-dot"></span>${dash?.err ? "Données indisponibles — nouvelle tentative…" : "Chargement…"}</div>`)}
       <div class="dv-kpis">${Array.from({ length: 6 }, () => `<div class="skel" style="height:112px;border-radius:14px"></div>`).join("")}</div>
@@ -2968,6 +2969,10 @@ function adminDashboard(S: State): string {
   const refreshing = !!dash?.busy;
   return `<div class="dv-wrap">
     ${head(`<div class="dv-live"><span class="dv-dot"></span><span>En direct · mis à jour <b data-ago="${dash?.at || d.now}">${agoLabel(dash?.at || d.now)}</b></span>${dash?.err ? `<span class="dv-warn">connexion instable</span>` : ""}<button data-act="dashrefresh" class="dv-btn" ${refreshing ? "disabled" : ""}>${refreshing ? "…" : "Actualiser"}</button></div>`)}
+    <div class="dv-two dv-two-even">
+      <div class="dv-card"><div class="dv-card-head"><h3>À traiter</h3>${todo.length ? `<span class="dv-badge">${todo.length}</span>` : ""}</div><div class="dv-list">${todoRows}</div></div>
+      <div class="dv-card"><div class="dv-card-head"><h3>Tournois en direct</h3>${d.live.length ? `<span class="dv-badge">${d.live.length}</span>` : ""}</div><div class="dv-list">${liveRows}</div></div>
+    </div>
     <div class="dv-kpis">
       ${dvTile({ label: "En ligne maintenant", value: dvFmt(d.online), sub: "visiteurs actifs (5 dernières min)", color: "#22D3EE", live: true })}
       ${dvTile({ label: "Visiteurs aujourd'hui", value: dvFmt(d.visitors.today), sub: `hier : ${dvFmt(d.visitors.yesterday)} · total ${dvFmt(d.visitors.total)}`, delta: dvDelta(d.visitors.today, d.visitors.yesterday), spark: sr.visitors, color: "#22D3EE" })}
@@ -2988,10 +2993,6 @@ function adminDashboard(S: State): string {
         <div class="dv-card-head"><h3>Activité en direct</h3><span class="dv-muted">${acts.length ? `${acts.length} dernier${acts.length > 1 ? "s" : ""} événement${acts.length > 1 ? "s" : ""}` : ""}</span></div>
         <div class="dv-list">${actRows}</div>
       </div>
-    </div>
-    <div class="dv-two dv-two-even">
-      <div class="dv-card"><div class="dv-card-head"><h3>À traiter</h3>${todo.length ? `<span class="dv-badge">${todo.length}</span>` : ""}</div><div class="dv-list">${todoRows}</div></div>
-      <div class="dv-card"><div class="dv-card-head"><h3>Tournois en direct</h3>${d.live.length ? `<span class="dv-badge">${d.live.length}</span>` : ""}</div><div class="dv-list">${liveRows}</div></div>
     </div>
   </div>`;
 }
@@ -3095,15 +3096,15 @@ function consoleShell(S: State, tabs: [string, string][], title: string, body: s
         ${themeToggleBtn(S, 36, 15)}
         <button data-go="accueil" title="Voir le site public" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.extlink, 15)}</button>
       </div>
-      <div style="display:flex;align-items:center;gap:16px;padding:16px 28px;border-bottom:1px solid var(--surface-3);flex-wrap:wrap">
+      <div class="console-head" style="display:flex;align-items:center;gap:16px;padding:16px 28px;border-bottom:1px solid var(--surface-3);flex-wrap:wrap">
         <h1 class="console-desktop-title" style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1.2px;margin:0;line-height:1">${title}</h1>
         <span style="flex:1"></span>
-        <div style="position:relative;min-width:220px">
+        <div class="hdr-search" style="position:relative;min-width:220px">
           <span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-faint);pointer-events:none">${ic(I.search, 15)}</span>
           <input id="hsearch" value="${escAttr(S.q)}" placeholder="Tournoi, jeu… (Entrée)" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px 9px 34px" />
         </div>
-        ${themeToggleBtn(S, 40, 17)}
-        <button data-go="accueil" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.extlink, 15)}Voir le site</button>
+        <span class="hdr-dup">${themeToggleBtn(S, 40, 17)}</span>
+        <button class="hdr-dup" data-go="accueil" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.extlink, 15)}Voir le site</button>
         <button data-act="create-open" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:9px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 16)}Nouveau tournoi</button>
       </div>
       <div class="console-body" style="padding:22px 28px;flex:1">${body}</div>
@@ -4594,9 +4595,9 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
       ? `<button data-editmatch="${logId}" title="Corriger ce match" style="flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:transparent;border:0;color:var(--text-faint);cursor:pointer">${ic(I.edit, 12)}</button>`
       : "";
     return `<div style="display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #15151f;${isCurrent ? "background:rgba(34,211,238,.05)" : ""}">
-      <div data-hl="${escAttr(m.aName || "")}" style="text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nameCell(m.aName, m.aId, m.winnerId === m.aId)}</div>
+      <div data-hl="${escAttr(m.aName || "")}" style="text-align:left;min-width:0;overflow-wrap:anywhere">${nameCell(m.aName, m.aId, m.winnerId === m.aId)}</div>
       <div style="text-align:center;min-width:40px">${center}</div>
-      <div data-hl="${escAttr(m.bName || "")}" style="text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nameCell(m.bName, m.bId, m.winnerId === m.bId)}</div>
+      <div data-hl="${escAttr(m.bName || "")}" style="text-align:right;min-width:0;overflow-wrap:anywhere">${nameCell(m.bName, m.bId, m.winnerId === m.bId)}</div>
       <div>${pencil}</div>
     </div>`;
   };
@@ -5104,19 +5105,22 @@ function matchScoreControl(S: State, t: Detail, active: ActiveMatch): string {
       <span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#22D3EE;flex:1">Match en cours</span>
       ${poolChip}
       ${t.matchFormatLabel ? `<span style="font-size:10px;font-weight:800;letter-spacing:.6px;color:var(--text-muted);background:var(--surface-3);border:1px solid var(--border);border-radius:99px;padding:3px 9px">${escHtml(t.matchFormatLabel)}</span>` : ""}
-      ${streamBtn}
-      ${stationField}
-      ${timerChip}
-      <button data-notifymatch="${t.id}|${key}" title="Prévenir les deux joueurs par e-mail (avec leur poste)" style="flex:none;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:7px;padding:5px 8px;font-size:10.5px;font-weight:700;cursor:pointer">Prévenir</button>
+      ${stationVal ? `<span style="font-size:10px;font-weight:800;color:#04222a;background:#22D3EE;border-radius:99px;padding:3px 9px">${escHtml(stationVal)}</span>` : ""}
+      ${startedAt ? timerChip : ""}
       <button data-matchclose="${key}" title="Retirer de la régie (reste jouable, revient dans la file d'attente)" style="display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:transparent;border:0;color:var(--text-faint);cursor:pointer;flex:none">${ic(I.x, 12)}</button>
     </div>
     <div style="padding:14px">
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${side(active.aName, sa, "a")}${side(active.bName, sb, "b")}</div>${setsBox}
       <div style="display:flex;justify-content:center;margin-top:12px"><button data-matchvalidate="${key}" ${canValidate ? "" : "disabled"} style="display:flex;align-items:center;justify-content:center;gap:8px;background:${canValidate ? (asDraw ? "#22D3EE" : "#22D3EE") : "var(--surface-4)"};color:${canValidate ? "#04222a" : "var(--text-faint)"};border:0;border-radius:9px;padding:11px 20px;font-weight:800;font-size:13px;cursor:${canValidate ? "pointer" : "default"}">${asDraw ? `Valider le match nul (${st.a}–${st.b})` : "Valider le vainqueur"}</button></div>
+      <button type="button" data-matchtools="${key}" aria-expanded="${S.matchTools === key}" style="display:block;width:100%;margin-top:12px;background:transparent;border:0;border-top:1px solid rgba(34,211,238,.18);color:var(--text-muted);font-family:inherit;font-size:11.5px;font-weight:700;padding:10px 0 0;cursor:pointer">Poste, chrono, forfait… <span aria-hidden="true">${S.matchTools === key ? "▴" : "▾"}</span></button>
+      <div style="display:${S.matchTools === key ? "block" : "none"}">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">${streamBtn}${startedAt ? "" : timerChip}<button data-notifymatch="${t.id}|${key}" title="Prévenir les deux joueurs par e-mail (avec leur poste)" style="flex:none;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:7px;padding:5px 8px;font-size:10.5px;font-weight:700;cursor:pointer">Prévenir</button></div>
+      <div style="margin-top:8px">${stationField}</div>
       <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-faint);font-weight:750;margin-top:12px">Déclarer forfait</div>
       <div style="display:flex;gap:8px;margin-top:6px">
         <button data-matchforfeit="${key}|a" style="flex:1;text-align:center;border:1px solid rgba(244,63,126,.4);color:#F43F7E;background:transparent;border-radius:8px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(active.aName)}</button>
         <button data-matchforfeit="${key}|b" style="flex:1;text-align:center;border:1px solid rgba(244,63,126,.4);color:#F43F7E;background:transparent;border-radius:8px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(active.bName)}</button>
+      </div>
       </div>
     </div>
   </div>`;
@@ -5385,6 +5389,12 @@ function regieRail(S: State, t: Detail, manage: boolean, actives: ActiveMatch[])
   </div>`;
 }
 
+/** Actions secondaires regroupées derrière un bouton « Plus ». */
+function moreMenu(S: State, key: string, items: string): string {
+  const open = S.moreMenu === key;
+  return `<div style="position:relative;flex:none"><button type="button" data-more="${key}" aria-expanded="${open}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:10px;padding:10px 15px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Plus <span aria-hidden="true">${open ? "▴" : "▾"}</span></button>${open ? `<div class="more-menu">${items}</div>` : ""}</div>`;
+}
+
 /** Bandeau condensé du haut de la régie : nom, badges, cagnotte, actions (Mode Show/Affiche/Modifier/Annuler-tournoi/Réinitialiser/Supprimer). */
 function regieTopBanner(S: State, t: Detail): string {
   const dist = t.distributed || 0, total = t.cagnotte?.total || 0;
@@ -5410,10 +5420,10 @@ function regieTopBanner(S: State, t: Detail): string {
     <span style="flex:1"></span>
     ${boardBtn}${orgBtn}${cagnotteBlock}
     <button data-show="${t.id}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:10px;padding:11px 15px;font-weight:700;font-size:13px;flex:none;cursor:pointer">${ic(I.tv, 15)}Mode Show</button>
-    <button data-embed="${t.id}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:10px;padding:11px 15px;font-weight:700;font-size:13px;flex:none;cursor:pointer">${ic(I.extlink, 15)}Intégrer</button>
+    ${moreMenu(S, "regie", `<button data-embed="${t.id}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:10px;padding:11px 15px;font-weight:700;font-size:13px;flex:none;cursor:pointer">${ic(I.extlink, 15)}Intégrer</button>
     <button data-print="${t.id}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:10px;padding:11px 15px;font-weight:700;font-size:13px;flex:none;cursor:pointer">${ic(I.printer, 15)}Affiche</button>
     <button data-exportresults="${t.id}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:10px;padding:11px 15px;font-weight:700;font-size:13px;flex:none;cursor:pointer">${ic(I.download, 15)}Résultats Excel</button>
-    <button data-reset="${t.id}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(251,191,36,.35);background:transparent;color:#FBBF24;border-radius:10px;padding:11px 15px;font-weight:700;font-size:13px;flex:none;cursor:pointer">${ic(I.warn, 15)}Réinitialiser</button>
+    <button data-reset="${t.id}" style="display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(251,191,36,.35);background:transparent;color:#FBBF24;border-radius:10px;padding:11px 15px;font-weight:700;font-size:13px;flex:none;cursor:pointer">${ic(I.warn, 15)}Réinitialiser</button>`)}
   </div>`;
 }
 
@@ -5967,13 +5977,15 @@ function pTournoi(S: State) {
   const head = `${eventSwitcher}${cover}${testRunBanner(t, manage, "0 0 16px")}${finalResultsBlock(t)}${previousStagesBlock(t)}${infoCard}${announcementsBox(t, manage)}${mineBox}${org}<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px">
     <button data-show="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(124,130,255,.14));border:1px solid #22D3EE66;color:#22D3EE;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.tv, 15)}Mode Show</button>
     <button data-share="tournoi|${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.share, 15)}Partager</button>
-    ${manage ? `<button data-embed="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.extlink, 15)}Intégrer</button>
-    <button data-print="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.printer, 15)}Affiche</button>` : ""}
-    ${manage ? `<button data-duplicate="${t.id}" title="Crée un nouveau tournoi avec les mêmes réglages (sans joueurs ni résultats)" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Dupliquer</button>
-    <button data-exportresults="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.download, 15)}Résultats Excel</button>
-    <button data-edit="1" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.edit || I.plus, 15)}Modifier</button>
-    ${t.status !== "setup" ? `<button data-reset="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,191,36,.35);color:#FBBF24;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.warn, 15)}Réinitialiser</button>` : ""}
-    <button data-del="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.trash, 15)}Supprimer</button>` : ""}
+    ${manage ? `<button data-edit="1" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.edit || I.plus, 15)}Modifier</button>
+    ${moreMenu(S, "tournoi", `
+      <button data-embed="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.extlink, 15)}Intégrer</button>
+      <button data-print="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.printer, 15)}Affiche</button>
+      <button data-duplicate="${t.id}" title="Crée un nouveau tournoi avec les mêmes réglages (sans joueurs ni résultats)" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Dupliquer</button>
+      <button data-exportresults="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.download, 15)}Résultats Excel</button>
+      ${t.status !== "setup" ? `<button data-reset="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,191,36,.35);color:#FBBF24;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.warn, 15)}Réinitialiser</button>` : ""}
+      <button data-del="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.trash, 15)}Supprimer</button>
+    `)}` : ""}
     <div style="flex:1"></div>
     ${t.mainFormat === "survival" && total > 0 ? `<div style="min-width:200px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#22D3EE,#7C82FF)"></span></div></div>` : ""}
   </div>`;
@@ -6235,12 +6247,6 @@ function pTournoi(S: State) {
     // La cagnotte (participants × points en jeu) n'existe qu'en Survival — les autres formats
     // n'ont pas configuré pointsPerPlayer (valeur par défaut envoyée mais jamais consultée), la
     // montrer aurait fait croire à un budget de points qui ne s'applique pas à ce tournoi.
-    const statTiles = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--surface-3);border:1px solid var(--surface-3);border-radius:11px;overflow:hidden;margin-bottom:30px">
-      ${t.mainFormat === "survival" && !t.playersHidden ? statTile("Cagnotte", String(t.cagnotte?.total ?? 0), "#FBBF24") : ""}
-      ${t.playersHidden ? statTile("Inscrits", "Ouvertes", "var(--text)") : statTile("Inscrits", t.maxPlayers ? `${roster.length} / ${t.maxPlayers}` : String(roster.length), t.maxPlayers && roster.length >= t.maxPlayers ? "#FB7185" : "var(--text)")}
-      ${statTile("Frais", fee > 0 ? money(fee) : "Gratuit")}
-      ${statTile("Format", escHtml(t.format) || "—")}
-    </div>`;
     // Explication du format réellement choisi (même texte que l'assistant de création — pas de
     // description dupliquée par tournoi, mais chaque format a la sienne, pas seulement Survival).
     const formatInfo = `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:16px;margin-bottom:30px">
@@ -6258,7 +6264,7 @@ function pTournoi(S: State) {
       ${action}
     </div>`;
     const over = !manage && !!t.event?.over && !isReg && !isPending; // plus rien à faire : ni inscription ni chiffres
-    const left = `<div class="rise d1 detail-left tf-col" style="flex:1;min-width:0;padding:24px 40px 44px;border-right:1px solid var(--surface-3)">${manage ? statTiles : ""}${formatInfo}${manage && t.status === "setup" ? setupConfigCard(S, t) : ""}${participantsAndPools}${pendingPanel}</div>`;
+    const left = `<div class="rise d1 detail-left tf-col" style="flex:1;min-width:0;padding:24px 40px 44px;border-right:1px solid var(--surface-3)">${manage ? "" : formatInfo}${manage && t.status === "setup" ? setupConfigCard(S, t) : ""}${participantsAndPools}${pendingPanel}</div>`;
     const right = over ? "" : `<div class="rise d2 stack-sidebar tf-col" style="width:340px;flex:none;padding:24px 28px 44px">${actionRail}</div>`;
     // Sur téléphone, un seul bouton d'inscription : fixe en bas de l'écran. Il agit directement ; s'il manque le choix du
     // moyen de paiement, il y conduit. (Sur ordinateur, c'est le bouton du bloc d'inscription.)
@@ -7338,7 +7344,7 @@ function pEvenement(S: State) {
   const showBtn = `<button data-evshow="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(124,130,255,.14));border:1px solid #22D3EE66;color:#22D3EE;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.tv, 15)}Écran de diffusion</button>`;
   const shareEvBtn = `<button data-share="evenement|${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.share, 15)}Partager</button>`;
   const actions = isOwner
-    ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${shareEvBtn}${showBtn}
+    ? `<div class="ev-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${shareEvBtn}${showBtn}
         <button data-evpending="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.5);color:#FBBF24;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.user, 15)}Inscriptions en attente</button>
         <button data-evedit="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.edit, 15)}Gérer l'événement</button>
         <button data-act="create-open" data-evid="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:${accent};color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Créer un tournoi ici</button>
@@ -7362,7 +7368,7 @@ function pEvenement(S: State) {
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">${chips}</div>
         ${eventPayTimer(ev, payEnd(S))}
       </div>
-      ${ev.posterUrl ? `<div class="ev-poster${ev.state === "ended" && heroHasCover ? " ev-poster-past" : ""}" style="position:relative;flex:none;width:clamp(150px,15vw,200px)"><img src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="display:block;width:100%;border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />${eventCountdown(ev, "poster")}</div>` : eventCountdown(ev, "poster")}
+      ${ev.posterUrl ? `<div class="ev-poster${ev.state === "ended" && heroHasCover ? " ev-poster-past" : ""}" style="position:relative;flex:none;width:clamp(150px,15vw,200px)"><img src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="display:block;width:100%;border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />${eventCountdown(ev, "poster")}</div>` : `<div class="cd-flow">${eventCountdown(ev, "poster")}</div>`}
     </div></div>`;
   const desc = ev.description
     ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:22px 24px;margin-bottom:26px"><div style="font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:10px">À propos</div><div style="color:#C9CBDC;font-size:14.5px;line-height:1.75;white-space:pre-line">${escHtml(ev.description)}</div></div>` : "";
@@ -10645,10 +10651,11 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Déconnexion", message: "Tu vas être déconnecté de ton compte Miabe.", okLabel: "Se déconnecter", action: "logout" } }));
       return;
     }
-    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-score],[data-scoreclose],[data-scoresave],[data-evtab],[data-circgame],[data-circall],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
+    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-score],[data-scoreclose],[data-scoresave],[data-evtab],[data-circgame],[data-circall],[data-more],[data-matchtools],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
     if (!el) return;
     const d = el.dataset;
     if (d.stop !== undefined) return; // clic à l'intérieur d'une modale : ne pas fermer
+    if (d.more === undefined) setS((s) => (s.moreMenu ? { ...s, moreMenu: undefined } : s)); // toute autre action referme « Plus »
     // Assistant de création/modification ouvert : tout bouton de l'assistant (choix du format, du mode, des qualifiés, d'une
     // suggestion de jeu…) redessine l'assistant depuis l'état. On relit donc d'abord ce qui a été tapé dans les champs de l'étape
     // en cours (nom, jeu, date, lieu, frais…) : sans ça, ces saisies sont effacées au moindre clic sur un bouton.
@@ -11447,6 +11454,8 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.payask !== undefined) setS((s) => ({ ...s, payAsk: d.payask || null }));
     else if (d.evtab) setS((s) => ({ ...s, evTab: d.evtab as State["evTab"] }));
     else if (d.circgame) setS((s) => ({ ...s, circGame: d.circgame, circAll: false }));
+    else if (d.more !== undefined) setS((s) => ({ ...s, moreMenu: s.moreMenu === d.more ? undefined : d.more }));
+    else if (d.matchtools !== undefined) setS((s) => ({ ...s, matchTools: s.matchTools === d.matchtools ? undefined : d.matchtools }));
     else if (d.circall) setS((s) => ({ ...s, circAll: !s.circAll }));
     else if (d.peopletab) { delete REPORT_DRAFT["people-search"]; setS((s) => ({ ...s, peopleTab: d.peopletab as State["peopleTab"], peopleFilter: "" })); }
     else if (d.peoplefilter !== undefined) setS((s) => ({ ...s, peopleFilter: d.peoplefilter }));

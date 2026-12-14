@@ -941,3 +941,24 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
   body { --pwa-bottom: calc(74px + env(safe-area-inset-bottom)); }
   body:has(.reg-sticky) { --pwa-bottom: calc(146px + env(safe-area-inset-bottom)); }
 }
+
+/* Menu « Plus » (régie et gestion d'un tournoi). */
+.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 320; display: flex; flex-direction: column; gap: 6px; width: 220px; padding: 8px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, .5); }
+.more-menu button { width: 100%; justify-content: flex-start !important; }
+.cd-flow .cd { position: static; }
+.people-tab { white-space: nowrap; }
+@media (max-width: 1024px) {
+  .hdr-dup { display: none !important; }
+  .console-head { padding: 10px 14px !important; gap: 8px !important; flex-wrap: nowrap !important; }
+  .console-head > span:not([class]) { display: none; }
+  .console-head .hdr-search { flex: 1; min-width: 0 !important; }
+  .console-head > button { flex: none; white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  .more-menu { position: fixed; left: 12px; right: 12px; top: auto; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .ev-actions { display: grid !important; grid-template-columns: 1fr 1fr; }
+  .ev-actions > * { justify-content: center; text-align: center; }
+  .ev-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* Menu ouvert : le bandeau d'installation s'efface pour ne pas le recouvrir. */
+body:has(.more-menu) [role="dialog"][aria-label^="Installer"] { display: none !important; }

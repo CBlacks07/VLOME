@@ -105,7 +105,7 @@ export default function PwaSetup() {
         <div style={{ fontSize: 12, color: "#8E8FA6", lineHeight: 1.45, marginTop: 2 }}>
           {ios
             ? "Touche « Partager » puis « Sur l'écran d'accueil » pour l'ajouter comme une application."
-            : "Accès rapide depuis ton écran d'accueil, en plein écran."}
+            : "Accès rapide, en plein écran."}
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: "none" }}>

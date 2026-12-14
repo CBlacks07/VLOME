@@ -925,3 +925,13 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
   .payx-who { grid-area: who; } .payx-tour { grid-area: tour; } .payx-method { grid-area: method; justify-self: end; }
   .payx-amount { grid-area: amount; } .payx-actions { grid-area: actions; }
 }
+
+/* Allègement de l'affichage sur téléphone. */
+@media (max-width: 640px) {
+  .rank-table { min-width: 0 !important; }
+  .rank-table .rk-x { display: none; }
+  .festive-banner { padding: 12px 16px !important; flex-wrap: nowrap !important; align-items: flex-start !important; }
+  .festive-banner > span, .festive-text { display: none !important; }
+  .foot-explore, .auth-pitch, .shop-cart-btn, .ev-poster-past { display: none !important; }
+  .ev-shade { background: rgba(11, 11, 17, .8) !important; }
+}

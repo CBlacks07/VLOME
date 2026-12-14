@@ -684,7 +684,7 @@ function siteFooter(S?: State): string {
           <p style="margin:10px 0 0;display:flex;align-items:center;gap:7px;color:var(--text-muted)"><span style="color:#22D3EE;display:inline-flex">${ic(I.pin, 15)}</span>Lomé, Togo</p>
           ${cta}
         </div>
-        <nav aria-label="Pied de page : explorer"><h4 class="foot-h">Explorer</h4><div class="foot-links foot-links-two">${nav}</div></nav>
+        <nav class="foot-explore" aria-label="Pied de page : explorer"><h4 class="foot-h">Explorer</h4><div class="foot-links foot-links-two">${nav}</div></nav>
         <nav aria-label="Pied de page : informations"><h4 class="foot-h">Informations</h4><div class="foot-links">${legal("mentions-legales", "Mentions légales")}${legal("confidentialite", "Politique de confidentialité")}</div></nav>
         ${footerContact(S?.site?.contact)}
       </div>
@@ -797,11 +797,11 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
     </div>
     <div style="position:relative;padding:11px 12px 13px;display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
       ${t.date ? meta(I.calendar, escHtml(t.date), "var(--text)") : ""}
-      ${hidden ? meta(I.users, "Inscriptions ouvertes", "var(--text-muted)", "Nombre d'inscrits masqué avant le lancement") : meta(I.users, cap ? `${t.players}/${cap}` : String(t.players), isFull ? "#FB7185" : "var(--text-muted)", cap ? "Places prises" : "Inscrits")}
+      ${finished && hidden ? "" : hidden ? meta(I.users, "Inscriptions ouvertes", "var(--text-muted)", "Nombre d'inscrits masqué avant le lancement") : meta(I.users, cap ? `${t.players}/${cap}` : String(t.players), isFull ? "#FB7185" : "var(--text-muted)", cap ? "Places prises" : "Inscrits")}
       ${showPlace && t.place ? meta(I.pin, escHtml(t.place)) : ""}
       ${pill(escHtml(t.format), "var(--text-muted)")}
-      ${pill(fee, paid ? "var(--text)" : "#34D399")}
-      ${t.cagnotte !== null ? pill(`${t.cagnotte} pts`, "#FBBF24", "rgba(251,191,36,.1)") : ""}
+      ${finished ? "" : pill(fee, paid ? "var(--text)" : "#34D399")}
+      ${!finished && t.cagnotte !== null ? pill(`${t.cagnotte} pts`, "#FBBF24", "rgba(251,191,36,.1)") : ""}
       ${!hidden && cap ? `<span aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--surface-4)"><span style="display:block;height:100%;width:${capPct}%;background:${capColor}"></span></span>` : ""}
     </div>
   </div>`;
@@ -909,7 +909,7 @@ function pAccueil(S: State) {
     <span style="flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#FBBF24,#F59E0B);font-size:22px;line-height:1">🎮</span>
     <div style="flex:1;min-width:220px">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.6px;line-height:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Joyeuses fêtes et GG pour 2027 ! <span aria-hidden="true">🎉✨</span></div>
-      <p style="margin:7px 0 0;color:var(--text-muted);font-size:13.5px;line-height:1.55;max-width:70ch">Toute l'équipe ${escHtml(S.site?.brand?.name1 ?? "VLOME")} vous souhaite d'excellentes fêtes et une année pleine de clutchs, de trophées et de nouveaux tournois. Merci d'avoir fait vivre l'esport togolais avec nous cette année — rendez-vous en 2027 !</p>
+      <p class="festive-text" style="margin:7px 0 0;color:var(--text-muted);font-size:13.5px;line-height:1.55;max-width:70ch">Toute l'équipe ${escHtml(S.site?.brand?.name1 ?? "VLOME")} vous souhaite d'excellentes fêtes. Merci d'avoir fait vivre l'esport togolais cette année !</p>
     </div>
     <button data-act="dismissfestive" title="Fermer" aria-label="Fermer" style="flex:none;align-self:flex-start;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(8,8,14,.12);border:1px solid rgba(251,191,36,.35);color:var(--text-muted);cursor:pointer;font-size:15px;line-height:1">${ic(I.x, 15)}</button>
   </div>`;
@@ -965,13 +965,11 @@ function pAccueil(S: State) {
   const midBothEmpty = !rankSource.length && !upcoming.length;
   const mid = midBothEmpty
     ? `<section class="rise d3" style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));margin-bottom:40px">${emptyState(I.flame, "La saison démarre bientôt", "Aucun tournoi n'est annoncé pour le moment, et le classement se remplira dès les premiers matchs. Reste dans la boucle : crée ton compte et découvre déjà la boutique et la galerie.", `${S.user ? "" : `<button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY}">Créer mon compte</button>`}<button data-go="galerie" class="btn-ghost" style="${BTN_GHOST}">Voir la galerie</button>`, "38px 24px")}</section>`
-    : `<section class="grid2b rise d3" style="display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-bottom:40px"><div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Classement · Top joueurs</h3><a data-go="classements" style="font-size:12px;font-weight:700;cursor:pointer">Complet →</a></div><table style="width:100%;border-collapse:collapse;font-size:14px">${rankRows}</table></div><div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px"><h3 style="margin:0 0 14px;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Prochains tournois</h3><div style="display:flex;flex-direction:column;gap:12px">${evRows}</div></div></section>`;
+    : `<section class="grid2b rise d3" style="display:grid;grid-template-columns:${upcoming.length ? "1.45fr 1fr" : "1fr"};gap:18px;margin-bottom:40px"><div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><h3 style="margin:0;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Classement · Top joueurs</h3><a data-go="classements" style="font-size:12px;font-weight:700;cursor:pointer">Complet →</a></div><table style="width:100%;border-collapse:collapse;font-size:14px">${rankRows}</table></div>${upcoming.length ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px"><h3 style="margin:0 0 14px;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Prochains tournois</h3><div style="display:flex;flex-direction:column;gap:12px">${evRows}</div></div>` : ""}</section>`;
 
   const newsItems: { cat: string; ph: string; t: string; date: string; img?: string | null }[] =
     (S.news ?? []).slice(0, 3).map((n: Detail) => ({ cat: n.category, ph: n.slug, t: n.title, date: n.date, img: n.imageUrl }));
-  const newsGrid = `<div class="rise d4" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:#7C82FF;display:inline-block"></span>Actualités</h3></div>${newsItems.length
-    ? `<div class="rise d4" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:44px">${newsItems.map((a, i) => `<div class="hcard enter-up" style="animation-delay:${(i * 0.08).toFixed(2)}s;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--surface),var(--surface-2))">${a.img ? `<div class="zoom" style="height:132px;background-image:url('${mediaUrl(a.img)}');background-size:cover;background-position:center"></div>` : `<div class="zoom" style="height:132px;background:repeating-linear-gradient(45deg,var(--surface-6),var(--surface-6) 12px,var(--surface) 12px,var(--surface) 24px);display:grid;place-items:center;color:var(--text-faint);font-family:monospace;font-size:11px;letter-spacing:1px">// ${a.ph}</div>`}<div style="padding:14px 15px 16px"><span style="font-size:11px;font-weight:700;color:#7C82FF;letter-spacing:.5px">${escHtml(a.cat)}</span><h4 style="margin:6px 0 0;font-size:15.5px;line-height:1.35">${escHtml(a.t)}</h4><div style="font-size:12px;color:var(--text-faint);margin-top:8px">${escHtml(a.date)}</div></div></div>`).join("")}</div>`
-    : `<div class="rise d4" style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));margin-bottom:44px">${emptyState(I.bolt, "Pas encore d'actualité", "Résultats, annonces et coulisses des tournois seront publiés ici.", "", "30px 24px")}</div>`}`;
+  const newsGrid = !newsItems.length ? "" : `<div class="rise d4" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;display:flex;align-items:center;gap:10px"><span class="enter-grow" style="width:5px;height:22px;border-radius:3px;background:#7C82FF;display:inline-block"></span>Actualités</h3></div>` + `<div class="rise d4" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:44px">${newsItems.map((a, i) => `<div class="hcard enter-up" style="animation-delay:${(i * 0.08).toFixed(2)}s;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--surface),var(--surface-2))">${a.img ? `<div class="zoom" style="height:132px;background-image:url('${mediaUrl(a.img)}');background-size:cover;background-position:center"></div>` : `<div class="zoom" style="height:132px;background:repeating-linear-gradient(45deg,var(--surface-6),var(--surface-6) 12px,var(--surface) 12px,var(--surface) 24px);display:grid;place-items:center;color:var(--text-faint);font-family:monospace;font-size:11px;letter-spacing:1px">// ${a.ph}</div>`}<div style="padding:14px 15px 16px"><span style="font-size:11px;font-weight:700;color:#7C82FF;letter-spacing:.5px">${escHtml(a.cat)}</span><h4 style="margin:6px 0 0;font-size:15.5px;line-height:1.35">${escHtml(a.t)}</h4><div style="font-size:12px;color:var(--text-faint);margin-top:8px">${escHtml(a.date)}</div></div></div>`).join("")}</div>`;
 
   const shopProducts: { name: string; price: number; ph: string; img?: string | null; showOnHome?: boolean }[] = S.products ?? [];
   // Carrousel défilant en continu (pause au survol) — ne garde que les produits cochés
@@ -1973,9 +1971,9 @@ function gameLeaderboardBlock(rows: Detail[], opts: { podium: boolean; limit?: n
       return `<div data-playerprofile="${escAttr(r.name)}" data-playeruid="${escAttr(r.userId)}" style="display:flex;flex-direction:column;align-items:center;gap:9px;width:112px;cursor:pointer">${avatar(r.name, r.avatarUrl, `width:52px;height:52px;border-radius:14px;font-family:'Bebas Neue',sans-serif;font-size:24px;color:#04222a;background:linear-gradient(135deg,${plColor},${avA});border:2px solid ${plColor}`)}<div style="text-align:center;max-width:110px"><div style="font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.name)}</div><div style="font-size:11px;color:var(--text-muted)">ELO ${r.elo ?? "—"}</div></div><div style="width:100%;border-radius:12px 12px 0 0;border:1px solid var(--border);border-bottom:0;background:var(--surface-3);display:flex;align-items:center;justify-content:center;padding-top:8px;height:${h}"><span style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:${plColor}">${rank + 1}</span></div></div>`;
     }).join("")}</div>`;
   }
-  const th = (t: string, r?: boolean) => `<th style="text-align:${r ? "right" : "left"};color:var(--text-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750">${t}</th>`;
-  const trs = list.map((r: Detail, i: number) => `<tr data-playerprofile="${escAttr(r.name)}" data-playeruid="${escAttr(r.userId)}" style="border-top:1px solid var(--border);cursor:pointer"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px">${avatar(r.name, r.avatarUrl, "width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);flex:none")}<div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:650">${escHtml(r.name)}${r.championships > 0 ? `<span title="Titres remportés" style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#FBBF24">${ic(I.crown, 12)} ${r.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${r.team ? escHtml((r.team as string[]).join(", ")) : escHtml(r.city) || "—"}</div></div></div></td><td style="padding:11px 8px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums">${r.tournamentsPlayed}</td><td style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${r.winrate}%</td><td title="Classement ELO du jeu, rejoué sur tous ses matchs (1000 au départ)" style="padding:11px 8px;text-align:right;font-weight:800;color:#22D3EE;font-variant-numeric:tabular-nums">${r.elo ?? "—"}</td></tr>`).join("");
-  const table = `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:8px 18px 14px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:420px"><tr>${th("#")}${th("Joueur")}${th("Tournois", true)}${th("Winrate", true)}${th("ELO", true)}</tr>${trs}</table></div>`;
+  const th = (t: string, r?: boolean, cls = "") => `<th class="${cls}" style="text-align:${r ? "right" : "left"};color:var(--text-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750">${t}</th>`;
+  const trs = list.map((r: Detail, i: number) => `<tr data-playerprofile="${escAttr(r.name)}" data-playeruid="${escAttr(r.userId)}" style="border-top:1px solid var(--border);cursor:pointer"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px">${avatar(r.name, r.avatarUrl, "width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);flex:none")}<div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:650">${escHtml(r.name)}${r.championships > 0 ? `<span title="Titres remportés" style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#FBBF24">${ic(I.crown, 12)} ${r.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${r.team ? escHtml((r.team as string[]).join(", ")) : escHtml(r.city) || "—"}</div></div></div></td><td class="rk-x" style="padding:11px 8px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums">${r.tournamentsPlayed}</td><td class="rk-x" style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${r.winrate}%</td><td title="Classement ELO du jeu, rejoué sur tous ses matchs (1000 au départ)" style="padding:11px 8px;text-align:right;font-weight:800;color:#22D3EE;font-variant-numeric:tabular-nums">${r.elo ?? "—"}</td></tr>`).join("");
+  const table = `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:8px 18px 14px;overflow-x:auto"><table class="rank-table" style="width:100%;border-collapse:collapse;font-size:14px;min-width:420px"><tr>${th("#")}${th("Joueur")}${th("Tournois", true, "rk-x")}${th("Winrate", true, "rk-x")}${th("ELO", true)}</tr>${trs}</table></div>`;
   return podiumHtml + table;
 }
 
@@ -2390,7 +2388,7 @@ function pBoutique(S: State) {
   const head = `<div class="rise shop-head" style="display:flex;align-items:flex-end;gap:20px;padding:32px 40px 22px;flex-wrap:wrap">
     <div><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,4.5vw,56px);letter-spacing:1.5px;margin:0;line-height:.92">Boutique</h1><p style="color:var(--text-muted);font-size:14px;margin:8px 0 0">Maillots, goodies, billets et cartes cadeaux — paiement mobile money &amp; carte</p></div>
     <span style="flex:1"></span>
-    <button data-cart-open="1" style="display:inline-flex;align-items:center;gap:9px;background:#FBBF24;border:0;color:#0b0b11;border-radius:10px;padding:11px 17px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.cart, 17)}Panier · <span style="font-family:'JetBrains Mono',monospace">${S.cartItems.length}</span></button>
+    <button class="shop-cart-btn" data-cart-open="1" style="display:inline-flex;align-items:center;gap:9px;background:#FBBF24;border:0;color:#0b0b11;border-radius:10px;padding:11px 17px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.cart, 17)}Panier · <span style="font-family:'JetBrains Mono',monospace">${S.cartItems.length}</span></button>
   </div>`;
 
   // Fiche produit (au clic sur une carte).
@@ -5912,7 +5910,7 @@ function pTournoi(S: State) {
   const manage = canManage(S); // seuls organisateur/admin voient les contrôles de pilotage
   const statusMap: Record<string, [string, string]> = { setup: ["À lancer", "var(--text-muted)"], live: ["En direct", "#22D3EE"], finished: ["Terminé", "#FBBF24"] };
   const pubMap: Record<string, [string, string]> = { DRAFT: ["Brouillon", "#CBD5E1"], OPEN: ["Inscriptions ouvertes", "#34D399"], CLOSED: ["Inscriptions closes", "#FBBF24"] };
-  const [slabel, scolor] = (t.publication === "DRAFT" && t.status !== "setup" ? [`Essai · ${statusMap[t.status]?.[0] ?? ""}`, "#CBD5E1"] : t.status === "setup" && t.publication ? pubMap[t.publication] : statusMap[t.status]) || ["", "var(--text-muted)"];
+  const [slabel, scolor] = (t.publication === "DRAFT" && t.status !== "setup" ? [`Essai · ${statusMap[t.status]?.[0] ?? ""}`, "#CBD5E1"] : t.status === "setup" && t.event?.over ? statusMap.finished : t.status === "setup" && t.publication ? pubMap[t.publication] : statusMap[t.status]) || ["", "var(--text-muted)"];
   const dist = t.distributed || 0, total = t.cagnotte?.total || 0;
   const pct = total ? Math.min(100, (dist / total) * 100) : 0;
 
@@ -5969,15 +5967,15 @@ function pTournoi(S: State) {
   const head = `${eventSwitcher}${cover}${testRunBanner(t, manage, "0 0 16px")}${finalResultsBlock(t)}${previousStagesBlock(t)}${infoCard}${announcementsBox(t, manage)}${mineBox}${org}<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px">
     <button data-show="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(124,130,255,.14));border:1px solid #22D3EE66;color:#22D3EE;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.tv, 15)}Mode Show</button>
     <button data-share="tournoi|${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.share, 15)}Partager</button>
-    <button data-embed="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.extlink, 15)}Intégrer</button>
-    <button data-print="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.printer, 15)}Affiche</button>
+    ${manage ? `<button data-embed="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.extlink, 15)}Intégrer</button>
+    <button data-print="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.printer, 15)}Affiche</button>` : ""}
     ${manage ? `<button data-duplicate="${t.id}" title="Crée un nouveau tournoi avec les mêmes réglages (sans joueurs ni résultats)" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.plus, 15)}Dupliquer</button>
     <button data-exportresults="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.download, 15)}Résultats Excel</button>
     <button data-edit="1" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.edit || I.plus, 15)}Modifier</button>
     ${t.status !== "setup" ? `<button data-reset="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,191,36,.35);color:#FBBF24;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.warn, 15)}Réinitialiser</button>` : ""}
     <button data-del="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.trash, 15)}Supprimer</button>` : ""}
     <div style="flex:1"></div>
-    ${t.mainFormat === "survival" ? `<div style="min-width:200px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#22D3EE,#7C82FF)"></span></div></div>` : ""}
+    ${t.mainFormat === "survival" && total > 0 ? `<div style="min-width:200px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#22D3EE,#7C82FF)"></span></div></div>` : ""}
   </div>`;
 
   const inpE = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;margin-top:6px";
@@ -6247,7 +6245,7 @@ function pTournoi(S: State) {
     // description dupliquée par tournoi, mais chaque format a la sienne, pas seulement Survival).
     const formatInfo = `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:16px;margin-bottom:30px">
       <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px"><span style="display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);color:#22D3EE">${ic(I.bolt, 14)}</span><b style="font-size:13.5px">Comment ça se joue</b></div>
-      <div style="font-size:12.5px;color:var(--text-muted);line-height:1.7">${WIZ_FORMAT_EXPLAIN[ENGINE_TO_DB_FORMAT[t.mainFormat] || "SURVIVAL"] || ""}</div>
+      <div style="font-size:12.5px;color:var(--text-muted);line-height:1.7">${(WIZ_FORMAT_EXPLAIN[ENGINE_TO_DB_FORMAT[t.mainFormat] || "SURVIVAL"] || "").replace(/ que tu définiras à l'étape 4/, " du tournoi").replace(manage ? /$^/ : /<br><br>Par défaut.*$/, "")}</div>
     </div>`;
     // "Changer le format" (brouillon uniquement) : rouvre l'assistant complet plutôt que d'obliger à
     // supprimer et recréer le tournoi pour changer de type — les participants déjà saisis sont conservés.
@@ -6259,8 +6257,9 @@ function pTournoi(S: State) {
       ${manage && rosterCount >= 2 ? `<button data-preview="${t.id}|launch" style="display:block;width:100%;margin-bottom:12px;background:transparent;border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Voir l'aperçu</button>` : ""}
       ${action}
     </div>`;
-    const left = `<div class="rise d1 detail-left tf-col" style="flex:1;min-width:0;padding:24px 40px 44px;border-right:1px solid var(--surface-3)">${statTiles}${formatInfo}${manage && t.status === "setup" ? setupConfigCard(S, t) : ""}${participantsAndPools}${pendingPanel}</div>`;
-    const right = `<div class="rise d2 stack-sidebar tf-col" style="width:340px;flex:none;padding:24px 28px 44px">${actionRail}</div>`;
+    const over = !manage && !!t.event?.over && !isReg && !isPending; // plus rien à faire : ni inscription ni chiffres
+    const left = `<div class="rise d1 detail-left tf-col" style="flex:1;min-width:0;padding:24px 40px 44px;border-right:1px solid var(--surface-3)">${manage ? statTiles : ""}${formatInfo}${manage && t.status === "setup" ? setupConfigCard(S, t) : ""}${participantsAndPools}${pendingPanel}</div>`;
+    const right = over ? "" : `<div class="rise d2 stack-sidebar tf-col" style="width:340px;flex:none;padding:24px 28px 44px">${actionRail}</div>`;
     // Sur téléphone, un seul bouton d'inscription : fixe en bas de l'écran. Il agit directement ; s'il manque le choix du
     // moyen de paiement, il y conduit. (Sur ordinateur, c'est le bouton du bloc d'inscription.)
     let regSticky = "";
@@ -6472,7 +6471,7 @@ function pAuth(S: State) {
 
   return `<main class="rise" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">
     <div class="grid2" style="display:grid;grid-template-columns:1fr 1.1fr;gap:28px;max-width:1180px;margin:0 auto;align-items:center;min-height:70vh">
-      <div class="rise d1" style="padding:10px 6px">
+      <div class="rise d1 auth-pitch" style="padding:10px 6px">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">${brandLogo(S, 44, 24)}<span style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1.6px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:#22D3EE">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
         <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(32px,3.6vw,50px);letter-spacing:1.2px;line-height:.95;margin:0 0 12px">Rejoins la communauté<br>esport du Togo</h1>
         <p style="color:var(--text-muted);font-size:14.5px;line-height:1.6;max-width:460px;margin:0 0 26px">Un seul compte pour t'inscrire aux tournois, suivre tes résultats, commander à la boutique et vibrer avec la scène.</p>
@@ -7345,7 +7344,7 @@ function pEvenement(S: State) {
         <button data-act="create-open" data-evid="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:${accent};color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Créer un tournoi ici</button>
         ${ev.status !== "PUBLISHED" ? `<span style="align-self:center;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FBBF24">Brouillon — non visible du public</span>` : ""}
       </div>`
-    : `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${shareEvBtn}${tournaments.length ? showBtn : ""}</div>`;
+    : `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${shareEvBtn}${tournaments.length && ev.state !== "ended" ? showBtn : ""}</div>`;
   // Bandeau sombre : seulement s'il y a une vraie bannière (photo/vidéo) à assombrir pour la légende —
   // sans bannière, le dégradé de couleur de l'événement suffit et le texte suit alors le thème du site.
   const heroHasCover = !!ev.bannerUrl;
@@ -7353,7 +7352,7 @@ function pEvenement(S: State) {
   const heroTaglineColor = heroHasCover ? "#D2D4E4" : "var(--text-muted)";
   const hero = `<div style="position:relative;overflow:hidden;min-height:clamp(280px,38vw,440px);background:var(--surface-2);border-bottom:1px solid var(--border)">
     ${eventMedia(ev, ev.name)}
-    ${heroHasCover ? `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,17,.25) 0%,rgba(11,11,17,.55) 55%,#0B0B11 100%)"></div>` : ""}
+    ${heroHasCover ? `<div class="ev-shade" style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,17,.25) 0%,rgba(11,11,17,.55) 55%,#0B0B11 100%)"></div>` : ""}
     <div class="page-hpad ev-hero-row" style="position:relative;display:flex;align-items:flex-end;gap:28px;padding:44px 44px 34px;min-height:clamp(280px,38vw,440px)">
       <div style="flex:1;min-width:0">
         <button data-back="1" style="background:rgba(11,11,17,.6);border:1px solid rgba(255,255,255,.16);color:#E8E9F4;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:18px;backdrop-filter:blur(6px)">← Événements</button>
@@ -7363,7 +7362,7 @@ function pEvenement(S: State) {
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">${chips}</div>
         ${eventPayTimer(ev, payEnd(S))}
       </div>
-      ${ev.posterUrl ? `<div class="ev-poster" style="position:relative;flex:none;width:clamp(150px,15vw,200px)"><img src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="display:block;width:100%;border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />${eventCountdown(ev, "poster")}</div>` : eventCountdown(ev, "poster")}
+      ${ev.posterUrl ? `<div class="ev-poster${ev.state === "ended" && heroHasCover ? " ev-poster-past" : ""}" style="position:relative;flex:none;width:clamp(150px,15vw,200px)"><img src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="display:block;width:100%;border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />${eventCountdown(ev, "poster")}</div>` : eventCountdown(ev, "poster")}
     </div></div>`;
   const desc = ev.description
     ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:22px 24px;margin-bottom:26px"><div style="font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:10px">À propos</div><div style="color:#C9CBDC;font-size:14.5px;line-height:1.75;white-space:pre-line">${escHtml(ev.description)}</div></div>` : "";
@@ -7374,7 +7373,7 @@ function pEvenement(S: State) {
   // incomplètes pour représenter le déroulé réel d'un événement.
   const schedule: Detail[] = S.eventSchedule ?? [];
   const scheduleHtml = eventScheduleCalendar(schedule, tournaments as Detail[], accent);
-  const programme = scheduleHtml ? `<div style="margin-bottom:30px">
+  const programme = scheduleHtml && ev.state !== "ended" ? `<div style="margin-bottom:30px">
     <h2 style="font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1.2px;margin:0 0 16px">Programme</h2>
     ${scheduleHtml}
   </div>` : "";
@@ -7432,7 +7431,7 @@ function eventSummaryAndFilter(S: State, ts: Detail[]): { summary: string; chips
   const stat = (v: string | number, k: string, color = "var(--text)") => `<div class="stat-pill" style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 16px;min-width:110px"><div style="font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:${color}">${v}</div><div style="font-size:10.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-top:4px">${k}</div></div>`;
   const summary = ts.length ? `<div class="stat-pills" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px">${stat(ts.length, "Tournois")}${playersHiddenSomewhere ? stat("—", "Joueurs inscrits", "var(--text-faint)") : stat(totalPlayers, "Joueurs inscrits", "#22D3EE")}${stat(liveCount, "En direct", liveCount ? "#22D3EE" : "var(--text-faint)")}${stat(games.length, games.length > 1 ? "Jeux" : "Jeu")}</div>` : "";
   const chip = (g: string, n: number) => `<span data-evgame="${escAttr(g)}" style="cursor:pointer;white-space:nowrap;font-size:12px;font-weight:${gameFilter === g ? 750 : 600};color:${gameFilter === g ? "#04222a" : "var(--text-muted)"};background:${gameFilter === g ? "#22D3EE" : "transparent"};border:1px solid ${gameFilter === g ? "#22D3EE" : "var(--border)"};border-radius:99px;padding:6px 12px">${escHtml(g)} <span style="opacity:.7;font-family:'JetBrains Mono',monospace">${n}</span></span>`;
-  const chips = games.length > 1 ? `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px">${chip("Tous", ts.length)}${games.map((g) => chip(g, ts.filter((t: Detail) => (t.game || "Autre") === g).length)).join("")}</div>` : "";
+  const chips = games.length > 1 && ts.length > games.length ? `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px">${chip("Tous", ts.length)}${games.map((g) => chip(g, ts.filter((t: Detail) => (t.game || "Autre") === g).length)).join("")}</div>` : "";
   return { summary, chips, shown };
 }
 /** Tournois d'un événement : résumé chiffré, filtre par jeu et grille de cartes plate — même vue pour la
@@ -7440,7 +7439,7 @@ function eventSummaryAndFilter(S: State, ts: Detail[]): { summary: string; chips
 function evTournamentsView(S: State, ts: Detail[], evId: string | null): string {
   const { summary, chips, shown } = eventSummaryAndFilter(S, ts);
   return ts.length
-    ? `${summary}${chips}<div class="tposter-grid">${shown.map((t) => eventTournCard(t, evId)).join("")}</div>`
+    ? `${evId ? summary : ""}${chips}<div class="tposter-grid">${shown.map((t) => eventTournCard(t, evId)).join("")}</div>`
     : `<div style="color:var(--text-faint);font-size:13.5px;padding:14px 0">Aucun tournoi rattaché pour l'instant.</div>`;
 }
 

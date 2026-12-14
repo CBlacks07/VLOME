@@ -2084,7 +2084,12 @@ function pClassements(S: State) {
 function pPlayerProfile(S: State) {
   const p: Detail = S.playerProfile;
   if (!p) return `<div style="min-height:60vh;display:grid;place-items:center;color:var(--text-muted)">Chargement…</div>`;
-  const stat = (v: string | number, k: string, color = "var(--text)") => `<div style="border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:16px"><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;line-height:1;color:${color}">${v}</div><div style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-top:6px">${k}</div></div>`;
+  const card = (inner: string, pad = "18px") => `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:${pad}">${inner}</div>`;
+  const cardTitle = (icon: string, text: string, right = "") => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><div style="display:flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:800">${ic(icon, 13)}${text}</div>${right}</div>`;
+  const stat = (icon: string, v: string | number, k: string, color = "var(--text)") => `<div style="border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+    <span style="display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:${color === "var(--text)" ? "var(--surface-4)" : "rgba(var(--accent-rgb),.12)"};color:${color}">${ic(icon, 15)}</span>
+    <div><div style="font-family:'Bebas Neue',sans-serif;font-size:28px;line-height:1;color:${color}">${v}</div><div style="font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-top:4px">${k}</div></div>
+  </div>`;
   const t = p.totals || {};
   const head = `<div class="rise page-hpad" style="display:flex;align-items:center;gap:18px;padding:32px 44px 20px;flex-wrap:wrap">
     <button data-back="1" style="display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);flex:none;cursor:pointer">${icBack(14)}</button>
@@ -2095,20 +2100,24 @@ function pPlayerProfile(S: State) {
     </div>
   </div>`;
   const stats = `<div class="page-hpad" style="padding:0 44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
-    ${stat(t.points ?? 0, "Points cumulés", "var(--accent)")}${stat(`${t.wins ?? 0}-${t.losses ?? 0}`, "Victoires-Défaites")}${stat(`${t.winrate ?? 0}%`, "Winrate", "#34D399")}${stat(t.tournamentsPlayed ?? 0, "Tournois joués")}${stat(t.championships ?? 0, "Titres", "#FBBF24")}
+    ${stat(I.medal, t.points ?? 0, "Points cumulés", "var(--accent)")}${stat(I.flame, `${t.wins ?? 0}-${t.losses ?? 0}`, "Victoires-Défaites")}${stat(I.bolt, `${t.winrate ?? 0}%`, "Winrate", "#34D399")}${stat(I.calendar, t.tournamentsPlayed ?? 0, "Tournois joués")}${stat(I.crown, t.championships ?? 0, "Titres", "#FBBF24")}
   </div>`;
   const byGame: Detail[] = p.byGame || [];
-  const gameRows = byGame.length ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));overflow:hidden">
-    <table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr><th style="text-align:left;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Jeu</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">V-D</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Titres</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">ELO</th><th style="text-align:right;padding:10px 16px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Points</th></tr>
-    ${byGame.map((g) => `<tr style="border-top:1px solid var(--surface-3)"><td style="padding:10px 16px;font-weight:650">${escHtml(g.game)}</td><td style="padding:10px 16px;text-align:right;color:var(--text-muted)">${g.wins}-${g.losses}</td><td style="padding:10px 16px;text-align:right;color:#FBBF24">${g.championships || 0}</td><td style="padding:10px 16px;text-align:right;font-weight:700;font-family:'JetBrains Mono',monospace" title="ELO sur ce jeu — 1000 au départ">${g.elo ?? 1000}</td><td style="padding:10px 16px;text-align:right;font-weight:750;color:var(--accent)">${g.points}</td></tr>`).join("")}</table>
-  </div>` : "";
+  const gameRows = byGame.length ? card(`${cardTitle(I.tv, byGame.length > 1 ? "Par jeu" : "Jeu")}
+    <table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr><th style="text-align:left;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Jeu</th><th style="text-align:right;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">V-D</th><th style="text-align:right;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Titres</th><th style="text-align:right;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">ELO</th><th style="text-align:right;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Points</th></tr>
+    ${byGame.map((g) => `<tr style="border-top:1px solid var(--surface-3)"><td style="padding:10px;font-weight:650">${escHtml(g.game)}</td><td style="padding:10px;text-align:right;color:var(--text-muted)">${g.wins}-${g.losses}</td><td style="padding:10px;text-align:right;color:#FBBF24">${g.championships || 0}</td><td style="padding:10px;text-align:right;font-weight:700;font-family:'JetBrains Mono',monospace" title="ELO sur ce jeu — 1000 au départ">${g.elo ?? 1000}</td><td style="padding:10px;text-align:right;font-weight:750;color:var(--accent)">${g.points}</td></tr>`).join("")}</table>`, "16px 18px") : "";
   const history: Detail[] = p.history || [];
-  const historyList = history.length ? `<div style="display:flex;flex-direction:column;gap:2px">
-    ${history.map((h) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--surface-3)">
-      <span style="font-size:10px;font-weight:800;letter-spacing:.5px;color:${h.draw ? "var(--text-muted)" : h.won ? "#34D399" : "#FB7185"};background:${h.draw ? "var(--surface-4)" : h.won ? "rgba(52,211,153,.1)" : "rgba(251,113,133,.1)"};border:1px solid ${h.draw ? "var(--border-strong)" : h.won ? "rgba(52,211,153,.35)" : "rgba(251,113,133,.35)"};border-radius:6px;padding:3px 7px;flex:none">${h.draw ? "N" : h.won ? "V" : "D"}</span>
-      <span style="font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">contre ${escHtml(h.opponent)}</span>
-      ${h.sa !== null && h.sb !== null ? `<span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text-muted);flex:none">${h.sa}–${h.sb}</span>` : ""}
-      <span style="font-size:11.5px;color:var(--text-faint);flex:none;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(h.tournamentName)}</span>
+  // Forme récente : un point par match (le plus récent en premier, comme la liste ci-dessous) — un
+  // coup d'œil sur la dynamique du joueur sans avoir à lire chaque ligne de l'historique.
+  const formDots = history.length ? `<div style="display:flex;gap:4px">${history.slice(0, 8).map((h) => `<span title="${h.draw ? "Nul" : h.won ? "Victoire" : "Défaite"} contre ${escAttr(h.opponent)}" style="width:9px;height:9px;border-radius:50%;background:${h.draw ? "var(--border-strong)" : h.won ? "#34D399" : "#FB7185"}"></span>`).join("")}</div>` : "";
+  const historyList = history.length ? `<div style="display:flex;flex-direction:column">
+    ${history.map((h) => `<div style="display:flex;flex-direction:column;gap:3px;padding:10px 4px;border-top:1px solid var(--surface-3)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:10px;font-weight:800;letter-spacing:.5px;color:${h.draw ? "var(--text-muted)" : h.won ? "#34D399" : "#FB7185"};background:${h.draw ? "var(--surface-4)" : h.won ? "rgba(52,211,153,.1)" : "rgba(251,113,133,.1)"};border:1px solid ${h.draw ? "var(--border-strong)" : h.won ? "rgba(52,211,153,.35)" : "rgba(251,113,133,.35)"};border-radius:6px;padding:3px 7px;flex:none">${h.draw ? "N" : h.won ? "V" : "D"}</span>
+        <span style="font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">contre ${escHtml(h.opponent)}</span>
+        ${h.sa !== null && h.sb !== null ? `<span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text-muted);flex:none">${h.sa}–${h.sb}</span>` : ""}
+      </div>
+      <div style="font-size:11px;color:var(--text-faint);padding-left:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(h.tournamentName)}</div>
     </div>`).join("")}
   </div>` : `<div style="color:var(--text-faint);font-size:13px;text-align:center;padding:16px 0">Aucun match joué pour l'instant.</div>`;
 
@@ -2122,21 +2131,16 @@ function pPlayerProfile(S: State) {
           ${m.sa !== null && m.sb !== null ? `<span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted)">${m.sa}–${m.sb}</span>` : ""}
           <span style="flex:1"></span><span style="font-size:11px;color:var(--text-faint)">${escHtml(m.tournamentName)}</span></div>`).join("")}</div>`)
     : "";
-  const h2hCard = `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:18px">
-    <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:12px">Confrontations directes</div>
+  const h2hCard = card(`${cardTitle(I.users, "Confrontations directes")}
     <div style="display:flex;gap:8px"><input id="h2h-opponent" value="${escAttr(S.h2hOpponent)}" placeholder="Nom de l'adversaire" style="flex:1;background:var(--surface-3);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px" /><button data-h2h="${escAttr(p.name)}" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:9px;padding:9px 16px;font-weight:750;font-size:13px;cursor:pointer">Comparer</button></div>
-    ${h2hBody}
-  </div>`;
+    ${h2hBody}`);
 
   return `${head}<div class="rise d2 page-hpad" style="padding:20px 44px 44px;display:flex;flex-direction:column;gap:22px">
     ${stats}
     <div class="grid2c" style="display:grid;grid-template-columns:1fr 320px;gap:22px;align-items:start">
       <div style="display:flex;flex-direction:column;gap:22px">
         ${gameRows}
-        <div>
-          <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:8px">Matchs récents</div>
-          ${historyList}
-        </div>
+        ${card(`${cardTitle(I.flame, "Matchs récents", formDots)}${historyList}`, "16px 18px")}
       </div>
       ${h2hCard}
     </div>

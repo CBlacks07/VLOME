@@ -374,6 +374,8 @@ function correctResult(t, logEntryId, newWinnerId, newSa = 0, newSb = 0) {
         return null; // pas un vrai duel (bonus striker, championBonus, ajustement admin…) : rien à corriger
     if (newWinnerId !== entry.a && newWinnerId !== entry.b && newWinnerId !== exports.DRAW)
         return null;
+    if (isIndependentMatch(t, entry))
+        return correctInPlace(t, idx, newWinnerId, newSa, newSb);
     const stack = t._undo || [];
     // Plusieurs instantanés consécutifs peuvent partager la même longueur de journal (une action qui ne
     // journalise rien entre deux matchs, ex. launchTournament) : il faut le DERNIER qui correspond, pas
@@ -390,8 +392,78 @@ function correctResult(t, logEntryId, newWinnerId, newSa = 0, newSb = 0) {
     snap._undo = stack.slice(0, foundIdx); // tout ce qui suit (y compris ce match) est réécrit à partir d'ici
     const ok = entry.poolId === 'finals'
         ? (snap.finals?.format === 'swiss' ? reportSwiss(snap, entry.matchId || '', newWinnerId, newSa, newSb) : reportFinals(snap, entry.matchId || '', newWinnerId, newSa, newSb))
-        : reportResult(snap, entry.poolId, newWinnerId, newSa, newSb);
+        // Un match de poule saisi hors de son tour est ré-adressé par son identifiant, sinon on écrirait sur le match du moment.
+        : reportResult(snap, entry.poolId, newWinnerId, newSa, newSb, undefined, undefined, entry.matchId && snap.pools.some(p => p.id === entry.poolId && poolMatch(p, entry.matchId)) ? entry.matchId : undefined);
     return ok ? snap : null;
+}
+/** Championnat (poule ou phase finale) : aucun match ne décide d'une autre affiche, on peut en corriger un sans toucher aux
+ *  autres. Exception : une poule dont la phase finale est déjà lancée ou dont le classement a été arrêté à la main. */
+function isIndependentMatch(t, entry) {
+    if (!entry.matchId)
+        return false;
+    if (entry.poolId === 'finals')
+        return t.finals?.format === 'roundrobin' && t.finals.matches.some(m => m.id === entry.matchId);
+    const pool = t.pools.find(p => p.id === entry.poolId);
+    return !t.finals && !!pool && !pool.finalOrder && !!pool.rrmatches?.some(m => m.id === entry.matchId);
+}
+function correctInPlace(t, idx, winnerId, sa, sb) {
+    const entry = t.log[idx];
+    const finals = entry.poolId === 'finals';
+    const decided = decideWinner(!!t.format && t.format !== 'survival', entry.a, entry.b, winnerId, sa, sb);
+    if (!decided)
+        return null;
+    snapshot(t);
+    const pool = t.pools.find(p => p.id === entry.poolId);
+    const match = finals
+        ? t.finals.matches.find(m => m.id === entry.matchId)
+        : pool.rrmatches.find(m => m.id === entry.matchId);
+    match.winner = decided;
+    match.sa = sa;
+    match.sb = sb;
+    delete match.sets;
+    entry.winner = decided;
+    entry.sa = sa;
+    entry.sb = sb;
+    delete entry.sets;
+    if (pool && !finals) {
+        // Bonus de série : ils dépendent de l'enchaînement des résultats, on les rejoue pour cette poule.
+        t.log = t.log.filter(l => !(l.poolId === pool.id && l.stage === 'streakBonus'));
+        pool.streaks = {};
+        pool.streakAwarded = {};
+        const length = t.streakLength || exports.DEFAULT_STREAK_LENGTH;
+        for (const l of t.log.filter(x => x.poolId === pool.id && x.a && x.b)) {
+            if (l.winner === exports.DRAW) {
+                pool.streaks[l.a] = 0;
+                pool.streaks[l.b] = 0;
+                continue;
+            }
+            pool.streaks[l.winner] = (pool.streaks[l.winner] || 0) + 1;
+            pool.streaks[l.winner === l.a ? l.b : l.a] = 0;
+            if (pool.streaks[l.winner] >= length && t.scoring.streakBonus > 0 && !pool.streakAwarded[l.winner]) {
+                pool.streakAwarded[l.winner] = true;
+                t.log.push({ id: uid(), poolId: pool.id, stage: 'streakBonus', a: l.winner, b: null, winner: l.winner, pts: t.scoring.streakBonus, ts: l.ts, reason: `Série de ${length} victoires` });
+            }
+        }
+        // Poule déjà terminée : le classement, donc les qualifiés, peut avoir changé.
+        if (pool.phase === 'done') {
+            pool.phase = 'roundrobin';
+            checkPoolRoundRobinDone(t, pool);
+        }
+    }
+    else if (t.champion) {
+        // Championnat terminé : le titre suit le classement corrigé.
+        const first = rrRanking(t)[0]?.id;
+        const bonus = t.log.find(l => l.stage === 'championBonus');
+        if (first && first !== t.champion) {
+            t.champion = first;
+            if (bonus) {
+                bonus.a = first;
+                bonus.winner = first;
+            }
+        }
+    }
+    recomputePoints(t);
+    return t;
 }
 /** Remet le tournoi à l'état "à lancer" (garde joueurs, config des poules et barème). */
 function resetTournament(t) {

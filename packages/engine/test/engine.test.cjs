@@ -725,3 +725,33 @@ test('dropPoolFinals : une poule déjà lancée perd sa finale non jouée', () =
   assert.strictEqual(pool.top1, pool.dbracket.wbChampion);
   assert.strictEqual(pool.top2, pool.dbracket.lbChampion);
 });
+
+test('championnat : corriger un match ne remet pas les suivants à rejouer', () => {
+  const t = E.newTournament({ format: 'single', nbPools: 2, poolFormat: 'roundrobin', qualifyPerPool: 2, finalsFormat: 'single' });
+  for (let i = 0; i < 8; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launchTournament(t);
+  const pool = t.pools[0];
+  const [first, ...others] = pool.rrmatches;
+  for (const m of [first, ...others]) assert.ok(E.reportResult(t, pool.id, m.a, 1, 0, undefined, undefined, m.id));
+  const fixed = E.correctResult(t, t.log.find(l => l.matchId === first.id).id, first.b, 0, 3);
+  assert.ok(fixed);
+  const after = fixed.pools[0];
+  assert.equal(after.rrmatches.filter(m => m.winner).length, pool.rrmatches.length, 'tous les matchs restent joués');
+  assert.equal(after.rrmatches.find(m => m.id === first.id).winner, first.b);
+  assert.equal(after.phase, 'done');
+  assert.deepEqual(after.qualified, E.poolRRRanking(fixed, after).slice(0, 2).map(r => r.id));
+});
+
+test('bracket de poule : la correction d\'un match saisi hors de son tour vise bien ce match', () => {
+  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'double', qualifyPerPool: 2, finalsFormat: 'single' });
+  for (let i = 0; i < 8; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launchTournament(t);
+  const second = t.pools[0].dbracket.wb[0][1];
+  assert.ok(E.reportResult(t, t.pools[0].id, '', 2, 0, undefined, undefined, second.id));
+  const fixed = E.correctResult(t, t.log[t.log.length - 1].id, second.b, 0, 2);
+  const wb = fixed.pools[0].dbracket.wb[0];
+  assert.equal(wb.find(m => m.id === second.id).winner, second.b);
+  assert.equal(wb[0].winner, null, 'l\'autre match reste à jouer');
+});

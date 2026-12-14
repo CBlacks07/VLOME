@@ -6609,6 +6609,9 @@ function matchCorrectModal(S: State): string {
   const sa = sc.a, sb = sc.b;
   const asDraw = sa === sb && drawsOk(t, entry.poolId === "finals" ? "finals" : "pool");
   const canValidate = (sa !== sb || asDraw) && !S.detailBusy;
+  // En championnat, les autres matchs ne dépendent pas de celui-ci (voir Engine.isIndependentMatch).
+  const onlyThis = entry.poolId === "finals" ? t.finals?.format === "roundrobin"
+    : t.poolFormat === "roundrobin" && !t.finals && !(t.pools || []).some((p: Detail) => p.id === entry.poolId && p.finalized);
   const side = (name: string, score: number, k: "a" | "b") => `
     <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surface-5);border:1px solid var(--border)">
       <span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-4);font-size:11px;font-weight:800;color:#FBBF24;flex:none">${escHtml(name).charAt(0).toUpperCase()}</span>
@@ -6624,7 +6627,7 @@ function matchCorrectModal(S: State): string {
         <button data-correctcancel="1" style="display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-muted);cursor:pointer">${ic(I.x, 13)}</button>
       </div>
       <div style="padding:20px">
-        <p style="color:var(--text-muted);font-size:12.5px;margin:0 0 14px">Tout ce qui a été joué après ce match sera remis à rejouer.</p>
+        <p style="color:var(--text-muted);font-size:12.5px;margin:0 0 14px">${onlyThis ? "Seul ce match est modifié, les autres résultats sont conservés." : "La suite dépend de ce résultat : tout ce qui a été joué après ce match sera remis à rejouer."}</p>
         <div style="display:flex;flex-direction:column;gap:8px">${side(entry.aName, sa, "a")}${side(entry.bName, sb, "b")}</div>
         <button data-correctvalidate="${entry.id}" ${canValidate ? "" : "disabled"} style="width:100%;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;background:${canValidate ? "#FBBF24" : "var(--surface-4)"};color:${canValidate ? "#04222a" : "var(--text-faint)"};border:0;border-radius:10px;padding:12px;font-weight:800;font-size:13.5px;cursor:${canValidate ? "pointer" : "default"}">${asDraw ? `Enregistrer le match nul (${sa}–${sb})` : `Enregistrer la correction`}</button>
       </div>

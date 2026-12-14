@@ -9,9 +9,6 @@ type Kind = 'registration' | 'order' | 'credit';
 type Provider = 'fedapay';
 interface Target { amountXof: number; description: string; userId: string | null }
 
-/** Délai de paiement direct tant que l'admin n'en a pas choisi un autre (FIL26 : 11 décembre, 20 h à Lomé). */
-const DEFAULT_PAY_DEADLINE = '2026-12-11T20:00:00Z';
-
 @Injectable()
 export class PaymentsService {
   private readonly log = new Logger('Payments');
@@ -46,7 +43,7 @@ export class PaymentsService {
   /** Quand le paiement en ligne est bloqué : comment régler en direct. */
   private async payDirectMessage(): Promise<string> {
     const { flooz, yas, deadline } = await this.onlinePayState();
-    const end = Date.parse(deadline);
+    const end = deadline ? Date.parse(deadline) : NaN;
     // Heure de Lomé = UTC.
     const when = Number.isFinite(end) ? new Date(end).toLocaleString('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     if (when && end <= Date.now()) {
@@ -57,13 +54,16 @@ export class PaymentsService {
 
   /** État de l'interrupteur « paiement en ligne » : `paused` (choisi par l'admin), `blockedUntil` (posé tout seul quand FedaPay
    *  bloque le compte), et les numéros qui reçoivent les paiements directs (Admin → Site). */
-  private async onlinePayState(): Promise<{ paused: boolean; blockedUntil: number; flooz: string; yas: string; deadline: string }> {
-    let v: { paused?: boolean; blockedUntil?: number; flooz?: string; yas?: string; deadline?: string } | undefined;
+  private async onlinePayState(): Promise<{ paused: boolean; blockedUntil: number; flooz: string; yas: string; deadline: string | null }> {
+    let v: { paused?: boolean; blockedUntil?: number; flooz?: string; yas?: string; deadline?: string | null } | undefined;
     try {
       const row = await this.prisma.setting.findUnique({ where: { key: 'onlinePay' } });
       v = row?.value as typeof v;
     } catch { /* réglage illisible : valeurs par défaut */ }
-    return { paused: !!v?.paused, blockedUntil: Number(v?.blockedUntil) || 0, flooz: v?.flooz?.trim() || '99 35 50 94', yas: v?.yas?.trim() || '90 12 54 50', deadline: v?.deadline ?? DEFAULT_PAY_DEADLINE };
+    // Pas de délai par défaut : tant que l'admin n'en règle pas un explicitement (Admin → Site), le
+    // paiement direct reste "on validera ton inscription" sans urgence affichée (voir onlinePaused
+    // côté web). Un délai figé en dur ici deviendrait vite une date passée affichée à tort au client.
+    return { paused: !!v?.paused, blockedUntil: Number(v?.blockedUntil) || 0, flooz: v?.flooz?.trim() || '99 35 50 94', yas: v?.yas?.trim() || '90 12 54 50', deadline: v?.deadline || null };
   }
 
   private async isPaused(): Promise<boolean> {

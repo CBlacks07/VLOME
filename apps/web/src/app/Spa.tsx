@@ -3201,7 +3201,7 @@ function adminSite(S: State) {
   const onlinePaySec = sec("Paiement en ligne (FedaPay)", `
     <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px"><input id="op-paused" type="checkbox" ${op.paused ? "checked" : ""} style="width:18px;height:18px" />Suspendre le paiement en ligne : le bouton est grisé, les joueurs paient par Flooz, Yas ou sur place.</label>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px"><label style="${lbl}">Numéro qui reçoit les paiements Flooz<input id="op-flooz" value="${escAttr(op.flooz ?? "99 35 50 94")}" maxlength="30" style="${adminInp}" /></label><label style="${lbl}">Numéro qui reçoit les paiements Yas<input id="op-yas" value="${escAttr(op.yas ?? "90 12 54 50")}" maxlength="30" style="${adminInp}" /></label></div>
-    <label style="${lbl};display:block;margin-top:14px;max-width:320px">Délai limite de paiement (heure de Lomé, vide = aucun)<input id="op-deadline" type="datetime-local" value="${escAttr(String(op.deadline ?? "2026-12-11T20:00:00Z").slice(0, 16))}" style="${adminInp}" /></label>
+    <label style="${lbl};display:block;margin-top:14px;max-width:320px">Délai limite de paiement (heure de Lomé, vide = aucun)<input id="op-deadline" type="datetime-local" value="${escAttr(op.deadline ? String(op.deadline).slice(0, 16) : "")}" style="${adminInp}" /></label>
     ${autoBlocked ? `<p style="margin:10px 0 0;font-size:12.5px;color:#FBBF24">Suspendu automatiquement : FedaPay a bloqué le compte. Nouvel essai possible à ${new Date(Number(op.blockedUntil)).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.</p>` : ""}`);
 
   const heroSec = sec("Accueil · section principale (héro)", `

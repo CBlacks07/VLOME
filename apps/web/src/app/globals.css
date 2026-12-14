@@ -935,3 +935,9 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
   .foot-explore, .auth-pitch, .shop-cart-btn, .ev-poster-past { display: none !important; }
   .ev-shade { background: rgba(11, 11, 17, .8) !important; }
 }
+
+/* Le bandeau « Installer » reste au-dessus du menu du bas (et du bouton d'inscription), sans les recouvrir. */
+@media (max-width: 1024px) {
+  body { --pwa-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  body:has(.reg-sticky) { --pwa-bottom: calc(146px + env(safe-area-inset-bottom)); }
+}

@@ -92,7 +92,7 @@ export default function PwaSetup() {
       role="dialog"
       aria-label="Installer l'application Miabe Esport"
       style={{
-        position: "fixed", left: 12, right: 12, bottom: 12, zIndex: 400, margin: "0 auto", maxWidth: 440,
+        position: "fixed", left: 12, right: 12, bottom: "var(--pwa-bottom, 12px)", zIndex: 400, margin: "0 auto", maxWidth: 440,
         display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
         background: "#14141D", border: "1px solid #33334A", borderRadius: 16, boxShadow: "0 18px 50px rgba(0,0,0,.55)",
         fontFamily: "Inter, system-ui, sans-serif", color: "#F4F5FB",

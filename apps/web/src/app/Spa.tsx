@@ -102,7 +102,7 @@ async function downloadExport(url: string): Promise<void> {
 
 /* ================= Données ================= */
 // cagnotte: null hors Survival (voir TournamentsService.toCard) — ne concerne que ce format.
-type TournCard = { id?: string; name: string; format: string; game: string; players: number; playersHidden?: boolean; date: string; place: string; live: boolean; cagnotte: number | null; status: string; publication?: string | null; imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; maxPlayers?: number | null; dateISO?: string | null; tier?: "AMATEUR" | "ELITE" | null; event?: { id: string; name: string; accentColor?: string | null } | null };
+type TournCard = { archived?: boolean; id?: string; name: string; format: string; game: string; players: number; playersHidden?: boolean; date: string; place: string; live: boolean; cagnotte: number | null; status: string; publication?: string | null; imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; maxPlayers?: number | null; dateISO?: string | null; tier?: "AMATEUR" | "ELITE" | null; event?: { id: string; name: string; accentColor?: string | null } | null };
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Detail = any; // DTO cockpit renvoyé par l'API (/tournaments/:id/state)
 type CartItem = { name: string; price: number; id?: string };
@@ -192,6 +192,7 @@ type State = {
   // Engine.correctResult) — le score en cours de saisie pour la correction réutilise matchScores avec
   // ce même id comme clé, préfixé "c:" pour ne jamais entrer en collision avec un match actif.
   correctingId: string | null;
+  scoreEntry?: { poolId: string; matchId: string; aName: string; bName: string } | null; // score saisi directement sur une rencontre
   regiePanel: "joueurs" | "paiements" | "reglages" | "organisation" | "suivi" | null; // overlay ouvert depuis le bas du rail de régie
   dash: { data: Detail | null; at: number; err: boolean; busy?: boolean } | null; // tableau de bord de pilotage (admin), actualisé chaque minute
   poolView: number; // index de la poule affichée (une poule par page, flèches précédent/suivant)
@@ -235,6 +236,7 @@ type State = {
   rosterEdit: Detail | null; clubEdit: Detail | null;
   /** Admin « Joueurs & clubs » : onglet affiché (par défaut « À traiter » s'il y a quelque chose) et filtre de la liste. */
   peopleTab?: "todo" | "players" | "clubs"; peopleFilter?: string;
+  evTab?: "current" | "past"; // page Événements : à venir / historique
   /** Admin « Paiements » : liste affichée, tournoi filtré, inscription dont on demande de confirmer l'encaissement. */
   payView?: "pending" | "paid" | "all"; payTournament?: string; payAsk?: string | null;
   classementView: "joueurs" | "clubs" | "equipes" | "pronos"; // bascule joueurs / clubs sur la page Classements
@@ -546,7 +548,7 @@ const RAIL_NAV: [string, string, string][] = [
 
 /** Barre "en direct" épinglée en haut du shell rail — pointe vers le premier tournoi live trouvé (rien si aucun). */
 function railLiveBar(S: State): string {
-  const live = (S.tourns ?? []).find((t) => t.live && !isDraftCard(t));
+  const live = (S.tourns ?? []).find((t) => t.live && !t.archived && !isDraftCard(t));
   if (!live) return "";
   return `<div data-open="${live.id}" class="rise live-bar" style="display:flex;align-items:center;gap:14px;height:46px;padding:0 20px;background:#04222a;border-bottom:1px solid rgba(34,211,238,.35);cursor:pointer;flex:none;overflow:hidden">
     <span style="display:inline-flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font-size:11.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#22D3EE"><span style="width:7px;height:7px;border-radius:50%;background:#22D3EE;animation:blink 1.2s infinite"></span>En direct</span>
@@ -848,7 +850,7 @@ function pAccueil(S: State) {
   const heroKicker = escHtml(hero0?.kicker ?? "Miabe Esport · Togo");
   const heroSub = escHtml(hero0?.subtitle ?? "Compétitions, classements, communauté et boutique — une seule plateforme pour fédérer les gamers du Togo et professionnaliser l'esport de la région.");
   const heroStats: { v: string; k: string }[] = hero0?.stats?.length ? hero0.stats : [{ v: "2 400+", k: "Joueurs" }, { v: "18", k: "Tournois / an" }, { v: "24", k: "Clubs" }];
-  const tourns = (S.tourns ?? []).filter((t) => !isDraftCard(t));
+  const tourns = (S.tourns ?? []).filter((t) => !isDraftCard(t) && !t.archived);
   const dots = slides.map((_, i) => { const on = i === S.slide; return `<span data-slide="${i}" style="width:${on ? 26 : 10}px;height:6px;border-radius:99px;background:${on ? "#22D3EE" : "var(--border-strong)"};cursor:pointer"></span>`; }).join("");
   // Fond du héro : vidéo ou image (réglages admin), sinon halos lumineux animés.
   const heroBg = hero0?.bgUrl as string | undefined;
@@ -1860,7 +1862,8 @@ function gameAbbrev(game: string | null | undefined): string {
 }
 
 function pTournois(S: State) {
-  const source = S.tourns ?? [];
+  // Les tournois d'un événement terminé quittent ce module : on les retrouve dans Événements → Historique.
+  const source = (S.tourns ?? []).filter((t) => !t.archived);
   const manage = canManage(S);
   const q = S.q.trim().toLowerCase();
   let list = S.tournStatus === "Tous" ? source : source.filter((t) => matchesTournStatus(t, S.tournStatus));
@@ -2095,7 +2098,7 @@ function pPlayerProfile(S: State) {
   const history: Detail[] = p.history || [];
   const historyList = history.length ? `<div style="display:flex;flex-direction:column;gap:2px">
     ${history.map((h) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--surface-3)">
-      <span style="font-size:10px;font-weight:800;letter-spacing:.5px;color:${h.draw ? "#FBBF24" : h.won ? "#34D399" : "#FB7185"};background:${h.draw ? "rgba(251,191,36,.1)" : h.won ? "rgba(52,211,153,.1)" : "rgba(251,113,133,.1)"};border:1px solid ${h.draw ? "rgba(251,191,36,.35)" : h.won ? "rgba(52,211,153,.35)" : "rgba(251,113,133,.35)"};border-radius:6px;padding:3px 7px;flex:none">${h.draw ? "N" : h.won ? "V" : "D"}</span>
+      <span style="font-size:10px;font-weight:800;letter-spacing:.5px;color:${h.draw ? "var(--text-muted)" : h.won ? "#34D399" : "#FB7185"};background:${h.draw ? "var(--surface-4)" : h.won ? "rgba(52,211,153,.1)" : "rgba(251,113,133,.1)"};border:1px solid ${h.draw ? "var(--border-strong)" : h.won ? "rgba(52,211,153,.35)" : "rgba(251,113,133,.35)"};border-radius:6px;padding:3px 7px;flex:none">${h.draw ? "N" : h.won ? "V" : "D"}</span>
       <span style="font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">contre ${escHtml(h.opponent)}</span>
       ${h.sa !== null && h.sb !== null ? `<span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text-muted);flex:none">${h.sa}–${h.sb}</span>` : ""}
       <span style="font-size:11.5px;color:var(--text-faint);flex:none;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(h.tournamentName)}</span>
@@ -2108,7 +2111,7 @@ function pPlayerProfile(S: State) {
       ? `<div style="color:var(--text-faint);font-size:13px;text-align:center;padding:12px 0">${escHtml(p.name)} et ${escHtml(h2h.b)} ne se sont jamais affrontés.</div>`
       : `<div style="text-align:center;margin:10px 0 14px"><span style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1px">${h2h.aWins}<span style="color:var(--text-faint);font-size:22px"> – </span>${h2h.bWins}</span><div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${escHtml(p.name)} vs ${escHtml(h2h.b)}${h2h.draws ? ` · ${h2h.draws} nul${h2h.draws > 1 ? "s" : ""}` : ""}</div></div>
         <div style="display:flex;flex-direction:column;gap:2px">${h2h.matches.slice(0, 10).map((m: Detail) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--surface-3)">
-          <span style="font-size:10px;font-weight:800;color:${m.winner === "draw" ? "#FBBF24" : m.winner === "a" ? "#34D399" : "#FB7185"}">${m.winner === "draw" ? "Match nul" : m.winner === "a" ? escHtml(p.name) : escHtml(h2h.b)}</span>
+          <span style="font-size:10px;font-weight:800;color:${m.winner === "draw" ? "var(--text-muted)" : m.winner === "a" ? "#34D399" : "#FB7185"}">${m.winner === "draw" ? "Match nul" : m.winner === "a" ? escHtml(p.name) : escHtml(h2h.b)}</span>
           ${m.sa !== null && m.sb !== null ? `<span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted)">${m.sa}–${m.sb}</span>` : ""}
           <span style="flex:1"></span><span style="font-size:11px;color:var(--text-faint)">${escHtml(m.tournamentName)}</span></div>`).join("")}</div>`)
     : "";
@@ -4501,10 +4504,10 @@ function roundRobinSchedule(n: number): [number, number][][] {
  * chaque rencontre cliquable si `reportAttr` en renvoie un (les poules ne savent rapporter que le
  * prochain match jouable — Engine.currentMatch ; la phase finale accepte n'importe lequel via son
  * matchId, donc tout y est cliquable dès qu'il est jouable). */
-function journeeCalendar(names: { id: string; name: string }[], matches: Detail[], manage: boolean, reportAttr: (m: Detail, playerId: string) => string | null, highlightCurrent = true, logByMatch: Record<string, string> = {}): string {
+function journeeCalendar(names: { id: string; name: string }[], matches: Detail[], manage: boolean, reportAttr: (m: Detail, playerId: string) => string | null, highlightCurrent = true, logByMatch: Record<string, string> = {}, scorePool?: string): string {
   // Aller-retour : un calendrier par manche (aller, retour, 3e), chacun avec ses journées.
   const legs = [...new Set(matches.map((m) => m.leg).filter(Boolean))].sort() as number[];
-  if (legs.length > 1) return legs.map((leg) => `<div style="margin-bottom:16px"><div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#22D3EE;font-weight:800;margin-bottom:8px">${leg === 1 ? "Matchs aller" : leg === 2 ? "Matchs retour" : `Manche ${leg}`}</div>${journeeCalendar(names, matches.filter((m) => m.leg === leg).map((m) => ({ ...m, leg: null })), manage, reportAttr, highlightCurrent, logByMatch)}</div>`).join("");
+  if (legs.length > 1) return legs.map((leg) => `<div style="margin-bottom:16px"><div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#22D3EE;font-weight:800;margin-bottom:8px">${leg === 1 ? "Matchs aller" : leg === 2 ? "Matchs retour" : `Manche ${leg}`}</div>${journeeCalendar(names, matches.filter((m) => m.leg === leg).map((m) => ({ ...m, leg: null })), manage, reportAttr, highlightCurrent, logByMatch, scorePool)}</div>`).join("");
   const byPair = new Map<string, Detail>();
   matches.forEach((m) => { if (m.aId && m.bId) byPair.set([m.aId, m.bId].sort().join("|"), m); });
   const schedule = roundRobinSchedule(names.length);
@@ -4514,7 +4517,7 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
     const nameCell = (name: string, id: string, isWin: boolean) => {
       const attr = manage ? reportAttr(m, id) : null;
       if (attr) return `<button ${attr} style="background:transparent;border:0;color:var(--text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:3px 6px;border-radius:6px;text-align:inherit">${escHtml(name)}</button>`;
-      return `<span style="color:${isWin ? "#22D3EE" : isDraw(m) ? "#FBBF24" : m.winnerId ? "var(--text-faint)" : "var(--text)"};font-weight:${isWin ? 750 : 600}">${escHtml(name)}${isWin ? " ✓" : ""}</span>`;
+      return `<span style="color:${isWin ? "#22D3EE" : isDraw(m) ? "var(--text)" : m.winnerId ? "var(--text-faint)" : "var(--text)"};font-weight:${isWin ? 750 : 600}">${escHtml(name)}${isWin ? " ✓" : ""}</span>`;
     };
     const hasScore = m.sa !== null && m.sa !== undefined && m.sb !== null && m.sb !== undefined;
     // highlightCurrent : n'a de sens que quand "playable" désigne LE match du moment parmi d'autres
@@ -4524,12 +4527,14 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
     // noie l'info utile (jouée/à venir) sous un mur bleu identique partout — on reste neutre.
     const isCurrent = highlightCurrent && m.playable;
     const center = hasScore
-      ? `<span style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:15px;color:${isDraw(m) ? "#FBBF24" : "#34D399"}">${m.sa}–${m.sb}</span>`
+      ? `<span style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:15px;color:${isDraw(m) ? "var(--text-muted)" : "#34D399"}">${m.sa}–${m.sb}</span>`
       : m.winnerId
         ? `<span style="font-size:10px;font-weight:800;letter-spacing:.3px;color:#34D399">JOUÉ</span>`
-        : isCurrent
-          ? `<span style="font-size:11px;font-weight:800;letter-spacing:.3px;color:#22D3EE">VS</span>`
-          : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
+        : manage && scorePool !== undefined && m.matchId && m.aName && m.bName
+          ? scoreButton(scorePool, m)
+          : isCurrent
+            ? `<span style="font-size:11px;font-weight:800;letter-spacing:.3px;color:#22D3EE">VS</span>`
+            : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
     const logId = logByMatch[m.matchId];
     const pencil = m.winnerId && manage && logId
       ? `<button data-editmatch="${logId}" title="Corriger ce match" style="flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:transparent;border:0;color:var(--text-faint);cursor:pointer">${ic(I.edit, 12)}</button>`
@@ -4551,6 +4556,31 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
   }).join("");
   return `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;max-height:440px;overflow-y:auto">${calendar || `<div style="padding:16px;text-align:center;color:var(--text-faint);font-size:13px">En attente…</div>`}</div>`;
 }
+const scoreButton = (poolId: string, m: Detail) => `<button type="button" data-score="${escAttr([poolId, m.matchId, m.aName, m.bName].join("\u0001"))}" style="background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.45);color:#22D3EE;border-radius:8px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">Saisir</button>`;
+
+/** Bracket de poule : toutes les rencontres prêtes à jouer, pour saisir n'importe laquelle. */
+function openPoolMatches(p: Detail): string {
+  const d = p.dbracket;
+  const matchesOf = (rounds: Detail[] = []) => rounds.flatMap((r) => (r.matches || []) as Detail[]);
+  const all: Detail[] = p.sbracket ? matchesOf(p.sbracket.rounds) : d ? [...matchesOf(d.wb), ...matchesOf(d.lb), d.gf, d.gf2].filter(Boolean) : [];
+  const open = all.filter((m) => m.matchId && m.aName && m.bName && !m.winnerId && !m.bye);
+  if (!open.length) return "";
+  return `<div style="margin-top:16px"><div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:750;margin-bottom:6px">Matchs à jouer</div>${open.map((m) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--surface-3);font-size:13px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650">${escHtml(m.aName)} <span style="color:var(--text-faint);font-weight:500">vs</span> ${escHtml(m.bName)}</span>${scoreButton(p.id, m)}</div>`).join("")}</div>`;
+}
+
+/** Saisie directe du score d'une rencontre choisie par l'organisateur. */
+function scoreEntryModal(S: State): string {
+  const e = S.scoreEntry;
+  if (!e) return "";
+  const field = (id: string, name: string) => `<label style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--surface-3)"><span style="flex:1;min-width:0;font-weight:750;font-size:14.5px;overflow-wrap:anywhere">${escHtml(name)}</span><input id="${id}" data-draft="1" type="number" min="0" inputmode="numeric" value="${escAttr(REPORT_DRAFT[id] ?? "0")}" style="width:76px;text-align:center;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;padding:8px" /></label>`;
+  return `<div style="position:fixed;inset:0;z-index:310;display:grid;place-items:center;padding:18px;background:rgba(6,6,10,.75);backdrop-filter:blur(6px)">
+    <div data-stop="1" style="width:100%;max-width:400px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:18px;padding:20px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span style="flex:1;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px">Saisir le score</span><button type="button" data-scoreclose="1" aria-label="Fermer" style="display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);cursor:pointer">${ic(I.x, 15)}</button></div>
+      ${field("se-a", e.aName)}${field("se-b", e.bName)}
+      <button type="button" data-scoresave="1" ${S.detailBusy ? "disabled" : ""} style="width:100%;margin-top:14px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:13px;font-weight:800;font-size:14.5px;cursor:pointer;font-family:inherit">Enregistrer le résultat</button>
+    </div></div>`;
+}
+
 /** Historique des matchs déjà joués d'une poule (Survival classique ou double poolFormat) —
  * Engine.currentMatch ne garde que le match du moment (état ephémère, wSurvivor/wIndex…), sans autre
  * trace consultable des matchs précédents : cette liste (dérivée de t.log) est le seul endroit où les
@@ -4562,7 +4592,7 @@ function poolHistoryList(log: Detail[], poolId: string, manage: boolean): string
   const rows = entries.map((l: Detail) => {
     const aWin = l.winnerId === l.aId;
     if (isDraw(l)) {
-      const side = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#FBBF24;font-weight:600";
+      const side = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:600";
       return `<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--surface-3);font-size:12.5px"><span style="${side}">${escHtml(l.aName)}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-faint);flex:none">${l.sa ?? 0}–${l.sb ?? 0} nul</span><span style="${side};text-align:right">${escHtml(l.bName)}</span>${manage ? `<button data-editmatch="${l.id}" title="Corriger ce match" style="flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:transparent;border:0;color:var(--text-faint);cursor:pointer">${ic(I.edit, 12)}</button>` : ""}</div>`;
     }
     return `<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--surface-3);font-size:12.5px">
@@ -4672,7 +4702,7 @@ function poolCardBase(S: State, p: Detail, manage: boolean, poolFormat: "surviva
     // match jouable peut être rapporté ici — le moteur ne résout les poules round robin que dans
     // l'ordre (Engine.currentMatch), les autres journées à venir restent donc en lecture seule.
     const order: { id: string; name: string }[] = Array.isArray(p.order) ? p.order : [];
-    const calendar = journeeCalendar(order, p.rrmatches || [], manage, (m) => m.playable ? `data-activematch="${p.id}"` : null, true, logByMatchId(log));
+    const calendar = journeeCalendar(order, p.rrmatches || [], manage, (m) => m.playable ? `data-activematch="${p.id}"` : null, true, logByMatchId(log), p.id);
     body = `<div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:750;margin-bottom:10px">Calendrier</div>${calendar}`;
   } else if (p.current) {
     // Round Robin est traité plus haut (calendrier par journées) : ici poolFormat ne vaut plus que
@@ -4736,6 +4766,7 @@ function poolCardBase(S: State, p: Detail, manage: boolean, poolFormat: "surviva
   if (poolFormat === "single" && p.sbracket) {
     extra += `<div style="margin-top:16px"><div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:750;margin-bottom:10px">Bracket de la poule</div>${bracketTree(p.sbracket.rounds, [], false, PARENTS_ELIM, {})}</div>`;
   }
+  if (manage && (poolFormat === "single" || poolFormat === "double")) extra += openPoolMatches(p);
   // Historique (crayon) : seuls "survival" et "double" en ont besoin ici — Round Robin l'a déjà
   // ajouté à son calendrier plus haut, l'appeler une seconde fois ferait doublon.
   const history = poolFormat !== "roundrobin" ? poolHistoryList(log, p.id, manage) : "";
@@ -4994,7 +5025,7 @@ function matchScoreControl(S: State, t: Detail, active: ActiveMatch): string {
       <button data-scorestep="${key}|${k}|1" style="display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#22D3EE;color:#04222a;font-size:15px;font-weight:800;border:0;cursor:pointer;flex:none">+</button>
     </div>`;
   const stationVal = (t.stations && t.stations[key]) || "";
-  const stationField = `<span style="display:inline-flex;align-items:center;gap:6px;flex:none">
+  const stationField = `<span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%">
       <span style="font-size:10px;font-weight:750;letter-spacing:.4px;text-transform:uppercase;color:var(--text-faint)">Poste</span>
       <input id="station-${key}" value="${escAttr(stationVal)}" placeholder="Ex. Table 3" title="Table/poste physique où se joue ce match (indicatif, affiché sur l'écran de diffusion Mode Show)" style="width:78px;background:var(--surface-4);border:1px solid var(--border-strong);border-radius:7px;color:var(--text);font-family:inherit;font-size:11px;padding:5px 6px;text-align:center" />
       <input id="mtime-${key}" type="datetime-local" value="${localInput(t.matchPlans?.[key])}" title="Heure prévue de ce match (facultative)" style="width:150px;background:var(--surface-4);border:1px solid var(--border-strong);border-radius:7px;color:var(--text);font-family:inherit;font-size:11px;padding:4px 6px" />
@@ -5027,7 +5058,7 @@ function matchScoreControl(S: State, t: Detail, active: ActiveMatch): string {
     </div>
     <div style="padding:14px">
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${side(active.aName, sa, "a")}${side(active.bName, sb, "b")}</div>${setsBox}
-      <div style="display:flex;justify-content:center;margin-top:12px"><button data-matchvalidate="${key}" ${canValidate ? "" : "disabled"} style="display:flex;align-items:center;justify-content:center;gap:8px;background:${canValidate ? (asDraw ? "#FBBF24" : "#22D3EE") : "var(--surface-4)"};color:${canValidate ? "#04222a" : "var(--text-faint)"};border:0;border-radius:9px;padding:11px 20px;font-weight:800;font-size:13px;cursor:${canValidate ? "pointer" : "default"}">${asDraw ? `Valider le match nul (${st.a}–${st.b})` : "Valider le vainqueur"}</button></div>
+      <div style="display:flex;justify-content:center;margin-top:12px"><button data-matchvalidate="${key}" ${canValidate ? "" : "disabled"} style="display:flex;align-items:center;justify-content:center;gap:8px;background:${canValidate ? (asDraw ? "#22D3EE" : "#22D3EE") : "var(--surface-4)"};color:${canValidate ? "#04222a" : "var(--text-faint)"};border:0;border-radius:9px;padding:11px 20px;font-weight:800;font-size:13px;cursor:${canValidate ? "pointer" : "default"}">${asDraw ? `Valider le match nul (${st.a}–${st.b})` : "Valider le vainqueur"}</button></div>
       <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-faint);font-weight:750;margin-top:12px">Déclarer forfait</div>
       <div style="display:flex;gap:8px;margin-top:6px">
         <button data-matchforfeit="${key}|a" style="flex:1;text-align:center;border:1px solid rgba(244,63,126,.4);color:#F43F7E;background:transparent;border-radius:8px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(active.aName)}</button>
@@ -5681,7 +5712,7 @@ function regiePage(S: State): string {
       <div class="regie-center" style="min-width:0;overflow-y:auto">${regieCenter(S, t, manage, actives)}</div>
       <div class="regie-control" style="border-left:1px solid var(--surface-3);padding:22px 20px 30px;display:flex;flex-direction:column;gap:16px;background:#0a0a10;overflow-y:auto">${reportsBox(S, t)}${control}${matchQueuePanel(t, actives)}${regieRosterMini(S, t)}</div>
     </div>
-  </div>${regieOverlay(S, t, manage)}${confirmModal(S)}${matchCorrectModal(S)}${poolFinalModal(S)}${previewModal(S)}${cartDrawer(S)}`;
+  </div>${regieOverlay(S, t, manage)}${confirmModal(S)}${matchCorrectModal(S)}${scoreEntryModal(S)}${poolFinalModal(S)}${previewModal(S)}${cartDrawer(S)}`;
 }
 
 /** Pronostics d'un tournoi en direct (page publique) : choisir le vainqueur des matchs à venir, voir la
@@ -5965,8 +5996,9 @@ function pTournoi(S: State) {
     } else {
       action = `<button class="reg-inline" data-reg="${t.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22D3EE,#12aec4);color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(34,211,238,.24)">${ic(I.plus, 18)}S'inscrire au tournoi</button>`;
     }
-    const regClosed = !manage && !isReg && !isPending && t.publication === "CLOSED";
-    if (regClosed) action = `<div style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#FBBF24;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px">${ic(I.warn, 18)}Inscriptions closes</div>`;
+    const eventOver = !!t.event?.over;
+    const regClosed = !manage && !isReg && !isPending && (t.publication === "CLOSED" || eventOver);
+    if (regClosed) action = `<div style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#FBBF24;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px">${ic(I.warn, 18)}${eventOver ? "Événement terminé" : "Inscriptions closes"}</div>`;
     const questions: Detail[] = regClosed ? [] : t.questions ?? [];
     if (questions.length && !manage && S.user && !isPending && !isReg) {
       const qInp = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;margin-top:6px";
@@ -6642,7 +6674,7 @@ function showRecentResults(matches: Detail[]): string {
     const aWon = m.winnerId === m.aId;
     const win = aWon ? m.aName : m.bName, lose = aWon ? m.bName : m.aName;
     const score = hasScore(m) ? `<span style="color:#22D3EE;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:2vh">${aWon ? m.sa : m.sb}–${aWon ? m.sb : m.sa}</span>` : "";
-    if (isDraw(m)) return `<div style="display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:2.4vh;border-bottom:1px solid var(--surface-3);padding-bottom:1.4vh"><span style="color:#FBBF24;font-weight:800">${escHtml(m.aName)}</span><span style="color:var(--text-faint);font-size:1.9vh">match nul ${m.sa ?? 0}–${m.sb ?? 0}</span><span style="color:#FBBF24;font-weight:800">${escHtml(m.bName)}</span></div>`;
+    if (isDraw(m)) return `<div style="display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:2.4vh;border-bottom:1px solid var(--surface-3);padding-bottom:1.4vh"><span style="color:var(--text);font-weight:800">${escHtml(m.aName)}</span><span style="color:var(--text-faint);font-size:1.9vh">match nul ${m.sa ?? 0}–${m.sb ?? 0}</span><span style="color:var(--text);font-weight:800">${escHtml(m.bName)}</span></div>`;
     return `<div style="display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:2.4vh;border-bottom:1px solid var(--surface-3);padding-bottom:1.4vh">${ic(I.crown, 18)}<span style="color:#22D3EE;font-weight:800">${escHtml(win)}</span><span style="color:var(--text-faint);font-size:1.9vh">a battu</span><span style="color:var(--text-faint)">${escHtml(lose)}</span>${score}</div>`;
   }).join("")}</div>`;
 }
@@ -6775,7 +6807,7 @@ function showResultLine(m: Detail, prefix = ""): string {
   const draw = isDraw(m);
   const score = draw ? `${m.sa ?? 0}–${m.sb ?? 0}` : scored ? `${aWon ? m.sa : m.sb}–${aWon ? m.sb : m.sa}` : "bat";
   const side = "flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  return `<div style="display:flex;align-items:center;gap:.8vw;padding:.55vh 0;border-top:1px solid var(--surface-4)">${prefix ? `<span style="flex:none;width:3.4vh;font-family:'Bebas Neue',sans-serif;color:var(--text-faint);font-size:1.9vh">${escHtml(prefix)}</span>` : ""}<span style="${side};text-align:right;font-weight:800;color:${draw ? "#FBBF24" : "#22D3EE"}">${escHtml(draw ? m.aName : win)}</span><span style="flex:none;font-family:'JetBrains Mono',monospace;font-weight:800;background:var(--surface-4);border-radius:.8vh;padding:.1vh .9vh">${score}</span><span style="${side};color:${draw ? "#FBBF24" : "var(--text-muted)"}">${escHtml(draw ? m.bName : lose)}</span></div>`;
+  return `<div style="display:flex;align-items:center;gap:.8vw;padding:.55vh 0;border-top:1px solid var(--surface-4)">${prefix ? `<span style="flex:none;width:3.4vh;font-family:'Bebas Neue',sans-serif;color:var(--text-faint);font-size:1.9vh">${escHtml(prefix)}</span>` : ""}<span style="${side};text-align:right;font-weight:800;color:${draw ? "var(--text-muted)" : "#22D3EE"}">${escHtml(draw ? m.aName : win)}</span><span style="flex:none;font-family:'JetBrains Mono',monospace;font-weight:800;background:var(--surface-4);border-radius:.8vh;padding:.1vh .9vh">${score}</span><span style="${side};color:${draw ? "var(--text-muted)" : "var(--text-muted)"}">${escHtml(draw ? m.bName : lose)}</span></div>`;
 }
 /** Classement d'une poule ; les places qualificatives sont surlignées. */
 function showPoolRanking(t: Detail, p: Detail, rows: Detail[], fontVh: number): string {
@@ -7221,12 +7253,17 @@ function pEvenements(S: State) {
   const manage = canEvents(S);
   const head = railPageHead("Événements", "Compétitions, LAN et rendez-vous de la communauté : chaque événement regroupe un ou plusieurs tournois, parfois en même temps.",
     manage ? `<button data-evlist="1" style="display:inline-flex;align-items:center;gap:8px;background:#22D3EE;color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Gérer mes événements</button>` : "");
-  const body = list === null
-    ? `<div style="color:var(--text-muted);text-align:center;padding:60px 0">Chargement des événements…</div>`
-    : list.length
-      ? `<div class="page-hpad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px;padding:8px 44px 44px">${list.map((e: Detail) => eventCard(e, payEnd(S))).join("")}</div>`
-      : `<div style="color:var(--text-faint);text-align:center;padding:60px 20px;font-size:14px">Aucun événement pour le moment. Reviens bientôt !</div>`;
-  return head + body;
+  if (list === null) return head + `<div style="color:var(--text-muted);text-align:center;padding:60px 0">Chargement des événements…</div>`;
+  const past = list.filter((e: Detail) => e.state === "ended");
+  const current = list.filter((e: Detail) => e.state !== "ended");
+  const tab = S.evTab ?? "current";
+  const shown = tab === "past" ? past : current;
+  const tabBtn = (k: string, label: string, count: number) => `<button type="button" data-evtab="${k}" class="people-tab${tab === k ? " people-tab-on" : ""}">${label}<span class="people-count">${count}</span></button>`;
+  const tabs = `<div class="people-tabs page-hpad" style="padding:0 44px">${tabBtn("current", "À venir et en cours", current.length)}${tabBtn("past", "Historique", past.length)}</div>`;
+  const body = shown.length
+    ? `<div class="page-hpad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px;padding:8px 44px 44px">${shown.map((e: Detail) => eventCard(e, payEnd(S))).join("")}</div>`
+    : `<div style="color:var(--text-faint);text-align:center;padding:60px 20px;font-size:14px">${tab === "past" ? "Aucun événement terminé pour le moment." : past.length ? "Aucun événement à venir. Les précédents sont dans l'onglet Historique." : "Aucun événement pour le moment. Reviens bientôt !"}</div>`;
+  return head + tabs + body;
 }
 
 /** Page d'un événement : bannière animée, affiche, infos et tournois (plusieurs peuvent être en direct en même temps). */
@@ -7235,7 +7272,8 @@ function pEvenement(S: State) {
   if (!ev) return `<div style="color:var(--text-muted);text-align:center;padding:80px 0">Chargement de l'événement…</div>`;
   const accent = evAccent(ev);
   const isOwner = !!S.user && canEvents(S) && (S.user.role === "ADMIN" || ev.createdById === (S.me?.id ?? S.user?.id));
-  const tournaments: TournCard[] = ev.tournaments ?? [];
+  // Événement terminé : un tournoi jamais lancé n'est plus « à venir ».
+  const tournaments: TournCard[] = (ev.tournaments ?? []).map((t: TournCard) => (ev.state === "ended" && !t.live ? { ...t, status: "Terminé" } : t));
   const live = tournaments.filter((t) => t.live);
   const meta = [fmtEventDates(ev), ev.place].filter(Boolean);
   const chips = meta.map((m, i) => `<span style="display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:#E8E9F4;background:rgba(11,11,17,.6);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 13px;backdrop-filter:blur(6px)">${escHtml(m)}</span>`).join("");
@@ -10546,7 +10584,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Déconnexion", message: "Tu vas être déconnecté de ton compte Miabe.", okLabel: "Se déconnecter", action: "logout" } }));
       return;
     }
-    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
+    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-score],[data-scoreclose],[data-scoresave],[data-evtab],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
     if (!el) return;
     const d = el.dataset;
     if (d.stop !== undefined) return; // clic à l'intérieur d'une modale : ne pas fermer
@@ -10786,6 +10824,16 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // Correction d'un match déjà joué (crayon) — ouvre la modale (matchCorrectModal), pré-remplie
     // avec le score existant. Distincte de data-activematch : un match à VENIR se "lance" (file
     // d'attente/panneau de contrôle), un match déjà joué se "corrige" (modale dédiée, /correct).
+    else if (d.score) { const [poolId, matchId, aName, bName] = d.score.split("\u0001"); delete REPORT_DRAFT["se-a"]; delete REPORT_DRAFT["se-b"]; setS((s) => ({ ...s, scoreEntry: { poolId, matchId, aName, bName } })); }
+    else if (d.scoreclose) setS((s) => ({ ...s, scoreEntry: null }));
+    else if (d.scoresave && S.scoreEntry && S.openId) {
+      const e2 = S.scoreEntry;
+      const num = (id: string) => Math.max(0, parseInt((document.getElementById(id) as HTMLInputElement | null)?.value || "0", 10) || 0);
+      const scoreA = num("se-a"), scoreB = num("se-b");
+      setS((s) => ({ ...s, scoreEntry: null }));
+      // À égalité, c'est un nul (le serveur le refuse là où il n'existe pas).
+      act(`${API}/api/tournaments/${S.openId}/report`, { poolId: e2.poolId, matchId: e2.matchId, scoreA, scoreB, ...(scoreA === scoreB ? { winnerId: DRAW } : {}) });
+    }
     else if (d.editmatch) setS((s) => ({ ...s, correctingId: d.editmatch! }));
     else if (d.correctcancel !== undefined) setS((s) => {
       const t = s.detail;
@@ -11336,6 +11384,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     }
     else if (d.payview) setS((s) => ({ ...s, payView: d.payview as State["payView"], payAsk: null }));
     else if (d.payask !== undefined) setS((s) => ({ ...s, payAsk: d.payask || null }));
+    else if (d.evtab) setS((s) => ({ ...s, evTab: d.evtab as State["evTab"] }));
     else if (d.peopletab) { delete REPORT_DRAFT["people-search"]; setS((s) => ({ ...s, peopleTab: d.peopletab as State["peopleTab"], peopleFilter: "" })); }
     else if (d.peoplefilter !== undefined) setS((s) => ({ ...s, peopleFilter: d.peoplefilter }));
     else if (d.sheetclose) { clearSheetDrafts(); setS((s) => ({ ...s, rosterEdit: null, clubEdit: null, clubDetail: null })); }

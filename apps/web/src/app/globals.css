@@ -336,7 +336,9 @@ tr:hover td { background: var(--hover-2); }
 @media (max-width: 1024px) {
   .regie-page-outer { height: auto !important; overflow: visible !important; min-height: 100vh; }
   .regie-banner { height: auto !important; min-height: 70px; flex-wrap: wrap; padding: 12px 16px !important; row-gap: 10px; }
-  .regie-grid { grid-template-columns: 1fr !important; }
+  /* minmax(0,1fr) et non 1fr : sinon un contenu large (arbre, champ date) élargit toute la page sur téléphone. */
+  .regie-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .regie-rail, .regie-center, .regie-control { min-width: 0; }
   .regie-rail, .regie-center, .regie-control { overflow-y: visible !important; max-height: none !important; border-left: 0 !important; border-right: 0 !important; border-top: 1px solid var(--surface-3); width: 100% !important; }
   /* Empilée, la colonne de contrôle ne doit pas s’étirer sur toute la largeur : les cibles
      tactiles se retrouveraient aux deux extrémités de l’écran. */

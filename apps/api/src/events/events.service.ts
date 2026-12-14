@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
+import { eventIsOver } from '../common/event-over';
 import type { JwtUser } from '../common/jwt-auth.guard';
 import type { EventDto, EventUpdateDto, ScheduleItemDto, ScheduleItemUpdateDto } from './events.dto';
 
@@ -42,14 +43,8 @@ export class EventsService {
 
   /** Vue commune : champs de l'événement + état calculé (en direct / à venir / terminé) et compteurs. */
   private view(ev: EventRow, cards: { live: boolean; status: string }[]) {
-    const now = Date.now();
     const live = cards.some((c) => c.live);
-    const end = ev.endDate ?? ev.startDate;
-    // Un événement sans tournoi en cours est « terminé » une fois sa date de fin (ou de début, à défaut) passée de
-    // plus d'un jour — ou dès que tous ses tournois sont eux-mêmes terminés (ex: joués en avance), sans attendre
-    // cette date : sinon un événement entièrement clos reste affiché « à venir » jusqu'à son échéance calendaire.
-    const allFinished = cards.length > 0 && cards.every((c) => c.status === 'Terminé');
-    const ended = !live && (allFinished || (!!end && end.getTime() + 24 * 3600 * 1000 < now));
+    const ended = eventIsOver(ev, cards.map((c) => ({ live: c.live, finished: c.status === 'Terminé' })));
     return {
       id: ev.id, name: ev.name, tagline: ev.tagline, description: ev.description,
       startDate: ev.startDate ? ev.startDate.toISOString() : null,

@@ -147,6 +147,9 @@ export interface DoubleFinals {
   // Absent (undefined) sur d'anciennes données ou un bracket construit par buildDoubleElim : traiter
   // comme false.
   seeded?: boolean;
+  /** Poule en double élimination qui qualifie au moins deux joueurs : pas de finale de poule, les vainqueurs des deux
+   *  tableaux sont 1er et 2e. Absent sur les poules lancées avant cette règle (elles gardent leur finale). */
+  noFinal?: boolean;
 }
 /** Une ronde = les matchs de cette ronde (appariements). Les rondes précédentes sont conservées pour l'historique/l'affiche. */
 export interface SwissFinals { format: 'swiss'; rounds: BracketMatch[][]; roundCount: number; }
@@ -676,7 +679,7 @@ export function launch(t: Tournament): void {
   t.pools.forEach(p => {
     if (!p.order.length) p.order = shuffle(p.playerIds);
     if (t.poolFormat === 'roundrobin') initPoolRoundRobin(p, t.rrLegs);
-    else if (t.poolFormat === 'double') initPoolDouble(p);
+    else if (t.poolFormat === 'double') initPoolDouble(p, clampQualifyPerPool(t.qualifyPerPool) >= 2);
     else if (t.poolFormat === 'single') initPoolSingle(p);
     else initSurvival(p);
   });
@@ -685,10 +688,12 @@ export function launch(t: Tournament): void {
 }
 
 /** Lance une poule en mini-bracket double élimination (poolFormat 'double') — mêmes primitives que la phase finale. */
-function initPoolDouble(pool: Pool): void {
+function initPoolDouble(pool: Pool, twoQualify = false): void {
   if (pool.order.length < 2) { pool.top1 = pool.order[0] || null; pool.phase = 'done'; return; }
   // Compact : un maximum de joueurs alignés dès le 1er tour du bracket vainqueurs (pas d’exempt tant que l’effectif est pair), comme le format principal Double élimination.
   pool.dbracket = buildDoubleElim(pool.order, false, true);
+  // Avec deux joueurs il n'y a pas de tableau des perdants : le match unique fait déjà office de finale.
+  if (twoQualify && pool.dbracket.lb.length) pool.dbracket.noFinal = true;
   pool.phase = 'double';
   checkPoolDoubleChampion(pool); // couronne immédiatement les cas triviaux (2 joueurs : grande finale déjà en bye)
 }
@@ -718,7 +723,12 @@ function checkPoolSingleDone(pool: Pool): void {
 /** Détecte la fin du mini-bracket double élim d'une poule (avec reset éventuel) et pose top1/top2. */
 function checkPoolDoubleChampion(pool: Pool): void {
   const f = pool.dbracket;
-  if (!f || pool.phase !== 'double' || !f.gf.winner) return;
+  if (!f || pool.phase !== 'double') return;
+  if (f.noFinal) {
+    if (f.wbChampion && f.lbChampion) { pool.top1 = f.wbChampion; pool.top2 = f.lbChampion; pool.phase = 'done'; }
+    return;
+  }
+  if (!f.gf.winner) return;
   if (f.gf.winner === f.gf.a) { pool.top1 = f.gf.a; pool.top2 = f.gf.b; pool.phase = 'done'; }
   else if (f.gf2 && f.gf2.winner) { pool.top1 = f.gf2.winner; pool.top2 = f.gf2.winner === f.gf2.a ? f.gf2.b : f.gf2.a; pool.phase = 'done'; }
   else if (!f.gf2) f.gf2 = { id: uid(), a: f.gf.a, b: f.gf.b, winner: null, bye: false };
@@ -1104,7 +1114,7 @@ export function currentMatch(pool: Pool): CurrentMatch | null {
     // Bracket vainqueurs → survWin, bracket perdants → loserWin, grande finale (+ reset) → poolFinalWin : mêmes catégories que le mode Survival classique.
     let m = playable(f.wb.flat()); let stage: Stage = 'survival';
     if (!m) { m = playable(f.lb.flat()); stage = 'losers'; }
-    if (!m) { m = playable(f.gf2 ? [f.gf, f.gf2] : [f.gf]); stage = 'poolFinal'; }
+    if (!m && !f.noFinal) { m = playable(f.gf2 ? [f.gf, f.gf2] : [f.gf]); stage = 'poolFinal'; }
     return m ? { a: m.a!, b: m.b!, stage, streak: pool.streaks[m.a!] || 0, matchId: m.id } : null;
   }
   return null;
@@ -1144,12 +1154,32 @@ function decideWinner(allowDraw: boolean, a: string, b: string, winnerId: string
   return winnerId === a || winnerId === b ? winnerId : null;
 }
 
+/** Une rencontre précise d'une poule, encore à jouer — pour saisir un score sans attendre que ce soit « son tour ».
+ *  Seuls les formats dont les rencontres sont connues d'avance le permettent (championnat, bracket de poule) ; en
+ *  Survival et en repêchage, chaque affiche dépend du résultat de la précédente. */
+export function poolMatch(pool: Pool, matchId: string): CurrentMatch | null {
+  const open = (m: BracketMatch | undefined): m is BracketMatch => !!m && !!m.a && !!m.b && !m.winner && !m.bye && m.a !== BYE && m.b !== BYE;
+  const found = (m: BracketMatch | undefined, stage: Stage): CurrentMatch | null =>
+    open(m) ? { a: m.a!, b: m.b!, stage, streak: pool.streaks[m.a!] || 0, matchId: m.id } : null;
+  if (pool.phase === 'roundrobin') return found((pool.rrmatches || []).find(x => x.id === matchId), 'survival');
+  if (pool.phase === 'single') return found(pool.sbracket?.rounds.flat().find(x => x.id === matchId), 'survival');
+  if (pool.phase === 'double') {
+    const f = pool.dbracket; if (!f) return null;
+    const wb = f.wb.flat().find(x => x.id === matchId);
+    if (wb) return found(wb, 'survival');
+    const lb = f.lb.flat().find(x => x.id === matchId);
+    if (lb) return found(lb, 'losers');
+    return f.noFinal ? null : found([f.gf, ...(f.gf2 ? [f.gf2] : [])].find(x => x.id === matchId), 'poolFinal');
+  }
+  return null;
+}
+
 /* ---------- Résultat (poules) ---------- */
 
-export function reportResult(t: Tournament, poolId: string, winnerId: string, sa = 0, sb = 0, reason?: string, sets?: SetScore[]): { winnerId: string; loserId: string; pts: number; stage: Stage } | null {
+export function reportResult(t: Tournament, poolId: string, winnerId: string, sa = 0, sb = 0, reason?: string, sets?: SetScore[], matchId?: string): { winnerId: string; loserId: string; pts: number; stage: Stage } | null {
   const pool = t.pools.find(p => p.id === poolId);
   if (!pool) return null;
-  const m = currentMatch(pool);
+  const m = matchId ? poolMatch(pool, matchId) : currentMatch(pool);
   if (!m) return null;
   const played = normalizeSets(sets);
   if (played) [sa, sb] = scoreFromSets(t, played);
@@ -1185,8 +1215,8 @@ export function reportResult(t: Tournament, poolId: string, winnerId: string, sa
     if (match) { match.winner = winnerId; if (sa || sb || drawn) { match.sa = sa; match.sb = sb; } if (played) match.sets = played; }
     checkPoolRoundRobinDone(t, pool);
   } else if (pool.phase === 'single') {
-    const nm = nextBracketMatch(pool.sbracket);
-    if (nm && nm.match.id === m.matchId) { nm.match.winner = winnerId; if (sa || sb) { nm.match.sa = sa; nm.match.sb = sb; } if (played) nm.match.sets = played; propagateBracket(pool.sbracket!); }
+    const match = pool.sbracket?.rounds.flat().find(x => x.id === m.matchId);
+    if (match) { match.winner = winnerId; if (sa || sb) { match.sa = sa; match.sb = sb; } if (played) match.sets = played; propagateBracket(pool.sbracket!); }
     checkPoolSingleDone(pool);
   } else if (pool.phase === 'double') {
     const f = pool.dbracket!;

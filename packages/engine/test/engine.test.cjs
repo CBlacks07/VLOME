@@ -684,3 +684,27 @@ test('phases de poules enchaînées puis phase finale', () => {
   E.resetTournament(t);
   assert.equal(t.stages, undefined);
 });
+
+test('poule en double élimination avec 2 qualifiés : pas de finale de poule, et un match au choix peut être saisi', () => {
+  const t = E.newTournament({ format: 'survival', nbPools: 2, poolFormat: 'double', qualifyPerPool: 2, finalsFormat: 'single' });
+  for (let i = 0; i < 8; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launchTournament(t);
+  const pool = t.pools[0];
+  // on saisit d'abord la deuxième rencontre du tableau, sans attendre son « tour »
+  const second = pool.dbracket.wb[0][1];
+  assert.ok(E.reportResult(t, pool.id, '', 0, 2, undefined, undefined, second.id), 'match choisi accepté');
+  assert.equal(second.winner, second.b);
+  for (let guard = 0; guard < 50 && pool.phase !== 'done'; guard++) {
+    const m = E.currentMatch(t.pools[0]);
+    assert.ok(m, 'un match à jouer tant que la poule n\'est pas finie');
+    E.reportResult(t, pool.id, m.a, 2, 0);
+  }
+  const done = t.pools[0];
+  assert.equal(done.phase, 'done');
+  assert.equal(done.dbracket.gf.winner, null, 'finale de poule jamais jouée');
+  assert.equal(done.top1, done.dbracket.wbChampion);
+  assert.equal(done.top2, done.dbracket.lbChampion);
+  assert.equal(E.currentMatch(done), null);
+  assert.deepEqual(E.poolQualified(t, done), [done.top1, done.top2]);
+});

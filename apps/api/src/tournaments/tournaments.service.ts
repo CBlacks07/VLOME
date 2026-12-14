@@ -13,6 +13,7 @@ import { CreditsService } from '../credits/credits.service';
 import { LoyaltyReason } from '../../generated/prisma';
 import { MailService, escapeHtml } from '../mail/mail.service';
 import { DEFAULT_PREDICTIONS_SETTINGS, DEFAULT_TIER_POINTS_SETTINGS } from '../common/settings-defaults';
+import { eventIsOver } from '../common/event-over';
 
 const FORMAT_LABEL: Record<string, string> = {
   SURVIVAL: 'Survival', SINGLE_ELIM: 'Bracket simple', DOUBLE_ELIM: 'Double élim',
@@ -213,10 +214,17 @@ export class TournamentsService {
     const rows = await this.prisma.tournament.findMany({
       where: { OR: [...PUBLIC_TOURNAMENTS, ...mine] },
       orderBy: { createdAt: 'desc' },
-      include: { event: { select: { id: true, name: true, accentColor: true, status: true } } },
+      include: { event: { select: { id: true, name: true, accentColor: true, status: true, startDate: true, endDate: true } } },
     });
+    // Événements terminés : leurs tournois sont marqués « archivés » (le site ne les montre plus que dans l'historique).
+    const byEvent = new Map<string, typeof rows>();
+    for (const r of rows) if (r.eventId) byEvent.set(r.eventId, [...(byEvent.get(r.eventId) ?? []), r]);
+    const over = new Set([...byEvent].filter(([, list]) => !!list[0].event && eventIsOver(list[0].event, list.map((r) => ({ live: r.status === 'LIVE', finished: r.status === 'FINISHED' })))).map(([id]) => id));
     return rows
-      .map((r) => this.toCard(r, user))
+      .map((r) => {
+        const card = this.toCard(r, user);
+        return r.eventId && over.has(r.eventId) ? { ...card, archived: true, status: 'Terminé' } : card;
+      })
       .sort((a, b) => Number(b.live) - Number(a.live)); // les tournois en direct d'abord
   }
 
@@ -855,6 +863,10 @@ export class TournamentsService {
     const r = await this.prisma.tournament.findUnique({ where: { id } });
     if (!r) throw new NotFoundException('Tournoi introuvable');
     if (r.status !== 'DRAFT') throw new ConflictException('Les inscriptions sont closes : le tournoi a démarré.');
+    if (r.eventId) {
+      const ev = await this.prisma.event.findUnique({ where: { id: r.eventId }, select: { startDate: true, endDate: true } });
+      if (ev && eventIsOver(ev)) throw new ConflictException('Cet événement est terminé : les inscriptions sont closes.');
+    }
     if (!r.eventId && r.publication === 'DRAFT') throw new NotFoundException('Tournoi introuvable');
     if (!r.eventId && r.publication === 'CLOSED') throw new ConflictException('Les inscriptions sont closes.');
     const existing = await this.prisma.registration.findUnique({
@@ -2006,7 +2018,7 @@ export class TournamentsService {
         dbracket: p.dbracket ? {
           wb: p.dbracket.wb.map((round, r) => ({ label: 'Manche ' + (r + 1), matches: round.map((mm) => this.serializeMatch(t, mm)) })),
           lb: p.dbracket.lb.map((round, r) => ({ label: 'Manche ' + (r + 1), matches: round.map((mm) => this.serializeMatch(t, mm)) })),
-          gf: this.serializeMatch(t, p.dbracket.gf),
+          gf: p.dbracket.noFinal ? null : this.serializeMatch(t, p.dbracket.gf), // poule sans finale
           gf2: p.dbracket.gf2 ? this.serializeMatch(t, p.dbracket.gf2) : null,
         } : null,
         // Mini-bracket à élimination directe de la poule (poolFormat 'single') — mêmes rondes que le Bracket
@@ -2122,11 +2134,11 @@ export class TournamentsService {
     // Événement auquel le tournoi appartient (seulement s'il est publié) : le Mode Show l'annonce et
     // reprend sa couverture en arrière-plan. La liste des autres tournois de l'événement permet de
     // basculer de l'un à l'autre directement depuis la fiche, sans repasser par la page de l'événement.
-    let event: { id: string; name: string; tagline: string | null; posterUrl: string | null; bannerUrl: string | null; accentColor: string | null; tournaments: { id: string; name: string; live: boolean; status: string }[] } | null = null;
+    let event: { id: string; name: string; tagline: string | null; posterUrl: string | null; bannerUrl: string | null; accentColor: string | null; over: boolean; tournaments: { id: string; name: string; live: boolean; status: string }[] } | null = null;
     if (l.record.eventId) {
       const ev = await this.prisma.event.findUnique({
         where: { id: l.record.eventId },
-        select: { id: true, name: true, tagline: true, posterUrl: true, bannerUrl: true, accentColor: true, status: true },
+        select: { id: true, name: true, tagline: true, posterUrl: true, bannerUrl: true, accentColor: true, status: true, startDate: true, endDate: true },
       });
       if (ev && ev.status === 'PUBLISHED') {
         const siblings = await this.prisma.tournament.findMany({
@@ -2136,6 +2148,7 @@ export class TournamentsService {
         });
         event = {
           id: ev.id, name: ev.name, tagline: ev.tagline, posterUrl: ev.posterUrl, bannerUrl: ev.bannerUrl, accentColor: ev.accentColor,
+          over: eventIsOver(ev), // inscriptions closes
           tournaments: siblings.map((s) => ({ id: s.id, name: s.name, live: s.status === 'LIVE', status: s.status === 'FINISHED' ? 'Terminé' : s.status === 'LIVE' ? '' : 'À venir' })),
         };
       }
@@ -2175,18 +2188,23 @@ export class TournamentsService {
     const { t } = l;
     const sa = dto.scoreA ?? 0, sb = dto.scoreB ?? 0;
     let accepted: unknown = true;
-    if (dto.matchId) {
+    // Poule : la rencontre visée peut être n'importe laquelle encore ouverte (matchId) ; sans elle, celle du moment.
+    const pool = dto.poolId ? t.pools.find((p) => p.id === dto.poolId) : undefined;
+    const wasCurrent = !dto.matchId || (!!pool && Engine.currentMatch(pool)?.matchId === dto.matchId);
+    if (dto.matchId && !dto.poolId) {
       if (t.finals?.format === 'swiss') accepted = Engine.reportSwiss(t, dto.matchId, dto.winnerId ?? '', sa, sb, undefined, dto.sets as Engine.SetScore[]);
       else accepted = Engine.reportFinals(t, dto.matchId, dto.winnerId ?? '', sa, sb, undefined, dto.sets as Engine.SetScore[]);
     }
-    else if (dto.poolId) accepted = Engine.reportResult(t, dto.poolId, dto.winnerId ?? '', sa, sb, undefined, dto.sets as Engine.SetScore[]);
+    else if (dto.poolId) accepted = Engine.reportResult(t, dto.poolId, dto.winnerId ?? '', sa, sb, undefined, dto.sets as Engine.SetScore[], dto.matchId);
     const sets = Engine.normalizeSets(dto.sets);
     const [ra, rb] = sets ? Engine.scoreFromSets(t, sets) : [sa, sb];
     if (!accepted && ra === rb && (ra > 0 || !!sets || dto.winnerId === Engine.DRAW)) {
       throw new BadRequestException('Égalité impossible ici : le match nul n\'existe que dans les formats à points (championnat).');
     }
     await this.persist(id, t);
-    const reportKey = dto.matchId || dto.poolId;
+    // Une poule n'a qu'une clé (poste, chrono, envois des joueurs) : celle de son match du moment. Saisir une autre
+    // rencontre ne doit rien effacer de celui-ci.
+    const reportKey = dto.poolId ? (wasCurrent ? dto.poolId : undefined) : dto.matchId;
     if (accepted && reportKey && l.record.allowPlayerReports) {
       await this.prisma.scoreReport.deleteMany({ where: { tournamentId: id, matchKey: reportKey } });
     }
@@ -2195,7 +2213,7 @@ export class TournamentsService {
     if (accepted && last && played) await this.logActivity(id, user, `Résultat : ${Engine.playerName(t, played.a)} ${played.sa ?? 0}–${played.sb ?? 0} ${Engine.playerName(t, played.b!)}`);
     // Le match est joué : son chronomètre s'arrête (une clé de poule sert à des matchs successifs).
     let record = l.record;
-    const key = dto.matchId || dto.poolId;
+    const key = reportKey;
     const starts = { ...((l.record.matchStarts as Record<string, number>) || {}) };
     const calls = { ...((l.record.matchCalls as Record<string, number>) || {}) };
     if (key && (starts[key] || calls[key])) {

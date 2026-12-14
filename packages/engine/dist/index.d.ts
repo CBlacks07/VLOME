@@ -163,6 +163,9 @@ export interface DoubleFinals {
     wbChampion: string | null;
     lbChampion: string | null;
     seeded?: boolean;
+    /** Poule en double élimination qui qualifie au moins deux joueurs : pas de finale de poule, les vainqueurs des deux
+     *  tableaux sont 1er et 2e. Absent sur les poules lancées avant cette règle (elles gardent leur finale). */
+    noFinal?: boolean;
 }
 /** Une ronde = les matchs de cette ronde (appariements). Les rondes précédentes sont conservées pour l'historique/l'affiche. */
 export interface SwissFinals {
@@ -443,7 +446,11 @@ export declare const LEAGUE_DRAW = 1;
 /** Le nul n'existe que dans les formats à points (championnat : poule ou phase finale en Round Robin), jamais dans un arbre
  *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). */
 export declare function drawsAllowed(t: Tournament, poolId: string): boolean;
-export declare function reportResult(t: Tournament, poolId: string, winnerId: string, sa?: number, sb?: number, reason?: string, sets?: SetScore[]): {
+/** Une rencontre précise d'une poule, encore à jouer — pour saisir un score sans attendre que ce soit « son tour ».
+ *  Seuls les formats dont les rencontres sont connues d'avance le permettent (championnat, bracket de poule) ; en
+ *  Survival et en repêchage, chaque affiche dépend du résultat de la précédente. */
+export declare function poolMatch(pool: Pool, matchId: string): CurrentMatch | null;
+export declare function reportResult(t: Tournament, poolId: string, winnerId: string, sa?: number, sb?: number, reason?: string, sets?: SetScore[], matchId?: string): {
     winnerId: string;
     loserId: string;
     pts: number;

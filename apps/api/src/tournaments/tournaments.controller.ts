@@ -63,6 +63,11 @@ export class TournamentsController {
     return this.service.myPredictorStats(user.sub);
   }
 
+  @Get('recent-results')
+  recentResults() {
+    return this.service.recentResults();
+  }
+
   @Get('leaderboard')
   leaderboard() {
     return this.service.leaderboard();

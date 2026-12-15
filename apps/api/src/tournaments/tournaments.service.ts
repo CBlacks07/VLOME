@@ -565,6 +565,23 @@ export class TournamentsService {
     return this.computeLeaderboard({});
   }
 
+  /** Derniers matchs joués sur les tournois publics (bandeau de résultats en haut du site). */
+  async recentResults(limit = 24) {
+    const rows = await this.prisma.tournament.findMany({ where: { OR: PUBLIC_TOURNAMENTS }, select: { game: true, engineState: true } });
+    const out: { game: string; a: string; b: string; sa: number | null; sb: number | null; winner: 'a' | 'b' | 'draw'; ts: number }[] = [];
+    for (const r of rows) {
+      const st = r.engineState as unknown as Engine.Tournament | null;
+      for (const l of st?.log ?? []) {
+        if (!l.a || !l.b || !l.winner) continue;
+        out.push({
+          game: r.game || '', a: Engine.playerName(st!, l.a), b: Engine.playerName(st!, l.b), sa: l.sa ?? null, sb: l.sb ?? null,
+          winner: l.winner === Engine.DRAW ? 'draw' : l.winner === l.a ? 'a' : 'b', ts: l.ts,
+        });
+      }
+    }
+    return out.sort((x, y) => y.ts - x.ts).slice(0, limit);
+  }
+
   /**
    * Classement cumulé d'un événement (comme un "circuit" start.gg) : même agrégation que leaderboard(),
    * restreinte aux tournois rattachés à cet événement — pour voir qui domine sur l'ensemble de ses

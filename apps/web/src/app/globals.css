@@ -969,3 +969,44 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
 }
 /* Menu ouvert : le bandeau d'installation s'efface pour ne pas le recouvrir. */
 body:has(.more-menu) [role="dialog"][aria-label^="Installer"] { display: none !important; }
+
+/* ===== Page publique d'un tournoi : bloc d'infos, onglets, cartes de match ===== */
+.infoband { display: flex; flex-wrap: wrap; gap: 14px 0; padding: 16px 4px 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.ib-item { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 0 22px; min-width: 0; }
+.ib-item:first-child { padding-left: 0; }
+.ib-item + .ib-item::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; background: var(--accent-2); transform: skewX(-18deg); opacity: .8; }
+.ib-k { font-size: 10px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--text-faint); }
+.ib-v { font-size: 14px; font-weight: 750; color: var(--text); overflow-wrap: anywhere; }
+.ttabs { display: flex; gap: 8px; margin-bottom: 22px; overflow-x: auto; scrollbar-width: none; }
+.ttabs::-webkit-scrollbar { display: none; }
+.ttab { flex: 1 1 0; min-width: 96px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); border-radius: 14px; padding: 13px 16px; font-family: inherit; font-weight: 800; font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: background .15s, color .15s; }
+.ttab:hover { color: var(--text); }
+.ttab.on { background: var(--accent); border-color: var(--accent); color: #04170a; }
+.mchips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
+.mchips::-webkit-scrollbar { display: none; }
+.utabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.utab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 2px; font-family: inherit; font-weight: 800; font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-faint); cursor: pointer; margin-bottom: -1px; }
+.utab span { opacity: .7; font-weight: 700; margin-left: 3px; }
+.utab.on { color: var(--text); border-bottom-color: var(--accent-2); }
+.mtitle { font-family: 'Bebas Neue', sans-serif; font-size: 34px; letter-spacing: 1px; margin: 16px 0 14px; line-height: 1; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 10px; }
+.mcard { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.mmeta { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-muted); min-width: 0; }
+.mmeta b { color: var(--text); font-size: 13px; }
+.mteams { display: flex; flex-direction: column; min-width: 0; }
+.mrow { display: flex; align-items: center; gap: 10px; padding: 7px 0; min-width: 0; }
+.mrow + .mrow { border-top: 1px solid var(--border); }
+.mav { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-4); font-size: 11px; font-weight: 800; color: var(--text-muted); flex: none; }
+.mname { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.msc { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 800; min-width: 18px; text-align: right; }
+.mrow.win .mname, .mrow.win .msc { color: var(--accent-2); }
+.mrow.lose { opacity: .6; }
+@media (max-width: 640px) {
+  .infoband { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 0; }
+  .ib-item { padding: 0 14px; }
+  .ib-item:nth-child(odd) { padding-left: 0; }
+  .ib-item:nth-child(odd)::before { display: none; }
+  .ttab { min-width: 0; padding: 12px 6px; font-size: 11.5px; letter-spacing: .6px; }
+  .mcard { grid-template-columns: 1fr; gap: 6px; }
+  .mmeta { flex-direction: row; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+}

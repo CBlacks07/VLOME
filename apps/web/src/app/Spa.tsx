@@ -2125,7 +2125,7 @@ function pPlayerProfile(S: State) {
       <div style="font-size:12.5px;color:var(--text-muted);margin-top:5px">${[p.club ? clubLink(p.club) : "", p.city ? escHtml(p.city) : ""].filter(Boolean).join(" · ") || "Aucune info de club ou de ville"}</div>
     </div>
   </div>`;
-  const bestElo = Math.max(1000, ...((p.byGame || []) as Detail[]).map((g) => g.elo ?? 1000));
+  const bestElo = Math.max(...((p.byGame || []) as Detail[]).map((g) => g.elo ?? 1000));
   const bandItems: [string, string][] = [["Meilleur ELO", String((p.byGame || []).length ? bestElo : "—")], ["Winrate", `${t.winrate ?? 0}%`], ["Tournois", String(t.tournamentsPlayed ?? 0)], ["Titres", String(t.championships ?? 0)], ["Matchs", String((t.wins ?? 0) + (t.losses ?? 0))]];
   const stats = `<div class="page-hpad" style="padding:0 44px"><div class="infoband">${bandItems.map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${escHtml(v)}</span></div>`).join("")}</div></div>`;
   const byGame: Detail[] = p.byGame || [];
@@ -3443,7 +3443,7 @@ function pClub(S: State): string {
   const head = `<button data-back="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:18px">← Retour</button>
     <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px">${clubLogo(club, 76)}
       <div style="flex:1;min-width:220px"><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,5vw,52px);letter-spacing:1px;margin:0;line-height:1;overflow-wrap:break-word">${escHtml(club.name)}</h1>
-      <div style="color:var(--text-muted);font-size:13.5px;margin-top:6px">${[club.city, `${d.stats.members} membre${d.stats.members > 1 ? "s" : ""}`, `${d.stats.organized} tournoi${d.stats.organized > 1 ? "s" : ""} organisé${d.stats.organized > 1 ? "s" : ""}`].filter(Boolean).map((v) => escHtml(String(v))).join(" · ")}${club.website ? ` · <a href="${escAttr(club.website)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700">Site web</a>` : ""}</div></div>
+      <div style="color:var(--text-muted);font-size:13.5px;margin-top:6px">${club.website ? `<a href="${escAttr(club.website)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700">Site web</a>` : ""}</div></div>
       ${canJoin ? primaryBtn(`data-myclubjoin="${escAttr(listed.id)}"`, "Demander à rejoindre") : state}</div>
     ${club.description ? `<p style="color:var(--text-muted);font-size:14px;line-height:1.65;max-width:760px;margin:0 0 20px">${escHtml(club.description)}</p>` : ""}`;
   const ranking = card(`${secTitle(`Membres (${members.length})`)}${members.length ? members.map((m: Detail) => `<div data-playerprofile="${escAttr(m.name)}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--surface-4)">
@@ -7002,7 +7002,7 @@ const showGrid = (cards: string[]) => `<div class="show-grid" style="--cols:${ca
 const showCard = (inner: string, accent = "var(--border)") => `<div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid ${accent};border-radius:2.2vh;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:1.8vh 1.4vw">${inner}</div>`;
 const showLabel = (text: string, color = "var(--text-faint)") => `<div style="font-size:1.35vh;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:${color}">${text}</div>`;
 /** Nom d'un joueur : la taille suit la hauteur de l'écran et la longueur du nom, pour ne jamais être coupé trop tôt. */
-const showName = (name: string, color: string, vh: number) => `<div style="font-family:'Bebas Neue',sans-serif;font-size:min(${vh}vh,${Math.round((vh * 10) / Math.max(7, String(name).length)) * 0.75 + vh * 0.25}vh);line-height:1.15;color:${color};max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(name)}</div>`;
+const showName = (name: string, color: string, vh: number) => `<div class="show-name" style="font-family:'Bebas Neue',sans-serif;font-size:min(${vh}vh,${Math.round((vh * 10) / Math.max(7, String(name).length)) * 0.75 + vh * 0.25}vh);line-height:1.15;color:${color};max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(name)}</div>`;
 /** « Gagnant 3–1 Perdant » sur une ligne. */
 function showResultLine(m: Detail, prefix = ""): string {
   const aWon = m.winnerId === m.aId;

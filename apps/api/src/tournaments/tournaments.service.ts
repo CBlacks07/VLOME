@@ -567,12 +567,14 @@ export class TournamentsService {
 
   /** Derniers matchs joués sur les tournois publics (bandeau de résultats en haut du site). */
   async recentResults(limit = 24) {
+    // Le bandeau ne montre que l'actualité : au-delà de 48 h, un résultat n'y a plus sa place.
+    const since = Date.now() - 48 * 60 * 60 * 1000;
     const rows = await this.prisma.tournament.findMany({ where: { OR: PUBLIC_TOURNAMENTS }, select: { game: true, engineState: true } });
     const out: { game: string; a: string; b: string; sa: number | null; sb: number | null; winner: 'a' | 'b' | 'draw'; ts: number }[] = [];
     for (const r of rows) {
       const st = r.engineState as unknown as Engine.Tournament | null;
       for (const l of st?.log ?? []) {
-        if (!l.a || !l.b || !l.winner) continue;
+        if (!l.a || !l.b || !l.winner || !(l.ts >= since)) continue;
         out.push({
           game: r.game || '', a: Engine.playerName(st!, l.a), b: Engine.playerName(st!, l.b), sa: l.sa ?? null, sb: l.sb ?? null,
           winner: l.winner === Engine.DRAW ? 'draw' : l.winner === l.a ? 'a' : 'b', ts: l.ts,

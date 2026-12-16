@@ -201,7 +201,7 @@ tr:hover td { background: var(--hover-2); }
 @media (prefers-reduced-motion: reduce) { #snow-layer { display: none; } }
 
 @keyframes festiveGlow { 0%, 100% { box-shadow: 0 0 22px rgba(251, 191, 36, .22); } 50% { box-shadow: 0 0 40px rgba(251, 191, 36, .4); } }
-.festive-banner { position: relative; overflow: hidden; animation: festiveGlow 3.6s ease-in-out infinite; }
+.festive-banner { position: relative; display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 12px 14px 12px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
 
 /* ---- Grilles deux colonnes : une seule colonne sur petit écran. On force aussi min-width:0 sur les
    enfants directs : par défaut une piste de grille a min-width:auto, qui vaut la largeur min-content de
@@ -942,8 +942,7 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
 @media (max-width: 640px) {
   .rank-table { min-width: 0 !important; }
   .rank-table .rk-x { display: none; }
-  .festive-banner { padding: 12px 16px !important; flex-wrap: nowrap !important; align-items: flex-start !important; }
-  .festive-banner > span, .festive-text { display: none !important; }
+  .festive-text { display: none !important; }
   .foot-explore, .auth-pitch, .shop-cart-btn, .ev-poster-past { display: none !important; }
   .ev-shade { background: rgba(11, 11, 17, .8) !important; }
 }
@@ -1044,3 +1043,8 @@ body:has(.more-menu) [role="dialog"][aria-label^="Installer"] { display: none !i
 .show-band .ib-item:first-child { padding-left: 2.2vw; }
 .show-band .ib-k { font-size: 1.2vh; }
 .show-band .ib-v { font-size: 2.2vh; }
+
+.festive-bar { align-self: stretch; flex: none; width: 4px; background: linear-gradient(180deg, var(--accent), var(--accent-2), var(--accent-3)); }
+.festive-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+.festive-body b { font-family: 'Bebas Neue', sans-serif; font-size: 19px; font-weight: 400; letter-spacing: .6px; color: var(--text); }
+.festive-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: transparent; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; }

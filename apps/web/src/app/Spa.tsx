@@ -946,13 +946,10 @@ function pAccueil(S: State) {
   // Bandeau de vœux de fin d'année, gaming — fermé une fois par visiteur (mémorisé, voir FESTIVE_KEY),
   // revient de lui-même l'an prochain (clé datée). La neige qui tombe derrière vit hors de ce rendu
   // (voir l'effet de montage "#snow-layer") : ce bandeau, lui, se contente de l'habillage visuel.
-  const festiveBanner = S.festiveDismissed ? "" : `<div class="rise festive-banner shine-sweep" style="position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid rgba(251,191,36,.4);border-radius:16px;background:linear-gradient(100deg,rgba(251,191,36,.12),rgba(var(--accent-rgb),.1) 55%,rgba(var(--accent-2-rgb),.12));margin-bottom:20px;padding:18px 22px">
-    <span style="flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#FBBF24,#F59E0B);font-size:22px;line-height:1">🎮</span>
-    <div style="flex:1;min-width:220px">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.6px;line-height:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Joyeuses fêtes et GG pour 2027 ! <span aria-hidden="true">🎉✨</span></div>
-      <p class="festive-text" style="margin:7px 0 0;color:var(--text-muted);font-size:13.5px;line-height:1.55;max-width:70ch">Toute l'équipe ${escHtml(S.site?.brand?.name1 ?? "VLOME")} vous souhaite d'excellentes fêtes. Merci d'avoir fait vivre l'esport togolais cette année !</p>
-    </div>
-    <button data-act="dismissfestive" title="Fermer" aria-label="Fermer" style="flex:none;align-self:flex-start;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(8,8,14,.12);border:1px solid rgba(251,191,36,.35);color:var(--text-muted);cursor:pointer;font-size:15px;line-height:1">${ic(I.x, 15)}</button>
+  const festiveBanner = S.festiveDismissed ? "" : `<div class="rise festive-banner">
+    <span class="festive-bar" aria-hidden="true"></span>
+    <div class="festive-body"><b>Joyeuses fêtes et GG pour 2027 !</b><span class="festive-text">Toute l'équipe ${escHtml(S.site?.brand?.name1 ?? "VLOME")} vous souhaite d'excellentes fêtes. Merci d'avoir fait vivre l'esport togolais cette année.</span></div>
+    <button data-act="dismissfestive" title="Fermer" aria-label="Fermer" class="festive-x">${ic(I.x, 14)}</button>
   </div>`;
 
   // Tournoi en direct : carte flottante dans le héros désormais (voir heroLiveCard) — plus de bandeau ici.

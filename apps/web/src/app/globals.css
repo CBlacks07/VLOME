@@ -1024,3 +1024,16 @@ body:has(.more-menu) [role="dialog"][aria-label^="Installer"] { display: none !i
 .rt-game { font-size: 9.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--text-faint); }
 .rt-score { font-family: 'JetBrains Mono', monospace; color: var(--text); }
 .rt-win { color: var(--text); font-weight: 800; }
+
+/* Assistant de création : étapes en onglets horizontaux */
+.wiz-steps { display: flex; gap: 8px; padding: 12px 20px 14px; overflow-x: auto; scrollbar-width: none; }
+.wiz-steps::-webkit-scrollbar { display: none; }
+.wiz-step { flex: 1 1 0; min-width: 120px; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text-faint); border-radius: 14px; padding: 10px 14px; font-family: inherit; cursor: pointer; text-align: left; transition: background .15s, color .15s; }
+.wiz-step:hover { color: var(--text); }
+.wiz-step.done { color: var(--text); }
+.wiz-step.on { background: var(--accent); border-color: var(--accent); color: #04170a; }
+.wiz-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-4); font-size: 12px; font-weight: 800; flex: none; }
+.wiz-step.done .wiz-num { background: rgba(52,211,153,.16); color: #34D399; }
+.wiz-step.on .wiz-num { background: rgba(0,0,0,.18); color: #04170a; }
+.wiz-lbl { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; }
+.wiz-lbl small { font-size: 10.5px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .7; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }

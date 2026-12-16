@@ -1339,12 +1339,12 @@ function wizSteps(S: State) {
     return "";
   };
   const defs = wizStepDefs(S);
-  return `<div style="padding:14px 0">${defs.map(([label, n], index) => {
+  return `<div class="wiz-steps" role="tablist">${defs.map(([label, n], index) => {
     const active = n === S.wizStep, done = n < S.wizStep;
-    const sub = done ? subtitle(n) : active ? "En cours" : "";
-    return `<button data-wizgoto="${n}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:${active ? "rgba(var(--accent-rgb),.08)" : "transparent"};border:0;border-left:2px solid ${active ? "var(--accent)" : "transparent"};padding:11px 18px;cursor:pointer">
-      <span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:${active ? "var(--accent)" : done ? "rgba(52,211,153,.14)" : "var(--surface-4)"};color:${active ? "#04222a" : done ? "#34D399" : "var(--text-faint)"};font-size:12px;font-weight:800;flex:none">${done ? "✓" : index + 1}</span>
-      <span style="min-width:0"><div style="font-size:13.5px;font-weight:${active ? 700 : 600};color:${active ? "var(--text)" : done ? "var(--text)" : "var(--text-faint)"};line-height:1.3">${label}</div>${sub ? `<div style="font-size:11px;color:${active ? "var(--accent)" : "var(--text-faint)"};margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(sub)}</div>` : ""}</span>
+    const sub = done ? subtitle(n) : "";
+    return `<button type="button" role="tab" aria-selected="${active}" data-wizgoto="${n}" class="wiz-step${active ? " on" : ""}${done ? " done" : ""}">
+      <span class="wiz-num">${done ? "✓" : index + 1}</span>
+      <span class="wiz-lbl">${label}${sub ? `<small>${escHtml(sub)}</small>` : ""}</span>
     </button>`;
   }).join("")}</div>`;
 }
@@ -1850,16 +1850,14 @@ function tournamentWizard(S: State) {
     <div style="height:3px;background:var(--surface-3)"><span style="display:block;height:100%;width:${((stepIndex + 1) / stepDefs.length) * 100}%;background:var(--accent);transition:width .25s ease"></span></div>
   </div>`;
   return `<div class="wiz-overlay" style="position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;padding:24px 18px;background:rgba(6,6,10,.82);backdrop-filter:blur(8px)">
-    <div data-stop="1" class="wiz-dialog" style="width:100%;max-width:940px;height:min(820px,calc(100vh - 48px));border:1px solid var(--border);border-radius:20px;background:var(--bg);box-shadow:0 40px 100px rgba(0,0,0,.6);animation:fadeUp .18s ease both;display:flex;overflow:hidden">
+    <div data-stop="1" class="wiz-dialog" style="width:100%;max-width:940px;height:min(820px,calc(100vh - 48px));border:1px solid var(--border);border-radius:20px;background:var(--bg);box-shadow:0 40px 100px rgba(0,0,0,.6);animation:fadeUp .18s ease both;display:flex;flex-direction:column;overflow:hidden">
       ${mobileProgress}
-      <div class="wiz-sidebar" style="width:230px;flex:none;border-right:1px solid var(--surface-3);background:var(--surface-2);display:flex;flex-direction:column">
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 16px 16px 18px;border-bottom:1px solid var(--surface-3)">
-          <span style="font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:1px">${editing ? "Modifier" : "Nouveau tournoi"}</span>
-          <button data-act="create-cancel" style="display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 13)}</button>
+      <div class="wiz-sidebar" style="flex:none;border-bottom:1px solid var(--border);background:var(--surface-2)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 4px">
+          <div style="min-width:0"><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px">${editing ? "Modifier le tournoi" : "Nouveau tournoi"}</span><div style="font-size:11.5px;color:var(--text-faint);margin-top:2px">${!editing && S.wizData.format === "SURVIVAL" ? wizEventNote(S) : `${wizEventNote(S)}Format : <b style="color:var(--text-muted)">${(WIZ_FORMATS.find(([key]) => key === S.wizData.format) || WIZ_FORMATS[0])[1]}</b>`}</div></div>
+          <button data-act="create-cancel" style="display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 14)}</button>
         </div>
         ${wizSteps(S)}
-        <div style="flex:1"></div>
-        ${!editing && S.wizData.format === "SURVIVAL" ? (wizEventNote(S) ? `<div style="padding:14px 18px 18px;border-top:1px solid var(--surface-3);font-size:11px;color:var(--text-faint);line-height:1.6">${wizEventNote(S)}</div>` : "") : `<div style="padding:14px 18px 18px;border-top:1px solid var(--surface-3);font-size:11px;color:var(--text-faint);line-height:1.6">${wizEventNote(S)}Format : <b style="color:var(--text-muted)">${(WIZ_FORMATS.find(([key]) => key === S.wizData.format) || WIZ_FORMATS[0])[1]}</b>${S.wizData.format === "SURVIVAL" ? " — barème détaillé réglable à l'étape 4." : S.wizData.format === "BATTLE_ROYALE" ? " — points par palier de classement réglables depuis sa page une fois créé." : ""}</div>`}
       </div>
       <div id="wiz-body-${S.wizStep}" class="wiz-body" style="flex:1;min-width:0;min-height:0;overflow-y:auto">${body}</div>
     </div>

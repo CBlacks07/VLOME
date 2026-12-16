@@ -553,6 +553,14 @@ const RAIL_NAV: [string, string, string][] = [
   ["boutique", "Boutique", I.cart],
 ];
 
+/** Délai négatif calé sur l'horloge murale : un marquee qui redémarre (tout l'arbre HTML est
+ * remplacé à chaque setS, voir le commentaire en tête de fichier) semble ainsi continuer son
+ * défilement sans accroc au lieu de repartir de zéro à chaque re-rendu — ce qui, sur une page comme
+ * l'accueil où le carrousel « À la une » redessine tout toutes les 6 s, donnait l'impression que le
+ * bandeau (et la page) venaient de se recharger. */
+function marqueeDelay(durationSec: number): string {
+  return `${(-(Date.now() / 1000 % durationSec)).toFixed(2)}s`;
+}
 /** Barre "en direct" épinglée en haut du shell rail — pointe vers le premier tournoi live trouvé (rien si aucun). */
 /** Bandeau de résultats récents qui défile en haut des pages (comme sur les sites de compétition). */
 function resultsTicker(S: State): string {
@@ -560,7 +568,8 @@ function resultsTicker(S: State): string {
   if (list.length < 2) return "";
   const item = (r: Detail) => `<span class="rt-item"><span class="rt-game">${escHtml(r.game || "")}</span><span class="${r.winner === "a" ? "rt-win" : ""}">${escHtml(r.a)}</span><b class="rt-score">${r.sa ?? "–"} : ${r.sb ?? "–"}</b><span class="${r.winner === "b" ? "rt-win" : ""}">${escHtml(r.b)}</span></span>`;
   const row = list.map(item).join("");
-  return `<div class="results-ticker" aria-label="Derniers résultats"><span class="rt-label">Résultats</span><div class="marquee rt-marquee"><div class="marquee-track" style="animation-duration:${Math.max(30, list.length * 4)}s">${row}${row}</div></div></div>`;
+  const dur = Math.max(30, list.length * 4);
+  return `<div class="results-ticker" aria-label="Derniers résultats"><span class="rt-label">Résultats</span><div class="marquee rt-marquee"><div class="marquee-track" style="animation-duration:${dur}s;animation-delay:${marqueeDelay(dur)}">${row}${row}</div></div></div>`;
 }
 
 function railLiveBar(S: State): string {
@@ -951,7 +960,7 @@ function pAccueil(S: State) {
     `<span style="display:inline-flex;align-items:center;gap:8px;margin:0 26px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);background:var(--surface-4);border-radius:99px;padding:3px 9px">À venir</span><span style="font-weight:700;font-size:13px;color:var(--text)">${t.name}</span><span style="font-size:12px;color:var(--text-faint)">${t.game}${t.place ? " · " + t.place : ""}</span></span>`
   ).join(`<span style="color:var(--border-strong)">·</span>`);
   const ticker = !liveT.length && tourns.length ? `<div class="marquee rise d1" style="border:1px solid var(--border);border-radius:14px;background:linear-gradient(90deg,var(--surface),var(--surface-2));margin-bottom:30px;padding:11px 0">
-    <div class="marquee-track">${tickerItems}${tickerItems}</div></div>` : "";
+    <div class="marquee-track" style="animation-delay:${marqueeDelay(26)}">${tickerItems}${tickerItems}</div></div>` : "";
 
   // Événements à la une : les publiés, en direct d'abord (l'API les trie déjà), trois au maximum.
   const homeEvents = (S.events ?? []).filter((e: Detail) => e.state !== "ended").slice(0, 3);
@@ -1003,7 +1012,7 @@ function pAccueil(S: State) {
   const shopFeatured = (shopHome.length ? shopHome : shopProducts).filter((p) => { const k = String(p.name).trim().toLowerCase(); if (shopSeen.has(k)) return false; shopSeen.add(k); return true; }).slice(0, 14);
   const shopCard = (p: Detail) => `<div data-go="boutique" class="hcard" style="flex:none;width:190px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface);cursor:pointer;display:flex;flex-direction:column">${p.img ? `<div style="position:relative;height:120px;overflow:hidden;background:var(--surface-3)"><div class="zoom" style="position:absolute;inset:0;background-image:url('${mediaUrl(p.img)}');background-size:cover;background-position:center"></div><div style="position:absolute;inset:auto 0 0 0;height:36px;background:linear-gradient(180deg,transparent,rgba(11,11,17,.32));pointer-events:none"></div></div>` : `<div class="zoom" style="height:120px;background:repeating-linear-gradient(45deg,var(--surface-6),var(--surface-6) 12px,var(--surface) 12px,var(--surface) 24px);display:grid;place-items:center;color:var(--text-faint);font-family:monospace;font-size:10px;letter-spacing:1px">// ${p.ph}</div>`}<div style="padding:12px 13px;display:flex;flex-direction:column;flex:1"><div class="clamp2" style="font-weight:650;font-size:13.5px;line-height:1.3;min-height:35px;white-space:normal" title="${escAttr(p.name)}">${escHtml(p.name)}</div><div style="font-weight:800;color:var(--accent);font-size:14px;margin-top:auto;padding-top:6px">${money(p.price)}</div></div></div>`;
   const shopSec = shopProducts.length
-    ? `<section class="rise d5" style="border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:24px 0 24px;margin-bottom:40px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;padding:0 24px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin:0">La boutique ${escHtml(S.site?.brand?.name1 ?? "Miabe")}</h3><a data-go="boutique" style="font-size:13px;font-weight:700;cursor:pointer">Voir la boutique →</a></div><div class="marquee fade-edges" style="padding:0 24px"><div class="marquee-track" style="gap:16px;animation-duration:48s;align-items:stretch">${shopFeatured.map(shopCard).join("")}${shopFeatured.map(shopCard).join("")}</div></div></section>`
+    ? `<section class="rise d5" style="border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:24px 0 24px;margin-bottom:40px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;padding:0 24px"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin:0">La boutique ${escHtml(S.site?.brand?.name1 ?? "Miabe")}</h3><a data-go="boutique" style="font-size:13px;font-weight:700;cursor:pointer">Voir la boutique →</a></div><div class="marquee fade-edges" style="padding:0 24px"><div class="marquee-track" style="gap:16px;animation-duration:48s;animation-delay:${marqueeDelay(48)};align-items:stretch">${shopFeatured.map(shopCard).join("")}${shopFeatured.map(shopCard).join("")}</div></div></section>`
     : "";
 
   // Partenaires et contenu sponsorisé étaient deux carrousels quasi identiques l'un sous l'autre — fondus
@@ -7228,7 +7237,7 @@ function partnersMarquee(S: State) {
     const icon = showLogo ? `<span style="display:inline-flex;align-items:center;justify-content:center;flex:none;height:50px;padding:7px 16px;border-radius:12px;background:#F4F5FB"><img src="${mediaUrl(p.logoUrl)}" alt="${showName ? "" : escAttr(p.name)}" style="height:36px;width:auto;max-width:140px;object-fit:contain" /></span>` : p.display === "name" ? "" : ic(I.crown, 16);
     return `<span style="display:inline-flex;align-items:center;gap:12px;margin:0 22px;font-size:14px;font-weight:700;color:#A6A8BC;letter-spacing:.4px" title="${escAttr(p.name)}">${icon}${showName ? escHtml(p.name) : ""}</span>`;
   }).join("");
-  return `<div class="marquee" style="border-bottom:1px solid var(--surface-3);background:var(--bg);padding:12px 0"><div class="marquee-track">${items}${items}</div></div>`;
+  return `<div class="marquee" style="border-bottom:1px solid var(--surface-3);background:var(--bg);padding:12px 0"><div class="marquee-track" style="animation-delay:${marqueeDelay(26)}">${items}${items}</div></div>`;
 }
 
 /** Pages du module contenu : shell rail (barre live + rail d'icônes) au lieu du header public. */

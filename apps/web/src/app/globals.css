@@ -1048,3 +1048,12 @@ body:has(.more-menu) [role="dialog"][aria-label^="Installer"] { display: none !i
 .festive-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
 .festive-body b { font-family: 'Bebas Neue', sans-serif; font-size: 19px; font-weight: 400; letter-spacing: .6px; color: var(--text); }
 .festive-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: transparent; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; }
+
+/* Zone compte du rail : même forme que les entrées du menu, avec son libellé */
+.rail-account { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; padding: 6px 0 0; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; flex: none; font-family: inherit; }
+.rail-account i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; overflow: hidden; font-style: normal; font-weight: 800; font-size: 15px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #04222a; }
+.rail-account i.guest { background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text); }
+.rail-account span { font-size: 9.5px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.pw-wrap { display: block; position: relative; }
+.pw-wrap input { padding-right: 84px !important; }
+.pw-wrap button { position: absolute; right: 6px; bottom: 6px; height: 31px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--surface-4); color: var(--text-muted); font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }

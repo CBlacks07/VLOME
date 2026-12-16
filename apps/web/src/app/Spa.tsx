@@ -141,7 +141,7 @@ type State = {
   festiveDismissed: boolean; // bandeau de vœux de fin d'année (accueil) refermé par le visiteur — mémorisé (voir FESTIVE_KEY)
   shareTarget: { url: string; title: string; copied?: boolean } | null; // fenêtre de partage (lien public d'un tournoi/événement)
   evShow: { event: Detail; states: Record<string, Detail> } | null; // écran de diffusion d'un événement
-  user: AuthUser | null; authTab: "login" | "register" | "forgot" | "reset"; authBusy: boolean; authError: string; authNotice: string; resetToken: string; authRole: string;
+  user: AuthUser | null; authTab: "login" | "register" | "forgot" | "reset"; authBusy: boolean; authError: string; authNotice: string; resetToken: string; authRole: string; authStep?: number; authShowPw?: boolean;
   q: string;
   openId: string | null; detail: Detail | null; detailBusy: boolean; editing: boolean;
   admin: { overview: Detail; users: Detail[]; news: Detail[]; products: Detail[]; orders: Detail[]; payments: Detail[]; creditPurchases: Detail[]; organizers: Detail[] } | null;
@@ -423,6 +423,7 @@ const I = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
   cart: '<path d="M4 5h2l1.6 10h9L18 8H7"/><circle cx="9" cy="20" r="1.4"/><circle cx="16" cy="20" r="1.4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -550,7 +551,7 @@ const RAIL_NAV: [string, string, string][] = [
   ["evenements", "Événements", I.crown],
   ["classements", "Classements", I.medal],
   ["galerie", "Galerie", I.image],
-  ["boutique", "Boutique", I.cart],
+  ["boutique", "Boutique", I.bag],
 ];
 
 /** Délai négatif calé sur l'horloge murale : un marquee qui redémarre (tout l'arbre HTML est
@@ -593,16 +594,17 @@ function themeToggleBtn(S: State, size = 38, iconSize = 17): string {
 function railNav(S: State, activeKey: string): string {
   const items = RAIL_NAV.map(([key, label, icon]) => {
     const on = key === activeKey;
-    return `<button data-go="${key}" class="hbtn" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;padding:11px 0;border:0;border-left:2px solid ${on ? "var(--accent)" : "transparent"};background:${on ? "linear-gradient(90deg,rgba(var(--accent-rgb),.12),transparent)" : "transparent"};cursor:pointer">
+    return `<button data-go="${key}" class="hbtn" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;padding:9px 0;border:0;border-left:2px solid ${on ? "var(--accent)" : "transparent"};background:${on ? "linear-gradient(90deg,rgba(var(--accent-rgb),.12),transparent)" : "transparent"};cursor:pointer">
       <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${ic(icon, 22)}</span>
       <span style="font-size:10.5px;font-weight:${on ? 800 : 700};letter-spacing:.4px;color:${on ? "var(--accent)" : "var(--text-muted)"};text-transform:uppercase">${label}</span>
     </button>`;
   }).join("");
-  const cartBtn = `<button data-cart-open="1" data-tip="Panier${S.cartItems.length ? ` (${S.cartItems.length})` : ""}" aria-label="Panier" style="position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer">${ic(I.cart, 17)}
-    ${S.cartItems.length ? `<span style="position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;background:var(--accent-3);color:#fff;font-size:10px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>`;
+  // Le panier n'apparaît que s'il contient un article : vide, il doublonnait avec « Boutique ».
+  const cartBtn = !S.cartItems.length ? "" : `<button data-cart-open="1" data-tip="Panier (${S.cartItems.length})" aria-label="Panier" style="position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer;flex:none">${ic(I.cart, 17)}<span style="position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;background:var(--accent-3);color:#fff;font-size:10px;font-weight:800;border-radius:99px">${S.cartItems.length}</span></button>`;
+  const account = (attr: string, label: string, inner: string, tip: string) => `<button ${attr} class="rail-account" title="${escAttr(tip)}">${inner}<span>${label}</span></button>`;
   const userBtn = S.user
-    ? `<button data-go="profil" data-tip="Mon espace · ${escAttr(S.user.displayName)}" aria-label="Mon espace" style="display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:15px;border:0;cursor:pointer">${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</button>`
-    : `<button data-auth-open="1" data-tip="Connexion" aria-label="Connexion" style="display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer">${ic(I.user, 18)}</button>`;
+    ? account('data-go="profil"', "Mon espace", `<i>${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</i>`, S.user.displayName)
+    : account('data-auth-open="1"', "Connexion", `<i class="guest">${ic(I.user, 18)}</i>`, "Connexion");
   // Le survol des 3 icônes du bas affiche une infobulle qui déborde à droite du rail (88px) — elle doit
   // rester dans un ancêtre à overflow:visible. Seule la liste de nav (jamais d'infobulle, déjà libellée)
   // défile si la fenêtre est trop courte : c'est elle, et non tout le rail, qui porte overflow-y:auto.
@@ -610,7 +612,7 @@ function railNav(S: State, activeKey: string): string {
     <div data-go="accueil" class="hbtn" style="display:grid;place-items:center;margin-bottom:16px;cursor:pointer;flex:none">${brandLogo(S, 40, 22)}</div>
     <div style="width:100%;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;gap:6px">${items}</div>
     <div style="width:32px;height:1px;background:var(--surface-3);margin:10px 0;flex:none"></div>
-    ${themeToggleBtn(S, 38, 17)}
+    ${S.user ? "" : themeToggleBtn(S, 38, 17)}
     ${cartBtn}
     ${userBtn}
   </div>`;
@@ -621,9 +623,9 @@ function railNav(S: State, activeKey: string): string {
 function railMobileBars(S: State, activeKey: string): string {
   const top = `<div class="rail-mobile-top" style="position:sticky;top:0;z-index:45;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--surface-3);background:var(--bar-bg-2);backdrop-filter:blur(10px)">
     <div data-go="accueil" style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0">${brandLogo(S, 28, 16)}<span style="font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
-    ${themeToggleBtn(S, 36, 15)}
-    <button data-cart-open="1" title="Panier" aria-label="Panier" style="position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer;flex:none">${ic(I.cart, 16)}
-      ${S.cartItems.length ? `<span style="position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;background:var(--accent-3);color:#fff;font-size:9.5px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>
+    ${S.user ? "" : themeToggleBtn(S, 36, 15)}
+    ${!S.cartItems.length ? "" : `<button data-cart-open="1" title="Panier" aria-label="Panier" style="position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer;flex:none">${ic(I.cart, 16)}
+      ${S.cartItems.length ? `<span style="position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;background:var(--accent-3);color:#fff;font-size:9.5px;font-weight:800;border-radius:99px">${S.cartItems.length}</span>` : ""}</button>`}
     ${S.user
       ? `<button data-go="profil" title="${escAttr(S.user.displayName)}" aria-label="Mon espace" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:14px;border:0;cursor:pointer;flex:none">${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</button>`
       : `<button data-auth-open="1" title="Connexion" aria-label="Connexion" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer;flex:none">${ic(I.user, 16)}</button>`}
@@ -2490,6 +2492,7 @@ function pDashboard(S: State) {
       ${me?.bio ? `<div style="color:var(--text-muted);font-size:13px;margin-top:6px;max-width:560px">${(me.bio as string).replace(/</g, "&lt;")}</div>` : ""}
       <span style="display:inline-block;margin-top:10px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${rc};background:${rc}18;border:1px solid ${rc}66;border-radius:999px;padding:6px 12px">${ROLE_LABEL[u.role] || u.role}</span></div>
     <div style="flex:1"></div>
+    ${themeToggleBtn(S, 42, 17)}
     <button data-profileedit="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.edit, 15)}Modifier le profil</button>
     <button data-logout="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.logout, 15)}Déconnexion</button>
   </div>`;
@@ -6542,12 +6545,20 @@ function pLegal(S: State, key: "legal" | "privacy"): string {
 }
 
 /** Page d'authentification dédiée : présentation à gauche, formulaire à droite. */
+/** Saisie des formulaires de compte : tout le HTML est remplacé à chaque re-rendu (choix d'un rôle,
+ * message d'erreur…), sans cette mémoire les champs déjà remplis se vidaient. */
+const AUTH_DRAFT: Record<string, string> = {};
+const clearAuthDraft = () => { for (const k of Object.keys(AUTH_DRAFT)) delete AUTH_DRAFT[k]; };
+
 function pAuth(S: State) {
   const isLogin = S.authTab === "login";
   const isForgot = S.authTab === "forgot";
   const isReset = S.authTab === "reset";
   const inp = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:12px 13px;margin-top:6px";
   const lbl = "font-size:12px;color:var(--text-muted);font-weight:600;display:block";
+  const step = S.authStep === 2 ? 2 : 1;
+  const kept = (id: string) => escAttr(AUTH_DRAFT[id]);
+  const pwField = (label: string, autocomplete: string) => `<label style="${lbl};margin-top:14px">${label}<span class="pw-wrap"><input id="a-pass" type="${S.authShowPw ? "text" : "password"}" autocomplete="${autocomplete}" value="${kept("a-pass")}" placeholder="••••••" style="${inp}" /><button type="button" data-pwshow="1" aria-pressed="${!!S.authShowPw}">${S.authShowPw ? "Masquer" : "Afficher"}</button></span></label>`;
 
   // Déjà connecté : pas de formulaire.
   if (S.user) {
@@ -6562,58 +6573,45 @@ function pAuth(S: State) {
   }
 
   const tab = (k: string, label: string) => `<button data-auth-tab="${k}" style="flex:1;padding:12px;border:0;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;background:${S.authTab === k ? "var(--surface-4)" : "transparent"};color:${S.authTab === k ? "var(--accent)" : "var(--text-muted)"}">${label}</button>`;
-  const roleBtns = ["PLAYER", "ORGANIZER", "ASSOCIATION"].map((r) => {
+  const roles: Record<string, [string, string]> = { PLAYER: ["Joueur", "Je participe aux tournois"], ORGANIZER: ["Organisateur", "Je crée et pilote des tournois"], ASSOCIATION: ["Association", "Je gère un club et ses membres"] };
+  const roleBtns = Object.entries(roles).map(([r, t2]) => {
     const on = S.authRole === r;
-    const t2 = r === "PLAYER" ? ["Joueur", "Je participe aux tournois"] : r === "ORGANIZER" ? ["Organisateur", "Je crée et pilote des tournois"] : ["Association", "Je gère un club et ses membres"];
-    return `<button data-authrole="${r}" style="flex:1;min-width:140px;padding:12px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;background:${on ? "rgba(var(--accent-rgb),.08)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"}">
-      <div style="font-weight:750;font-size:13.5px;color:${on ? "var(--accent)" : "var(--text)"}">${t2[0]}</div>
-      <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${t2[1]}</div></button>`;
+    return `<button type="button" data-authrole="${r}" aria-pressed="${on}" style="width:100%;padding:14px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;background:${on ? "rgba(var(--accent-rgb),.08)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"}">
+      <div style="font-weight:750;font-size:14px;color:${on ? "var(--accent)" : "var(--text)"}">${t2[0]}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${t2[1]}</div></button>`;
   }).join("");
 
   const loginForm = `
-    <label style="${lbl};margin-top:14px">Email ou pseudo<input id="a-email" type="text" autocapitalize="none" autocomplete="username" placeholder="toi@exemple.com ou ton pseudo" style="${inp}" /></label>
-    <label style="${lbl};margin-top:14px">Mot de passe<input id="a-pass" type="password" placeholder="••••••" style="${inp}" /></label>
+    <label style="${lbl};margin-top:14px">Email ou pseudo<input id="a-email" type="text" autocapitalize="none" autocomplete="username" value="${kept("a-email")}" placeholder="toi@exemple.com ou ton pseudo" style="${inp}" /></label>
+    ${pwField("Mot de passe", "current-password")}
     <div style="text-align:right;margin-top:8px"><button data-auth-tab="forgot" style="background:none;border:0;color:var(--text-muted);font-weight:600;cursor:pointer;font-size:12px;font-family:inherit;text-decoration:underline">Mot de passe oublié ?</button></div>`;
 
   const forgotForm = `
     <p style="color:var(--text-muted);font-size:13px;line-height:1.6;margin:14px 0 0">Indique l'adresse de ton compte : nous t'envoyons un lien pour choisir un nouveau mot de passe. Il est valable une heure.</p>
-    <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" placeholder="toi@exemple.com" style="${inp}" /></label>`;
+    <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>`;
 
   const resetForm = `
     <p style="color:var(--text-muted);font-size:13px;line-height:1.6;margin:14px 0 0">Choisis ton nouveau mot de passe.</p>
-    <label style="${lbl};margin-top:14px">Nouveau mot de passe (6 caractères min.)<input id="a-pass" type="password" placeholder="••••••" style="${inp}" /></label>
-    <label style="${lbl};margin-top:14px">Confirme le mot de passe<input id="a-pass2" type="password" placeholder="••••••" style="${inp}" /></label>`;
+    <label style="${lbl};margin-top:14px">Nouveau mot de passe (6 caractères min.)<input id="a-pass" type="password" autocomplete="new-password" value="${kept("a-pass")}" placeholder="••••••" style="${inp}" /></label>
+    <label style="${lbl};margin-top:14px">Confirme le mot de passe<input id="a-pass2" type="password" autocomplete="new-password" value="${kept("a-pass2")}" placeholder="••••••" style="${inp}" /></label>`;
 
-  const registerForm = `
-    <label style="${lbl};margin-top:14px">Nom affiché (pseudo)<input id="a-name" placeholder="Kossi K9" style="${inp}" /></label>
-    <div style="margin-top:14px"><div style="${lbl};margin-bottom:6px">Je m'inscris en tant que</div><div style="display:flex;gap:10px;flex-wrap:wrap">${roleBtns}</div></div>
-    <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" placeholder="toi@exemple.com" style="${inp}" /></label>
-    <div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
-      <label style="${lbl}">Mot de passe (6 caractères min.)<input id="a-pass" type="password" placeholder="••••••" style="${inp}" /></label>
-      <label style="${lbl}">Confirme le mot de passe<input id="a-pass2" type="password" placeholder="••••••" style="${inp}" /></label>
-    </div>
-    <div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
-      <label style="${lbl}">Ville <span style="color:var(--text-faint)">(optionnel)</span><input id="a-city" placeholder="Lomé" style="${inp}" /></label>
-      <label style="${lbl}">Jeu favori <span style="color:var(--text-faint)">(optionnel)</span><input id="a-game" placeholder="EA FC 26, Tekken 8…" style="${inp}" /></label>
-    </div>
-    <div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
-      <label style="${lbl}">Téléphone / WhatsApp <span style="color:var(--text-faint)">(optionnel)</span><input id="a-phone" type="tel" placeholder="+228 90 00 00 00" style="${inp}" /></label>
-      ${S.authRole === "PLAYER" ? `<label style="${lbl}">Club <span style="color:var(--text-faint)">(optionnel · clubs présents sur la plateforme ; leur gestionnaire valide ton adhésion)</span><select id="a-club" style="${inp}"><option value="">Aucun club</option>${(S.publicClubs ?? []).filter((c: Detail) => c.joined).map((c: Detail) => `<option value="${escAttr(c.id)}">${escHtml(c.name)}${c.city ? ` · ${escHtml(c.city)}` : ""}</option>`).join("")}</select></label>` : `<div></div>`}
-    </div>
-    ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association<input id="a-assocname" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>
-    <div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
-      <label style="${lbl}">Site web <span style="color:var(--text-faint)">(optionnel)</span><input id="a-website" type="url" placeholder="https://mon-association.org" style="${inp}" /></label>
-      <label style="${lbl}">Présentation <span style="color:var(--text-faint)">(optionnel)</span><input id="a-assocdesc" placeholder="Club de jeux vidéo de Lomé" style="${inp}" /></label>
-    </div>
-    <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${ic(I.warn, 12)} Ton association sera examinée par l'équipe Miabe avant d'apparaître dans la liste des clubs. Tu valideras ensuite toi-même l'adhésion de tes joueurs depuis ton espace « Mon club ».</p>` : ""}
-    ${S.authRole === "ORGANIZER" ? `<label style="${lbl};margin-top:14px">Présente ta demande <span style="color:var(--text-faint)">(quels jeux, quelle expérience… — examinée par l'équipe Miabe)</span><textarea id="a-orgnote" rows="3" placeholder="Ex : j'organise des LAN Tekken à Lomé depuis 2 ans…" style="${inp};resize:vertical"></textarea></label>
+  // Inscription en deux temps : le rôle, puis le strict nécessaire. Ville, jeu, téléphone, club et
+  // présentation se complètent ensuite dans le profil.
+  const registerForm = step === 1 ? `
+    <div style="margin-top:14px"><div style="${lbl};margin-bottom:8px">Étape 1 sur 2 · Je m'inscris en tant que</div><div style="display:flex;flex-direction:column;gap:10px">${roleBtns}</div></div>` : `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;color:var(--text-muted)"><span>Étape 2 sur 2 · <b style="color:var(--text)">${(roles[S.authRole] ?? roles.PLAYER)[0]}</b></span><button type="button" data-authstep="1" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12.5px;font-family:inherit">Changer</button></div>
+    ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>` : ""}
+    <label style="${lbl};margin-top:14px">Pseudo (nom affiché)<input id="a-name" autocomplete="nickname" value="${kept("a-name")}" placeholder="Kossi K9" style="${inp}" /></label>
+    <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
+    ${pwField("Mot de passe (6 caractères min.)", "new-password")}
+    ${S.authRole === "ASSOCIATION" ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${ic(I.warn, 12)} Ton association sera examinée par l'équipe Miabe avant d'apparaître dans la liste des clubs. Tu valideras ensuite toi-même l'adhésion de tes joueurs depuis ton espace « Mon club ».</p>` : ""}
+    ${S.authRole === "ORGANIZER" ? `<label style="${lbl};margin-top:14px">Présente ta demande <span style="color:var(--text-faint)">(quels jeux, quelle expérience… — examinée par l'équipe Miabe)</span><textarea id="a-orgnote" rows="3" placeholder="Ex : j'organise des LAN Tekken à Lomé depuis 2 ans…" style="${inp};resize:vertical">${escHtml(AUTH_DRAFT["a-orgnote"])}</textarea></label>
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${ic(I.warn, 12)} Un compte organisateur doit être validé par l'équipe Miabe avant de pouvoir créer un tournoi.</p>` : ""}`;
 
   const perks = [
-    [I.crown, "Inscris-toi aux tournois", "Survival, brackets, Battle Royale — suis tes matchs en direct."],
-    [I.medal, "Classements & progression", "Points, ELO et historique de tes performances."],
-    [I.cart, "Boutique officielle", "Maillots, billets et goodies — paiement mobile money."],
-    [I.tv, "Mode Show", "Suis les matchs en plein écran, comme à la télé."],
+    [I.crown, "Inscris-toi aux tournois", "Poules, brackets, Battle Royale : suis tes matchs en direct."],
+    [I.medal, "Grimpe au classement", "Ton ELO et l'historique de tes matchs."],
+    [I.bag, "Boutique officielle", "Maillots, billets et goodies, payés par mobile money."],
   ].map(([icn, t2, s2]) => `<div style="display:flex;gap:14px;align-items:flex-start"><span style="display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.25);color:var(--accent);flex:none">${ic(icn, 19)}</span><div><div style="font-weight:700;font-size:14.5px">${t2}</div><div style="color:var(--text-muted);font-size:13px;line-height:1.5;margin-top:3px">${s2}</div></div></div>`).join("");
 
   return `<main class="rise" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">
@@ -6630,7 +6628,7 @@ function pAuth(S: State) {
         ${isForgot ? forgotForm : isReset ? resetForm : isLogin ? loginForm : registerForm}
         ${S.authNotice ? `<div style="display:flex;align-items:flex-start;gap:8px;color:#34D399;font-size:12.5px;margin-top:14px;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.3);border-radius:10px;padding:10px 12px">${ic(I.plus, 15)}<span>${escHtml(S.authNotice)}</span></div>` : ""}
         ${S.authError ? `<div style="display:flex;align-items:center;gap:8px;color:#FB7185;font-size:12.5px;margin-top:14px;background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:10px 12px">${ic(I.warn, 15)}${escHtml(S.authError)}</div>` : ""}
-        <button data-auth-submit="1" ${S.authBusy ? "disabled" : ""} style="width:100%;margin-top:18px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px;font-weight:750;font-size:15px;cursor:${S.authBusy ? "default" : "pointer"};opacity:${S.authBusy ? ".6" : "1"};box-shadow:0 0 30px rgba(var(--accent-rgb),.2)">${S.authBusy ? "…" : isForgot ? "Envoyer le lien" : isReset ? "Enregistrer le mot de passe" : isLogin ? "Se connecter" : "Créer mon compte"}</button>
+        <button ${!isLogin && !isForgot && !isReset && step === 1 ? 'data-authstep="2"' : 'data-auth-submit="1"'} ${S.authBusy ? "disabled" : ""} style="width:100%;margin-top:18px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px;font-weight:750;font-size:15px;cursor:${S.authBusy ? "default" : "pointer"};opacity:${S.authBusy ? ".6" : "1"};box-shadow:0 0 30px rgba(var(--accent-rgb),.2)">${S.authBusy ? "…" : isForgot ? "Envoyer le lien" : isReset ? "Enregistrer le mot de passe" : isLogin ? "Se connecter" : step === 1 ? "Continuer" : "Créer mon compte"}</button>
         <p style="color:var(--text-faint);font-size:12px;text-align:center;margin:14px 0 0">${isForgot || isReset
           ? `<button data-auth-tab="login" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Retour à la connexion</button>`
           : isLogin ? `Pas encore de compte ? <button data-auth-tab="register" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Inscris-toi</button>` : `Déjà membre ? <button data-auth-tab="login" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Connecte-toi</button>`}</p>
@@ -8215,6 +8213,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       localStorage.setItem("vlome_token", data.token);
       localStorage.setItem("vlome_user", JSON.stringify(data.user));
       history.replaceState(history.state, "", window.location.pathname);
+      clearAuthDraft();
       setS((s) => ({ ...s, authBusy: false, authError: "", authNotice: "", resetToken: "", authTab: "login", user: data.user, page: "profil", me: null }));
     } catch { setS((s) => ({ ...s, authBusy: false, authError: "API injoignable." })); }
   }
@@ -8230,7 +8229,6 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (S.authRole === "ASSOCIATION" && val("a-assocname").trim().length < 2) { setS((s) => ({ ...s, authError: "Indique le nom de l'association." })); return; }
       if (!displayName) { setS((s) => ({ ...s, authError: "Choisis un nom affiché (pseudo)." })); return; }
       if (password.length < 6) { setS((s) => ({ ...s, authError: "Mot de passe : au moins 6 caractères." })); return; }
-      if (password !== val("a-pass2")) { setS((s) => ({ ...s, authError: "Les deux mots de passe ne correspondent pas." })); return; }
     }
     setS((s) => ({ ...s, authBusy: true, authError: "" }));
     try {
@@ -8238,13 +8236,14 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(isLogin
           ? { email, password }
-          : { email, password, displayName, role: S.authRole, city: val("a-city").trim(), favoriteGame: val("a-game").trim(), phone: val("a-phone").trim(), ...(S.authRole === "PLAYER" && val("a-club") ? { clubId: val("a-club") } : {}), ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim(), website: val("a-website").trim(), description: val("a-assocdesc").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
+          : { email, password, displayName, role: S.authRole, ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
       });
       const data = await r.json();
       if (!r.ok) { setS((s) => ({ ...s, authBusy: false, authError: data.message || "Échec de la connexion." })); return; }
       localStorage.setItem("vlome_token", data.token);
       localStorage.setItem("vlome_user", JSON.stringify(data.user));
-      setS((s) => ({ ...s, authBusy: false, user: data.user, page: "profil", me: null, myRegs: null, myOrders: null, myTourns: null, myResults: null, admin: null }));
+      clearAuthDraft();
+      setS((s) => ({ ...s, authBusy: false, authStep: 1, authShowPw: false, user: data.user, page: "profil", me: null, myRegs: null, myOrders: null, myTourns: null, myResults: null, admin: null }));
       window.scrollTo({ top: 0 });
       loadRegIds();
     } catch {
@@ -10163,6 +10162,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // La recherche filtre à chaque frappe (« change » n'arrive qu'en quittant le champ).
     const onSearch = (e: Event) => {
       const el = e.target as HTMLInputElement | null;
+      if (el?.id?.startsWith("a-")) { AUTH_DRAFT[el.id] = el.value; return; }
       if (!el || !["pend-search", "people-search", "cd-search", "pay-search"].includes(el.id)) return;
       REPORT_DRAFT[el.id] = el.value;
       if (el.id === "pend-search") filterPending(el.value);
@@ -10808,7 +10808,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Déconnexion", message: "Tu vas être déconnecté de ton compte Miabe.", okLabel: "Se déconnecter", action: "logout" } }));
       return;
     }
-    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-score],[data-scoreclose],[data-scoresave],[data-evtab],[data-circgame],[data-circall],[data-more],[data-ttab],[data-etab],[data-ptab],[data-mstatus],[data-mpool],[data-matchtools],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
+    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-score],[data-scoreclose],[data-scoresave],[data-evtab],[data-circgame],[data-circall],[data-more],[data-ttab],[data-etab],[data-authstep],[data-pwshow],[data-ptab],[data-mstatus],[data-mpool],[data-matchtools],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
     if (!el) return;
     const d = el.dataset;
     if (d.stop !== undefined) return; // clic à l'intérieur d'une modale : ne pas fermer
@@ -11365,8 +11365,10 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.cartpaypick) setS((s) => ({ ...s, cartPayPick: d.cartpaypick! }));
     else if (d.checkout !== undefined) { checkout(); }
     else if (d.authOpen !== undefined) { setS((s) => ({ ...s, page: "auth", authError: "" })); window.scrollTo({ top: 0 }); }
-    else if (d.authTab) setS((s) => ({ ...s, authTab: d.authTab as State["authTab"], authError: "", authNotice: "" }));
+    else if (d.authTab) setS((s) => ({ ...s, authTab: d.authTab as State["authTab"], authStep: 1, authError: "", authNotice: "" }));
     else if (d.authrole) setS((s) => ({ ...s, authRole: d.authrole! }));
+    else if (d.authstep) setS((s) => ({ ...s, authStep: Number(d.authstep), authError: "" }));
+    else if (d.pwshow) setS((s) => ({ ...s, authShowPw: !s.authShowPw }));
     else if (d.authSubmit !== undefined) submitAuth();
     else if (d.evshow) window.open(window.location.pathname + "#evshow=" + d.evshow, "_blank");
     else if (d.evshowclose !== undefined) { goBack(() => { const id = S.openEventId; if (id) openEvent(id); else setS((s) => ({ ...s, page: "evenements" })); }); }

@@ -1037,3 +1037,10 @@ body:has(.more-menu) [role="dialog"][aria-label^="Installer"] { display: none !i
 .wiz-step.on .wiz-num { background: rgba(0,0,0,.18); color: #04170a; }
 .wiz-lbl { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; }
 .wiz-lbl small { font-size: 10.5px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .7; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+
+/* Mode Show : bandeau d'infos centré, proportions en vh pour l'écran TV */
+.show-band { display: flex; justify-content: center; flex-wrap: wrap; gap: 1vh 0; margin: 1.6vh auto 0; padding: 1vh 0; flex: none; }
+.show-band .ib-item { padding: 0 2.2vw; }
+.show-band .ib-item:first-child { padding-left: 2.2vw; }
+.show-band .ib-k { font-size: 1.2vh; }
+.show-band .ib-v { font-size: 2.2vh; }

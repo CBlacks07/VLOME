@@ -3416,7 +3416,15 @@ function assocClub(S: State): string {
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">${primaryBtn('data-assocsave="1"', "Enregistrer le profil")}${approved ? btnSm(`data-clubname="${escAttr(club.name)}"`, "Voir la page publique", "var(--accent)", "rgba(var(--accent-rgb),.33)") : ""}${S.assocMsg ? `<span style="font-size:12.5px;color:#34D399">${escHtml(S.assocMsg)}</span>` : ""}</div>`);
-  return `${banner}<div style="display:flex;flex-direction:column;gap:16px">${reqBox}${inviteBox}${membersBox}${profile}${historyBox}</div>`;
+  const aTabs: [string, string][] = [["membres", `Membres (${members.length})`], ["demandes", `Demandes${requests.length ? ` (${requests.length})` : ""}`]];
+  if (approved) aTabs.push(["inviter", `Inviter${invites.length ? ` (${invites.length})` : ""}`]);
+  aTabs.push(["profil", "Profil"]);
+  if (history.length) aTabs.push(["anciens", "Anciens"]);
+  const at = aTabs.some(([k]) => k === S.pTab) ? (S.pTab as string) : requests.length ? "demandes" : "membres";
+  const aBar = `<div class="ttabs" role="tablist">${aTabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${at === k}" data-ptab="${k}" class="ttab${at === k ? " on" : ""}">${l}</button>`).join("")}</div>`;
+  const aBand = `<div class="infoband">${([["Statut", approved ? "Validée" : club.status === "PENDING" ? "En attente" : "Non retenue"], ["Membres", String(members.length)], ["Demandes", String(requests.length)], ["Invitations", String(invites.length)]] as [string, string][]).map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${v}</span></div>`).join("")}</div>`;
+  const aBody = at === "demandes" ? reqBox : at === "inviter" ? inviteBox : at === "profil" ? profile : at === "anciens" ? historyBox : membersBox;
+  return `${banner}${aBand}${aBar}${aBody}`;
 }
 
 /** Page publique d'un club : présentation, membres classés, tournois. */
@@ -7177,8 +7185,10 @@ function pShowInner(S: State) {
       <div style="display:inline-flex;align-items:center;gap:.8vh;color:${t.status === "live" ? "var(--accent)" : "var(--text-muted)"};font-weight:800;letter-spacing:2px;font-size:1.6vh;text-transform:uppercase;margin-top:.5vh">${t.status === "live" ? `<span style="width:1vh;height:1vh;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span>` : ""}${phaseLabel}${escHtml(formatBadge)}</div></div>
     <div></div>
   </div>${eventLine ? `<div style="margin-top:1.8vh">${eventLine}</div>` : ""}`;
+  const showBandItems: [string, string][] = ([["Phase", phaseLabel], ["Format", String(t.matchFormatLabel && t.finals?.format !== "battle_royale" ? t.matchFormatLabel : "")], ["Joueurs", Array.isArray(t.players) && t.players.length ? String(t.players.length) : ""], ["Lieu", String(t.place || "")]] as [string, string][]).filter(([, v]) => v);
+  const showBand = showBandItems.length ? `<div class="show-band">${showBandItems.map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${escHtml(v)}</span></div>`).join("")}</div>` : "";
   const caption = active.caption ? `<div style="text-align:center;color:var(--text-faint);font-size:1.6vh;letter-spacing:1.5px;text-transform:uppercase;font-weight:750;margin:1.6vh 0 1.2vh">${escHtml(active.caption)}</div>` : "";
-  return `<div class="show-screen">${close}${header}
+  return `<div class="show-screen">${close}${header}${showBand}
     <div class="slidein show-body">${caption}${active.body}</div>
     ${dots}</div>`;
 }

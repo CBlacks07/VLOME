@@ -867,6 +867,8 @@ function pAccueil(S: State) {
   const heroSub = escHtml(hero0?.subtitle ?? "Compétitions, classements, communauté et boutique — une seule plateforme pour fédérer les gamers du Togo et professionnaliser l'esport de la région.");
   const heroStats: { v: string; k: string }[] = hero0?.stats?.length ? hero0.stats : [{ v: "2 400+", k: "Joueurs" }, { v: "18", k: "Tournois / an" }, { v: "24", k: "Clubs" }];
   const tourns = (S.tourns ?? []).filter((t) => !isDraftCard(t) && !t.archived);
+  // Déclaré ici (avant le héros) car la carte "En direct" flottante du héros en a besoin ; voir heroLiveCard.
+  const liveT = tourns.filter((t) => t.live);
   const dots = slides.map((_, i) => { const on = i === S.slide; return `<span data-slide="${i}" style="width:${on ? 26 : 10}px;height:6px;border-radius:99px;background:${on ? "var(--accent)" : "var(--border-strong)"};cursor:pointer"></span>`; }).join("");
   // Fond du héro : vidéo ou image (réglages admin), sinon halos lumineux animés.
   const heroBg = hero0?.bgUrl as string | undefined;
@@ -884,20 +886,35 @@ function pAccueil(S: State) {
       ? `<video class="heromedia" src="${mediaUrl(heroBg)}" autoplay muted loop playsinline></video>`
       : `<div class="heromedia kb" style="background-image:url('${mediaUrl(heroBg)}');background-size:cover;background-position:center"></div>`)
       + `<div style="position:absolute;inset:0;background:linear-gradient(105deg,rgba(11,11,17,.92) 25%,rgba(11,11,17,.55) 60%,rgba(11,11,17,.3));pointer-events:none"></div>`
-    : `<span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>`;
+    // Pas d'image réglée par l'admin : scène par défaut aux couleurs du drapeau (vert/jaune/rouge en
+    // dégradés diagonaux + étoile discrète en filigrane) plutôt que des flous ronds génériques.
+    : `<div class="hero-flag-art" aria-hidden="true"><span class="hfa-1"></span><span class="hfa-2"></span><span class="hfa-3"></span><svg class="hfa-star" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><polygon points="50,3 61,37 98,37 68,59 79,95 50,74 21,95 32,59 2,37 39,37"/></svg></div>`;
+  // Tournoi en direct : carte flottante dans le héros (façon "chaîne en direct"), posée au-dessus du
+  // fond plutôt qu'en bandeau pleine largeur sous le héros — remplace l'ancien liveBar.
+  const heroLiveCard = liveT.length ? `<div data-open="${liveT[0].id}" class="enter-up" style="animation-delay:.3s;position:absolute;right:24px;bottom:24px;z-index:2;width:min(260px,calc(100% - 48px));border:1px solid rgba(var(--accent-rgb),.4);border-radius:16px;background:rgba(8,8,14,.72);backdrop-filter:blur(10px);padding:16px 18px;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.35)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#fff;background:var(--accent-3);border-radius:99px;padding:4px 10px"><span style="width:5px;height:5px;border-radius:50%;background:#fff;animation:blink 1.2s infinite"></span>En direct</span>
+      ${ic(I.tv, 15)}
+    </div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.5px;line-height:1.05;margin-top:10px;color:#fff;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${escHtml(liveT[0].name)}</div>
+    <div style="font-size:11.5px;color:rgba(255,255,255,.65);margin-top:4px">${escHtml(liveT[0].game)}${liveT[0].place ? " · " + escHtml(liveT[0].place) : ""}</div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--accent);margin-top:10px">Suivre le direct ${ic(I.arrow, 13)}</div>
+  </div>` : "";
   const hero = `<section class="grid2 rise" style="display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:stretch;margin-bottom:20px">
     <div style="display:flex;flex-direction:column;justify-content:center;padding:34px 32px;border-radius:20px;border:1px solid var(--border);background:linear-gradient(150deg,rgba(var(--accent-rgb),.10),rgba(var(--accent-2-rgb),.06) 55%,var(--surface-2));position:relative;overflow:hidden">
       ${heroMedia}
       <div style="position:relative;z-index:1">
       <span class="enter-up" style="animation-delay:.02s;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:800">${heroKicker}</span>
-      <h1 class="enter-up" style="animation-delay:.1s;font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,6vw,72px);letter-spacing:1.5px;line-height:.92;margin:12px 0 0;color:${heroTextColor}">${heroTitle}</h1>
-      <p class="enter-up" style="animation-delay:.18s;color:${heroSubColor};font-size:15px;line-height:1.6;max-width:560px;margin:16px 0 24px">${heroSub}</p>
+      <h1 class="enter-up" style="animation-delay:.1s;font-family:'Bebas Neue',sans-serif;font-size:clamp(46px,7.2vw,86px);letter-spacing:1px;line-height:.9;margin:12px 0 0;color:${heroTextColor}">${heroTitle}</h1>
+      <p class="enter-up" style="animation-delay:.18s;color:${heroSubColor};font-size:14px;line-height:1.6;max-width:520px;margin:14px 0 22px">${heroSub}</p>
       <div class="enter-up" style="animation-delay:.26s;display:flex;gap:12px;flex-wrap:wrap">
         <button data-go="tournois" class="glow btn-primary" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:13px;padding:17px 30px;font-weight:800;font-size:16.5px;cursor:pointer">Voir les tournois ${ic(I.arrow)}</button>
         ${S.user ? `<button data-go="profil" class="btn-ghost" style="background:transparent;border:1.5px solid ${heroBg ? "rgba(255,255,255,.4)" : "var(--border-strong)"};color:${heroTextColor};border-radius:13px;padding:15px 22px;font-weight:700;font-size:14.5px;cursor:pointer">Mon espace</button>` : `<button data-auth-open="1" class="btn-ghost" style="background:transparent;border:1.5px solid ${heroBg ? "rgba(255,255,255,.4)" : "var(--border-strong)"};color:${heroTextColor};border-radius:13px;padding:15px 22px;font-weight:700;font-size:14.5px;cursor:pointer">Rejoindre la communauté</button>`}</div>
-      <div class="enter-up" style="animation-delay:.34s;display:flex;gap:36px;margin-top:32px;flex-wrap:wrap;padding-top:22px;border-top:1px solid ${heroBg ? "rgba(255,255,255,.14)" : "var(--border)"}">
-        ${heroStats.map((st, i) => `<div><div class="hero-stat-v" style="font-family:'Bebas Neue',sans-serif;font-size:46px;line-height:1;color:${i === 0 ? "var(--accent)" : heroTextColor}">${escHtml(st.v)}</div><div style="font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:${heroStatColor};font-weight:700;margin-top:4px">${escHtml(st.k)}</div></div>`).join("")}</div>
-      </div></div>
+      <div class="enter-up" style="animation-delay:.34s;display:flex;gap:30px;margin-top:26px;flex-wrap:wrap;padding-top:18px;border-top:1px solid ${heroBg ? "rgba(255,255,255,.14)" : "var(--border)"}">
+        ${heroStats.map((st, i) => `<div><div class="hero-stat-v" style="font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;color:${i === 0 ? "var(--accent)" : heroTextColor}">${escHtml(st.v)}</div><div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:${heroStatColor};font-weight:700;margin-top:4px">${escHtml(st.k)}</div></div>`).join("")}</div>
+      </div>
+      ${heroLiveCard}
+    </div>
     <div style="border-radius:20px;border:1px solid var(--border);background:linear-gradient(180deg,var(--surface),var(--surface-2));display:flex;flex-direction:column;position:relative;overflow:hidden">
       ${s.imageUrl
         ? `<div style="position:relative;flex:none;height:clamp(180px,24vw,280px);overflow:hidden;background:var(--surface-4)">
@@ -929,15 +946,7 @@ function pAccueil(S: State) {
     <button data-act="dismissfestive" title="Fermer" aria-label="Fermer" style="flex:none;align-self:flex-start;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(8,8,14,.12);border:1px solid rgba(251,191,36,.35);color:var(--text-muted);cursor:pointer;font-size:15px;line-height:1">${ic(I.x, 15)}</button>
   </div>`;
 
-  // Tournoi en direct : barre fixe bien visible (au lieu du bandeau défilant) — sinon repli sur le bandeau des tournois à venir.
-  const liveT = tourns.filter((t) => t.live);
-  const liveBar = liveT.length ? `<div data-open="${liveT[0].id}" class="rise d1" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid rgba(var(--accent-rgb),.4);border-radius:14px;background:rgba(var(--accent-rgb),.08);margin-bottom:30px;padding:13px 18px;cursor:pointer">
-    <span style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:5px 11px;flex:none"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span>
-    <b style="font-size:14.5px">${escHtml(liveT[0].name)}</b>
-    <span style="color:var(--text-muted);font-size:13px">${escHtml(liveT[0].game)}${liveT[0].place ? " · " + escHtml(liveT[0].place) : ""}</span>
-    <span style="flex:1"></span>
-    <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--accent);flex:none">Suivre en direct ${ic(I.arrow, 14)}</span>
-  </div>` : "";
+  // Tournoi en direct : carte flottante dans le héros désormais (voir heroLiveCard) — plus de bandeau ici.
   const tickerItems = tourns.slice(0, 4).map((t) =>
     `<span style="display:inline-flex;align-items:center;gap:8px;margin:0 26px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);background:var(--surface-4);border-radius:99px;padding:3px 9px">À venir</span><span style="font-weight:700;font-size:13px;color:var(--text)">${t.name}</span><span style="font-size:12px;color:var(--text-faint)">${t.game}${t.place ? " · " + t.place : ""}</span></span>`
   ).join(`<span style="color:var(--border-strong)">·</span>`);
@@ -1020,7 +1029,7 @@ function pAccueil(S: State) {
     <div style="min-width:240px;flex:1"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3.4vw,36px);letter-spacing:1px;margin:0;line-height:1">Prêt à entrer dans l'arène ?</h3><p style="margin:8px 0 0;color:var(--text-muted);font-size:14px;line-height:1.55;max-width:560px">Crée ton compte gratuitement : inscris-toi aux tournois, suis ton classement et gagne des points de fidélité.</p></div>
     <button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY};padding:15px 26px;font-size:15.5px">Créer mon compte ${ic(I.arrow)}</button>
   </section>`;
-  return `<main class="rise home-main" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">${festiveBanner}${hero}${liveBar}${ticker}${eventsSec}${tournSec}${mid}${newsGrid}${shopSec}${joinCta}${partners}</main>`;
+  return `<main class="rise home-main" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">${festiveBanner}${hero}${ticker}${eventsSec}${tournSec}${mid}${newsGrid}${shopSec}${joinCta}${partners}</main>`;
 }
 
 /* ================= Assistant de création de tournoi (5 étapes) ================= */

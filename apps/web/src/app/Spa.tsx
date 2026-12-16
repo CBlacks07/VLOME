@@ -6604,6 +6604,7 @@ function pAuth(S: State) {
     <label style="${lbl};margin-top:14px">Pseudo (nom affiché)<input id="a-name" autocomplete="nickname" value="${kept("a-name")}" placeholder="Kossi K9" style="${inp}" /></label>
     <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
     ${pwField("Mot de passe (6 caractères min.)", "new-password")}
+    ${S.authRole === "PLAYER" ? "" : `<label style="${lbl};margin-top:14px">Téléphone / WhatsApp <span style="color:var(--text-faint)">(optionnel)</span><input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>`}
     ${S.authRole === "ASSOCIATION" ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${ic(I.warn, 12)} Ton association sera examinée par l'équipe Miabe avant d'apparaître dans la liste des clubs. Tu valideras ensuite toi-même l'adhésion de tes joueurs depuis ton espace « Mon club ».</p>` : ""}
     ${S.authRole === "ORGANIZER" ? `<label style="${lbl};margin-top:14px">Présente ta demande <span style="color:var(--text-faint)">(quels jeux, quelle expérience… — examinée par l'équipe Miabe)</span><textarea id="a-orgnote" rows="3" placeholder="Ex : j'organise des LAN Tekken à Lomé depuis 2 ans…" style="${inp};resize:vertical">${escHtml(AUTH_DRAFT["a-orgnote"])}</textarea></label>
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${ic(I.warn, 12)} Un compte organisateur doit être validé par l'équipe Miabe avant de pouvoir créer un tournoi.</p>` : ""}`;
@@ -8236,7 +8237,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(isLogin
           ? { email, password }
-          : { email, password, displayName, role: S.authRole, ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
+          : { email, password, displayName, role: S.authRole, ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim() } : {}), ...(S.authRole !== "PLAYER" ? { phone: val("a-phone").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
       });
       const data = await r.json();
       if (!r.ok) { setS((s) => ({ ...s, authBusy: false, authError: data.message || "Échec de la connexion." })); return; }

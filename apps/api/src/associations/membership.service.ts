@@ -314,6 +314,12 @@ export class MembershipService {
       });
       await tx.clubMembership.update({ where: { id: m.id }, data: { status: 'active', decidedAt: now, endedAt: null } });
       await tx.player.update({ where: { id: m.playerId }, data: { clubId: m.clubId } });
+      // Le joueur est désormais admis : s'il attendait encore qu'un club le rejoigne (inscription d'avant que
+      // ce club n'existe sur la plateforme), ce n'est plus le cas — sinon il resterait affiché pour toujours
+      // dans « Joueurs qui attendent leur club » côté admin, alors que c'est déjà réglé.
+      if (m.player.userId) {
+        await tx.user.updateMany({ where: { id: m.player.userId, clubStatus: { in: WAITING_STATUSES } }, data: { clubStatus: 'NONE', clubRequested: null } });
+      }
       return previous && previous.clubId !== m.clubId ? { clubId: previous.clubId, name: m.player.name } : null;
     });
     if (left) await this.notifyClub(left.clubId, `${left.name} a quitté ton club`, 'Départ d\'un membre', `<p><b>${escapeHtml(left.name)}</b> a rejoint un autre club.</p>`);

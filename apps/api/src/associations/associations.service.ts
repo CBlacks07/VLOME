@@ -113,7 +113,15 @@ export class AssociationsService {
       this.prisma.club.findMany({ orderBy: { name: 'asc' }, include: { owner: { select: { id: true, displayName: true, email: true, role: true, phone: true } } } }),
       this.prisma.clubMembership.groupBy({ by: ['clubId', 'status'], where: { status: { in: ['active', 'requested'] } }, _count: { _all: true } }),
       this.prisma.player.findMany({ where: { claimUserId: { not: null } }, select: { id: true, name: true, city: true, claimUserId: true, club: { select: { name: true } } } }),
-      this.prisma.user.findMany({ where: { clubStatus: { in: WAITING_STATUSES }, clubRequested: { not: null } }, orderBy: { createdAt: 'asc' }, select: { id: true, displayName: true, email: true, clubStatus: true, clubRequested: true } }),
+      // Filet de sécurité en plus du nettoyage fait à l'admission (voir MembershipService.activate) : si le
+      // joueur a déjà une adhésion active quelque part, il n'attend plus rien, même si clubStatus traîne encore.
+      this.prisma.user.findMany({
+        where: {
+          clubStatus: { in: WAITING_STATUSES }, clubRequested: { not: null },
+          OR: [{ player: null }, { player: { is: { memberships: { none: { status: 'active' } } } } }],
+        },
+        orderBy: { createdAt: 'asc' }, select: { id: true, displayName: true, email: true, clubStatus: true, clubRequested: true },
+      }),
     ]);
     const claimers = claims.length
       ? await this.prisma.user.findMany({ where: { id: { in: claims.map((c) => c.claimUserId!) } }, select: { id: true, displayName: true, email: true, createdAt: true } })

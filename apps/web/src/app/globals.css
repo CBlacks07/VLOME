@@ -1138,3 +1138,13 @@ button.pick:hover { background: var(--surface-3); }
 /* La proposition d'installer l'application attend que le rappel soit traité. */
 body:has(.profile-reminder) [role="dialog"][aria-label^="Installer"] { display: none !important; }
 @media (max-width: 1024px) { body:has(.reg-sticky) .profile-reminder { bottom: calc(146px + env(safe-area-inset-bottom)); } }
+/* Ordinateur : le menu de la console reste figé à la hauteur de l'écran (le compte en bas, toujours visible) ;
+   seul le contenu défile. */
+@media (min-width: 1025px) {
+  .console-sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh; overflow-y: auto; overflow-x: hidden; }
+  .console-sidebar > * { flex-shrink: 0; }
+}
+/* Compte et déconnexion : toujours au pied du menu, les onglets défilent derrière. */
+.console-sidebar { padding-bottom: 0 !important; }
+.console-account { position: sticky; bottom: 0; z-index: 2; background: var(--surface-2); }
+.req { color: #FB7185; font-weight: 800; }

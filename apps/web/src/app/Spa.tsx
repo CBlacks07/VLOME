@@ -3170,7 +3170,7 @@ function consoleShell(S: State, tabs: [string, string][], title: string, body: s
       <div style="padding:8px 12px 6px;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#3d3d55;font-weight:800">Console</div>
       ${nav}
       <div style="flex:1"></div>
-      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--surface-3);margin-top:12px">
+      <div class="console-account" style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--surface-3);margin-top:12px">
         ${avatar(u.displayName, S.me?.avatarUrl ?? u.avatarUrl, "width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:14px;flex:none")}
         <div style="min-width:0;flex:1"><div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(u.displayName)}</div><div style="font-size:10.5px;color:${rc};font-weight:700;letter-spacing:.4px;text-transform:uppercase">${ROLE_LABEL[u.role] || u.role}</div></div>
         <button data-logout="1" title="Déconnexion" style="display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:transparent;border:0;color:var(--text-muted);cursor:pointer;flex:none">${ic(I.logout, 15)}</button>
@@ -6667,6 +6667,7 @@ function pAuth(S: State) {
 
   const section = (title: string) => `<div class="form-section">${title}</div>`;
   const pair = (x: string, y: string) => `<div class="grid2b form-pair">${x}${y}</div>`;
+  const required = `<span class="req" title="Obligatoire" aria-label="obligatoire"> *</span>`;
   const optional = `<span style="color:var(--text-faint);font-weight:500">(facultatif)</span>`;
   const selectField = (id: string, label: string, options: string) => `<label style="${lbl};margin-top:14px">${label}<select id="${id}" style="${inp}">${options}</select></label>`;
   // Inscription en deux temps : le rôle, puis le strict nécessaire. Ville, jeu, téléphone, club et
@@ -6675,22 +6676,23 @@ function pAuth(S: State) {
     ${external ? `<div class="oauth-note">Compte vérifié : <b>${escHtml(S.oauthEmail)}</b>. Il reste à compléter ton profil.</div>` : social("Continuer")}
     <div style="margin-top:14px"><div style="${lbl};margin-bottom:8px">Étape 1 sur 2 · Je m'inscris en tant que</div><div style="display:flex;flex-direction:column;gap:10px">${roleBtns}</div></div>` : `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;color:var(--text-muted)"><span>Étape 2 sur 2 · <b style="color:var(--text)">${(roles[S.authRole] ?? roles.PLAYER)[0]}</b></span><button type="button" data-authstep="1" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12.5px;font-family:inherit">Changer</button></div>
-    ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>` : ""}
+    ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association${required}<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>` : ""}
+    <p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">Les champs marqués <span class="req">*</span> sont obligatoires.</p>
     ${section("Identité")}
-    ${pair(textField("a-first", "Prénom", "given-name", "Kossi"), textField("a-last", "Nom", "family-name", "Mensah"))}
-    ${pair(`<label style="${lbl};margin-top:14px">Date de naissance<input id="a-birth" type="date" autocomplete="bday" max="${maxBirthDate()}" value="${kept("a-birth")}" style="${inp}" /></label>`,
+    ${pair(textField("a-first", `Prénom${required}`, "given-name", "Kossi"), textField("a-last", `Nom${required}`, "family-name", "Mensah"))}
+    ${pair(`<label style="${lbl};margin-top:14px">Date de naissance${required}<input id="a-birth" type="date" autocomplete="bday" max="${maxBirthDate()}" value="${kept("a-birth")}" style="${inp}" /></label>`,
       selectField("a-gender", `Sexe ${optional}`, optionList(GENDERS, AUTH_DRAFT["a-gender"] || "", "—")))}
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:6px">Ton identité n'est pas affichée publiquement. Dès 13 ans ; avant 16 ans, avec l'accord d'un parent.</p>
     ${section("Contact et localisation")}
-    <label style="${lbl};margin-top:14px">Téléphone / WhatsApp<input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>
+    <label style="${lbl};margin-top:14px">Téléphone / WhatsApp${required}<input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>
     ${pair(selectField("a-country", `Pays ${optional}`, optionList(COUNTRIES.map((x): [string, string] => [x, x]), AUTH_DRAFT["a-country"] || "Togo")), textField("a-city", `Ville ${optional}`, "address-level2", "Lomé"))}
     ${textField("a-district", `Quartier ${optional}`, "address-level3", "Bè-Kpota")}
     ${section("Profil gamer")}
-    ${textField("a-name", "Pseudo (nom de gameur)", "nickname", "Kossi K9")}
+    ${textField("a-name", `Pseudo (nom de gameur)${required}`, "nickname", "Kossi K9")}
     ${pair(selectField("a-game", `Jeu favori ${optional}`, optionList((S.games ?? []).map((g: Detail): [string, string] => [g.name, g.name]), AUTH_DRAFT["a-game"] || "", "—")),
       S.authRole === "PLAYER" ? selectField("a-club", `Club ${optional}`, optionList((S.publicClubs ?? []).filter((x: Detail) => x.joined).map((x: Detail): [string, string] => [x.id, x.city ? `${x.name} · ${x.city}` : x.name]), AUTH_DRAFT["a-club"] || "", "Aucun club")) : "<div></div>")}
-    ${external ? "" : `${section("Connexion")}<label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
-    ${pwField("Mot de passe (6 caractères min.)", "new-password")}`}
+    ${external ? "" : `${section("Connexion")}<label style="${lbl};margin-top:14px">Email${required}<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
+    ${pwField(`Mot de passe (6 caractères min.)${required}`, "new-password")}`}
     ${S.authRole === "ASSOCIATION" ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${ic(I.warn, 12)} Ton association sera examinée par l'équipe Miabe avant d'apparaître dans la liste des clubs. Tu valideras ensuite toi-même l'adhésion de tes joueurs depuis ton espace « Mon club ».</p>` : ""}
     ${S.authRole === "ORGANIZER" ? `<label style="${lbl};margin-top:14px">Présente ta demande <span style="color:var(--text-faint)">(quels jeux, quelle expérience… — examinée par l'équipe Miabe)</span><textarea id="a-orgnote" rows="3" placeholder="Ex : j'organise des LAN Tekken à Lomé depuis 2 ans…" style="${inp};resize:vertical">${escHtml(AUTH_DRAFT["a-orgnote"])}</textarea></label>
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${ic(I.warn, 12)} Un compte organisateur doit être validé par l'équipe Miabe avant de pouvoir créer un tournoi.</p>` : ""}`;

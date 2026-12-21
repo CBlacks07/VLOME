@@ -1,3 +1,4 @@
+import { deadlinePassed, registrationDeadline } from '../common/registration-deadline';
 import { TOURNAMENT_WITHOUT_STATE, withStates } from '../common/engine-read';
 import { rejectClosedRegistrations } from '../common/reject-closed';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -38,6 +39,15 @@ export const PUBLIC_TOURNAMENTS = [
   { eventId: null, publication: { not: 'DRAFT' } },
   { event: { status: 'PUBLISHED' } },
 ];
+
+/** Date limite reçue du formulaire : non fournie → inchangée ; vide → aucune limite. */
+function parseDeadline(v: string | undefined): Date | null | undefined {
+  if (v === undefined) return undefined;
+  if (!v.trim()) return null;
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) throw new BadRequestException('Date limite des inscriptions invalide.');
+  return d;
+}
 
 @Injectable()
 export class TournamentsService {
@@ -157,7 +167,7 @@ export class TournamentsService {
     id: string; name: string; game: string | null; format: string; status: string;
     date: Date | null; place: string | null; pointsPerPlayer: number; engineState: unknown;
     imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; givesLoyaltyPoint?: boolean; eventId?: string | null;
-    event?: { id: string; name: string; accentColor: string | null } | null; tier?: string | null; maxPlayers?: number | null; publication?: string;
+    event?: { id?: string; name?: string; accentColor?: string | null; registrationDeadline?: Date | null } | null; registrationDeadline?: Date | null; tier?: string | null; maxPlayers?: number | null; publication?: string;
     createdById?: string | null; coAdminIds?: string[] | null;
   }, user?: JwtUser) {
     const st = r.engineState as { players?: unknown[] } | null;
@@ -193,17 +203,18 @@ export class TournamentsService {
       givesLoyaltyPoint: r.givesLoyaltyPoint ?? true,
       tier: r.tier === 'ELITE' || r.tier === 'AMATEUR' ? r.tier : null,
       maxPlayers: r.maxPlayers ?? null,
+      registrationDeadline: registrationDeadline(r.registrationDeadline, r.event?.registrationDeadline)?.toISOString() ?? null,
       eventId: r.eventId ?? null,
       // Événement auquel ce tournoi est rattaché (badge sur la carte) — seulement s'il est publié :
       // findAll() ne renvoie de toute façon que ces tournois-là, mais cardsByEvent()/mine() incluent
       // aussi les tournois d'événements en brouillon, où le badge n'aurait pas de page à ouvrir.
-      event: r.event && r.event.name ? { id: r.event.id, name: r.event.name, accentColor: r.event.accentColor } : null,
+      event: r.event && r.event.id && r.event.name ? { id: r.event.id, name: r.event.name, accentColor: r.event.accentColor ?? null } : null,
     };
   }
 
   /** Cartes des tournois d'un événement (les brouillons uniquement pour ceux qui le gèrent). */
   async cardsByEvent(eventId: string) {
-    const rows = await withStates(this.prisma, await this.prisma.tournament.findMany({ where: { eventId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }], select: TOURNAMENT_WITHOUT_STATE }));
+    const rows = await withStates(this.prisma, await this.prisma.tournament.findMany({ where: { eventId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }], select: { ...TOURNAMENT_WITHOUT_STATE, event: { select: { registrationDeadline: true } } } }));
     return rows.map((r) => this.toCard(r));
   }
 
@@ -216,7 +227,7 @@ export class TournamentsService {
     const rows = await withStates(this.prisma, await this.prisma.tournament.findMany({
       where: { OR: [...PUBLIC_TOURNAMENTS, ...mine] },
       orderBy: { createdAt: 'desc' },
-      select: { ...TOURNAMENT_WITHOUT_STATE, event: { select: { id: true, name: true, accentColor: true, status: true, startDate: true, endDate: true } } },
+      select: { ...TOURNAMENT_WITHOUT_STATE, event: { select: { id: true, name: true, accentColor: true, status: true, startDate: true, endDate: true, registrationDeadline: true } } },
     }));
     // Événements terminés : leurs tournois sont marqués « archivés » (le site ne les montre plus que dans l'historique).
     const byEvent = new Map<string, typeof rows>();
@@ -403,6 +414,7 @@ export class TournamentsService {
         givesLoyaltyPoint: dto.givesLoyaltyPoint ?? true,
         tier: (dto.tier ?? null) as any,
         maxPlayers: dto.maxPlayers && dto.maxPlayers > 0 ? dto.maxPlayers : null,
+        registrationDeadline: parseDeadline(dto.registrationDeadline) ?? null,
         // Question posée par défaut à l'inscription (modifiable/supprimable ensuite depuis l'onglet
         // Organisation) : sans numéro, l'organisateur n'a aucun moyen de recontacter un inscrit
         // (l'e-mail du compte, lui, reste volontairement facultatif à l'inscription).
@@ -432,6 +444,7 @@ export class TournamentsService {
     if (dto.givesLoyaltyPoint !== undefined) data.givesLoyaltyPoint = dto.givesLoyaltyPoint;
     if (dto.tier !== undefined) data.tier = dto.tier;
     if (dto.maxPlayers !== undefined) data.maxPlayers = dto.maxPlayers > 0 ? dto.maxPlayers : null;
+    if (dto.registrationDeadline !== undefined) data.registrationDeadline = parseDeadline(dto.registrationDeadline);
     if (dto.allowPlayerReports !== undefined) data.allowPlayerReports = dto.allowPlayerReports;
     if (dto.questions !== undefined) {
       data.questions = dto.questions.map((q) => q.trim()).filter((q) => q.replace(/\*$/, '').trim().length > 1)
@@ -885,10 +898,13 @@ export class TournamentsService {
     const r = await this.prisma.tournament.findUnique({ where: { id } });
     if (!r) throw new NotFoundException('Tournoi introuvable');
     if (r.status !== 'DRAFT') throw new ConflictException('Les inscriptions sont closes : le tournoi a démarré.');
+    let eventLimit: Date | null = null;
     if (r.eventId) {
-      const ev = await this.prisma.event.findUnique({ where: { id: r.eventId }, select: { startDate: true, endDate: true } });
+      const ev = await this.prisma.event.findUnique({ where: { id: r.eventId }, select: { startDate: true, endDate: true, registrationDeadline: true } });
       if (ev && eventIsOver(ev)) throw new ConflictException('Cet événement est terminé : les inscriptions sont closes.');
+      eventLimit = ev?.registrationDeadline ?? null;
     }
+    if (deadlinePassed(r.registrationDeadline, eventLimit)) throw new ConflictException('La date limite des inscriptions est passée.');
     if (!r.eventId && r.publication === 'DRAFT') throw new NotFoundException('Tournoi introuvable');
     if (!r.eventId && r.publication === 'CLOSED') throw new ConflictException('Les inscriptions sont closes.');
     const existing = await this.prisma.registration.findUnique({
@@ -2013,7 +2029,7 @@ export class TournamentsService {
     id: string, t: Engine.Tournament, entryFeeXof = 0, imageUrl: string | null = null,
     format: string | null = null, place: string | null = null, date: Date | null = null, givesLoyaltyPoint = true,
     stations: unknown = null, streamMatchKey: string | null = null,
-    extra: { matchStarts?: unknown; matchMinutes?: number | null; rules?: string | null; prize?: string | null; teamSize?: number | null; teams?: unknown; tier?: string; maxPlayers?: number | null; bannerUrl?: string | null; matchPlans?: unknown; announcements?: unknown; allowPlayerReports?: boolean; questions?: unknown; eventId?: string | null; publication?: string; matchCalls?: unknown } = {},
+    extra: { matchStarts?: unknown; matchMinutes?: number | null; rules?: string | null; prize?: string | null; teamSize?: number | null; teams?: unknown; tier?: string; maxPlayers?: number | null; registrationDeadline?: Date | null; bannerUrl?: string | null; matchPlans?: unknown; announcements?: unknown; allowPlayerReports?: boolean; questions?: unknown; eventId?: string | null; publication?: string; matchCalls?: unknown } = {},
   ) {
     const pools = t.pools.map((p) => {
       const m = Engine.currentMatch(p);
@@ -2122,6 +2138,7 @@ export class TournamentsService {
       // Tournoi par équipes : taille des équipes et composition { nomÉquipe: [joueurs] } (null = individuel).
       teamSize: extra.teamSize ?? null,
       maxPlayers: extra.maxPlayers ?? null,
+      registrationDeadline: extra.registrationDeadline?.toISOString() ?? null,
       teams: (extra.teams as Record<string, string[]>) || {},
       tier: extra.tier === 'ELITE' || extra.tier === 'AMATEUR' ? extra.tier : null,
       format: format ? (FORMAT_LABEL[format] || format) : null,
@@ -2164,11 +2181,11 @@ export class TournamentsService {
     // Événement auquel le tournoi appartient (seulement s'il est publié) : le Mode Show l'annonce et
     // reprend sa couverture en arrière-plan. La liste des autres tournois de l'événement permet de
     // basculer de l'un à l'autre directement depuis la fiche, sans repasser par la page de l'événement.
-    let event: { id: string; name: string; tagline: string | null; posterUrl: string | null; bannerUrl: string | null; accentColor: string | null; over: boolean; tournaments: { id: string; name: string; live: boolean; status: string }[] } | null = null;
+    let event: { id: string; name: string; tagline: string | null; posterUrl: string | null; bannerUrl: string | null; accentColor: string | null; registrationDeadline: string | null; over: boolean; tournaments: { id: string; name: string; live: boolean; status: string }[] } | null = null;
     if (l.record.eventId) {
       const ev = await this.prisma.event.findUnique({
         where: { id: l.record.eventId },
-        select: { id: true, name: true, tagline: true, posterUrl: true, bannerUrl: true, accentColor: true, status: true, startDate: true, endDate: true },
+        select: { id: true, name: true, tagline: true, posterUrl: true, bannerUrl: true, accentColor: true, status: true, startDate: true, endDate: true, registrationDeadline: true },
       });
       if (ev && ev.status === 'PUBLISHED') {
         const siblings = await this.prisma.tournament.findMany({
@@ -2178,6 +2195,7 @@ export class TournamentsService {
         });
         event = {
           id: ev.id, name: ev.name, tagline: ev.tagline, posterUrl: ev.posterUrl, bannerUrl: ev.bannerUrl, accentColor: ev.accentColor,
+          registrationDeadline: ev.registrationDeadline?.toISOString() ?? null,
           over: eventIsOver(ev), // inscriptions closes
           tournaments: siblings.map((s) => ({ id: s.id, name: s.name, live: s.status === 'LIVE', status: s.status === 'FINISHED' ? 'Terminé' : s.status === 'LIVE' ? '' : 'À venir' })),
         };

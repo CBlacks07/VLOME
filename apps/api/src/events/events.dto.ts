@@ -7,6 +7,7 @@ export class EventDto {
   // Dates ISO (AAAA-MM-JJ ou date-heure) ; chaîne vide = effacer.
   @IsOptional() @IsString() @MaxLength(40) startDate?: string;
   @IsOptional() @IsString() @MaxLength(40) endDate?: string;
+  @IsOptional() @IsString() @MaxLength(40) registrationDeadline?: string;
   @IsOptional() @IsString() @MaxLength(160) place?: string;
   @IsOptional() @IsString() @MaxLength(400) posterUrl?: string;
   @IsOptional() @IsString() @MaxLength(400) bannerUrl?: string;
@@ -20,6 +21,7 @@ export class EventUpdateDto {
   @IsOptional() @IsString() @MaxLength(5000) description?: string;
   @IsOptional() @IsString() @MaxLength(40) startDate?: string;
   @IsOptional() @IsString() @MaxLength(40) endDate?: string;
+  @IsOptional() @IsString() @MaxLength(40) registrationDeadline?: string;
   @IsOptional() @IsString() @MaxLength(160) place?: string;
   @IsOptional() @IsString() @MaxLength(400) posterUrl?: string;
   @IsOptional() @IsString() @MaxLength(400) bannerUrl?: string;

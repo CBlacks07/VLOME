@@ -8,6 +8,7 @@ import type { EventDto, EventUpdateDto, ScheduleItemDto, ScheduleItemUpdateDto }
 
 type EventRow = {
   id: string; name: string; tagline: string | null; description: string | null; startDate: Date | null; endDate: Date | null;
+  registrationDeadline?: Date | null;
   place: string | null; posterUrl: string | null; bannerUrl: string | null; accentColor: string | null; status: string;
   createdById: string | null; createdAt: Date;
 };
@@ -50,6 +51,7 @@ export class EventsService {
       id: ev.id, name: ev.name, tagline: ev.tagline, description: ev.description,
       startDate: ev.startDate ? ev.startDate.toISOString() : null,
       endDate: ev.endDate ? ev.endDate.toISOString() : null,
+      registrationDeadline: ev.registrationDeadline ? ev.registrationDeadline.toISOString() : null,
       place: ev.place, posterUrl: ev.posterUrl, bannerUrl: ev.bannerUrl, accentColor: ev.accentColor,
       status: ev.status, createdById: ev.createdById,
       state: live ? 'live' : ended ? 'ended' : 'upcoming',
@@ -152,7 +154,8 @@ export class EventsService {
     const ev = await this.prisma.event.create({
       data: {
         name: dto.name.trim(), tagline: dto.tagline?.trim() || null, description: dto.description?.trim() || null,
-        startDate: start ?? null, endDate: end ?? null, place: dto.place?.trim() || null,
+        startDate: start ?? null, endDate: end ?? null,
+        registrationDeadline: parseDate(dto.registrationDeadline, 'Date limite des inscriptions') ?? null, place: dto.place?.trim() || null,
         posterUrl: dto.posterUrl?.trim() || null, bannerUrl: dto.bannerUrl?.trim() || null,
         accentColor: dto.accentColor?.trim() || null, status: dto.status ?? 'DRAFT', createdById: user.sub,
       },
@@ -175,6 +178,8 @@ export class EventsService {
     if (dto.description !== undefined) data.description = dto.description.trim() || null;
     if (start !== undefined) data.startDate = start;
     if (end !== undefined) data.endDate = end;
+    const limit = parseDate(dto.registrationDeadline, 'Date limite des inscriptions');
+    if (limit !== undefined) data.registrationDeadline = limit;
     if (dto.place !== undefined) data.place = dto.place.trim() || null;
     if (dto.posterUrl !== undefined) data.posterUrl = dto.posterUrl.trim() || null;
     if (dto.bannerUrl !== undefined) data.bannerUrl = dto.bannerUrl.trim() || null;

@@ -17,6 +17,8 @@ export class CreateTournamentDto {
   @IsOptional() @IsInt() @Min(2) @Max(8) teamSize?: number;
   // Nombre maximum de participants (0 ou absent = illimité).
   @IsOptional() @IsInt() @Min(0) @Max(2048) maxPlayers?: number;
+  // Date et heure ISO ; chaîne vide = pas de limite.
+  @IsOptional() @IsString() @MaxLength(40) registrationDeadline?: string;
   @IsOptional() @IsInt() @Min(0) entryFeeXof?: number;
   @IsOptional() @IsBoolean() givesLoyaltyPoint?: boolean;
   @IsOptional() @IsIn(['AMATEUR', 'ELITE']) tier?: 'AMATEUR' | 'ELITE';
@@ -88,6 +90,8 @@ export class UpdateTournamentDto {
   @IsOptional() @IsBoolean() givesLoyaltyPoint?: boolean;
   @IsOptional() @IsIn(['AMATEUR', 'ELITE']) tier?: 'AMATEUR' | 'ELITE';
   @IsOptional() @IsInt() @Min(0) @Max(2048) maxPlayers?: number;
+  // Date et heure ISO ; chaîne vide = pas de limite.
+  @IsOptional() @IsString() @MaxLength(40) registrationDeadline?: string;
   // Modifiables uniquement tant que le tournoi n'est pas lancé (voir TournamentsService.update).
   @IsOptional() @IsInt() @Min(1) nbPools?: number;
   @IsOptional() @IsInt() @Min(1) pointsPerPlayer?: number;

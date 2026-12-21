@@ -331,6 +331,8 @@ model Tournament {
   tier              TournamentTier?  // facultatif — pas de palier tant que l'organisateur n'en choisit pas un
   // Nombre maximum de participants (null = illimité). Au-delà, l'inscription en ligne est refusée (« complet »).
   maxPlayers        Int?
+  // Passé cet instant, l'inscription en ligne est fermée (null = jusqu'au lancement).
+  registrationDeadline DateTime?
 }
 
 model Match {
@@ -445,6 +447,8 @@ model Event {
   posterUrl   String? // affiche
   bannerUrl   String? // bannière animée : image, GIF ou vidéo
   accentColor String? // couleur d'accent de la page (#RRGGBB)
+  // Vaut pour tous les tournois de l'événement (la date la plus proche l'emporte).
+  registrationDeadline DateTime?
   status      String       @default("DRAFT") // 'DRAFT' | 'PUBLISHED'
   createdById String?
   createdAt   DateTime     @default(now())

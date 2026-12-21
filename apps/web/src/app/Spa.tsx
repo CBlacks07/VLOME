@@ -102,7 +102,7 @@ async function downloadExport(url: string): Promise<void> {
 
 /* ================= Données ================= */
 // cagnotte: null hors Survival (voir TournamentsService.toCard) — ne concerne que ce format.
-type TournCard = { archived?: boolean; id?: string; name: string; format: string; game: string; players: number; playersHidden?: boolean; date: string; place: string; live: boolean; cagnotte: number | null; status: string; publication?: string | null; imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; maxPlayers?: number | null; dateISO?: string | null; tier?: "AMATEUR" | "ELITE" | null; event?: { id: string; name: string; accentColor?: string | null } | null };
+type TournCard = { registrationDeadline?: string | null; archived?: boolean; id?: string; name: string; format: string; game: string; players: number; playersHidden?: boolean; date: string; place: string; live: boolean; cagnotte: number | null; status: string; publication?: string | null; imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; maxPlayers?: number | null; dateISO?: string | null; tier?: "AMATEUR" | "ELITE" | null; event?: { id: string; name: string; accentColor?: string | null } | null };
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Detail = any; // DTO cockpit renvoyé par l'API (/tournaments/:id/state)
 type CartItem = { name: string; price: number; id?: string };
@@ -204,7 +204,7 @@ type State = {
   wizStep: number;
   wizData: {
     name: string; game: string; date: string; place: string; format: string; teamSize: number; // 0 = individuel ; sinon joueurs par équipe (fixé à la création)
-    pointsPerPlayer: number; nbPools: number; players: string[]; entryFeeXof: number; maxPlayers?: number; givesLoyaltyPoint: boolean;
+    pointsPerPlayer: number; nbPools: number; players: string[]; entryFeeXof: number; maxPlayers?: number; registrationDeadline?: string; givesLoyaltyPoint: boolean;
     survWin: number; loserWin: number; poolFinalWin: number; finalsWin: number; championBonus: number; streakBonus: number;
     finalsFormat: string; // mode de phase finale (Survival) : choisi à la création, non modifiable ensuite (voir wizScoringStep)
     poolFormat: "survival" | "double" | "single" | "roundrobin"; // mode des poules (Survival) : classique ou mini-bracket double élim
@@ -286,6 +286,24 @@ function payTimeLeft(ms: number): string {
   const days = Math.floor(s / 86400);
   return `${days ? `${days} j ` : ""}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
+/* Date limite des inscriptions. Lomé est à l'heure UTC : la valeur d'un champ « date et heure » est lue telle quelle. */
+const dlInput = (iso?: string | null) => (iso ? iso.slice(0, 16) : "");
+const dlIso = (v?: string) => (v ? `${v}:00.000Z` : "");
+const dlPassed = (iso?: string | null) => !!iso && Date.parse(iso) <= Date.now();
+/** Compte à rebours jusqu'à la fin des inscriptions (chiffres mis à jour chaque seconde, voir data-paydeadline). */
+function regCountdown(iso?: string | null, side: "center" | "left" = "center"): string {
+  if (!iso) return "";
+  const end = Date.parse(iso);
+  if (!Number.isFinite(end)) return "";
+  const cls = `reg-cd${side === "left" ? " reg-cd-left" : ""}`;
+  if (end <= Date.now()) return `<div class="${cls} closed"><span class="rc-head">Inscriptions closes</span></div>`;
+  const s = Math.floor((end - Date.now()) / 1000), p = (n: number) => String(n).padStart(2, "0");
+  const days = Math.floor(s / 86400);
+  const parts = [String(days), p(Math.floor(s / 3600) % 24), p(Math.floor(s / 60) % 60), p(s % 60)];
+  const cells = parts.map((v, i) => `<span class="rc-cell"><b data-cd="${i}">${v}</b><small${i ? "" : ' data-cdl="1"'}>${[days > 1 ? "jours" : "jour", "heures", "min", "sec"][i]}</small></span>`).join("");
+  return `<div class="${cls}" data-countdown="${end}"><span class="rc-head">Fin des inscriptions</span><span class="rc-row">${cells}</span><span class="rc-date">${payDeadlineText(end)}</span></div>`;
+}
+const DL_LABEL = "Date limite des inscriptions";
 /** Paiement en ligne suspendu : bouton grisé, puis la marche à suivre — les numéros, la capture, ou sur place avant le délai.
  *  Avec `choice`, les cartes Flooz, Yas et « sur place » sont les boutons qui choisissent le moyen de paiement.
  *  `kind` adapte le texte « on validera... » au bon objet (inscription / commande / achat de crédits) — ce
@@ -789,7 +807,7 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
   const capColor = isFull ? "#FB7185" : capPct >= 80 ? "#FBBF24" : "var(--accent)";
   const draft = isDraftCard(t);
   const live = !!t.live && !draft; // un essai n'est jamais présenté comme un direct
-  const closed = !draft && !t.live && !finished && t.publication === "CLOSED";
+  const closed = !draft && !t.live && !finished && (t.publication === "CLOSED" || dlPassed(t.registrationDeadline));
   const [stLabel, stColor] = draft ? [draftLabel(t), "#CBD5E1"] : live ? ["En direct", "var(--accent)"] : finished ? ["Terminé", "#FBBF24"] : isFull ? ["Complet", "#FB7185"] : closed ? ["Inscriptions closes", "#FBBF24"] : ["À venir", "#C4C7FF"];
   // La carte montre l'affiche (portrait) en priorité — la couverture (paysage, pensée pour le fond
   // large de la page détail) y serait mal cadrée. Elle ne sert ici qu'en dernier repli avant le dégradé généré.
@@ -823,8 +841,9 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
     </div>
     <div style="position:relative;padding:11px 12px 13px;display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
       ${t.date ? meta(I.calendar, escHtml(t.date), "var(--text)") : ""}
-      ${finished && hidden ? "" : hidden ? meta(I.users, "Inscriptions ouvertes", "var(--text-muted)", "Nombre d'inscrits masqué avant le lancement") : meta(I.users, cap ? `${t.players}/${cap}` : String(t.players), isFull ? "#FB7185" : "var(--text-muted)", cap ? "Places prises" : "Inscrits")}
+      ${finished && hidden ? "" : hidden ? meta(I.users, dlPassed(t.registrationDeadline) ? "Inscriptions closes" : "Inscriptions ouvertes", "var(--text-muted)", "Nombre d'inscrits masqué avant le lancement") : meta(I.users, cap ? `${t.players}/${cap}` : String(t.players), isFull ? "#FB7185" : "var(--text-muted)", cap ? "Places prises" : "Inscrits")}
       ${showPlace && t.place ? meta(I.pin, escHtml(t.place)) : ""}
+      ${t.registrationDeadline && !t.live && !finished && !draft && !dlPassed(t.registrationDeadline) ? meta(I.calendar, `Inscr. jusqu'au ${t.registrationDeadline.slice(8, 10)}/${t.registrationDeadline.slice(5, 7)}`, "#FBBF24", "Date limite des inscriptions") : ""}
       ${pill(escHtml(t.format), "var(--text-muted)")}
       ${finished ? "" : pill(fee, paid ? "var(--text)" : "#34D399")}
       ${!finished && t.cagnotte !== null ? pill(`${t.cagnotte} pts`, "#FBBF24", "rgba(251,191,36,.1)") : ""}
@@ -1278,6 +1297,7 @@ function setupConfigCard(S: State, t: Detail): string {
         ${wizField("Lieu", `<input id="cfg-place" value="${escAttr(t.place || "")}" placeholder="En ligne, Lomé…" style="${WIZ_INP}" />`)}
         ${wizField("Frais d'inscription (F CFA)", num("cfg-fee", t.entryFeeXof || 0), "0 = gratuit")}
         ${wizField("Places maximum", num("cfg-max", t.maxPlayers || 0), "0 = illimité")}
+        ${wizField(DL_LABEL, `<input id="cfg-deadline" type="datetime-local" value="${dlInput(t.registrationDeadline)}" style="${WIZ_INP}" />`, "Compte à rebours affiché sur la page · vide = jusqu'au lancement")}
         ${isSurv ? wizField("Points par participant", num("cfg-pts", t.pointsPerPlayer || 5), "Alimente la cagnotte") : ""}
         ${isSurv && !realPlayerCount ? wizField("Nombre de participants (simulation)", num("cfg-sim-players", simPlayersDefault), "Aucun participant inscrit : utilisé pour prévisualiser et redistribuer la cagnotte, remplacé dès l'ajout de vrais participants") : ""}
       </div>`
@@ -1297,27 +1317,26 @@ function setupConfigCard(S: State, t: Detail): string {
     const roster: Detail[] = S.roster ?? [];
     const chips = roster.map((p: Detail) => {
       const taken = have.has(String(p.name).toLowerCase());
-      const label = `${escHtml(p.name)}${p.clubName ? ` <span style="font-weight:500;opacity:.7">@${escHtml(p.clubName)}</span>` : ""}`;
-      if (taken) return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 11px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);color:#34D399">✓ ${label}</span>`;
-      return `<button data-cfgpick="${escAttr(`${p.name}|${p.clubName || ""}`)}" data-search="${escAttr(`${p.name} ${p.clubName || ""} ${p.city || ""}`.toLowerCase())}" style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 11px;cursor:pointer;font-family:inherit;background:var(--surface-3);border:1px solid var(--border);color:var(--text-muted)">${ic(I.plus, 11)}${label}</button>`;
+      const inner = `<i></i><span class="pick-name">${escHtml(p.name)}</span>${p.clubName ? `<span class="pick-club">${escHtml(p.clubName)}</span>` : ""}`;
+      const search = escAttr(`${p.name} ${p.clubName || ""} ${p.city || ""}`.toLowerCase());
+      if (taken) return `<span class="pick taken" title="Déjà inscrit" data-search="${search}" data-takenrow="1">${inner}</span>`;
+      return `<button type="button" class="pick" data-cfgpick="${escAttr(`${p.name}|${p.clubName || ""}`)}" data-search="${search}">${inner}</button>`;
     }).join("");
-    partsBlock = sect(head(nPart, `Participants (${(Array.isArray(t.players) ? t.players.length : 0)})`, "Ajoute plusieurs participants d'un coup, ou pioche dans la base de joueurs. Les doublons sont ignorés.")
-      + `<div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start">
-          <div>
-            <label style="${WIZ_LBL}">Un nom par ligne</label>
-            <textarea id="cfg-bulk" rows="7" placeholder="Marie @Lomé&#10;Paul @Kara&#10;Léa…" style="${WIZ_INP};resize:vertical"></textarea>
-            <span style="display:block;font-size:11px;color:var(--text-faint);margin-top:5px">Club optionnel avec « Nom @Club ».</span>
-            <button data-cfgbulk="1" style="margin-top:12px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">${ic(I.plus, 14)}Ajouter ces participants</button>
-          </div>
-          <div>
-            <label style="${WIZ_LBL}">Depuis la base de joueurs${roster.length ? ` (${roster.length})` : ""}</label>
-            ${roster.length ? `<input id="cfg-roster-search" placeholder="Rechercher un joueur ou un club…" style="${WIZ_INP};margin-bottom:10px" />
-            <div style="max-height:210px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start">${chips}</div>
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px">
-              <button data-cfgpickadd="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px dashed var(--border-strong);color:var(--accent);border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">${ic(I.plus, 14)}Ajouter la sélection (<span id="cfg-pick-count">0</span>)</button>
-              <button data-cfgpickall="1" style="font-size:12px;font-weight:700;color:var(--accent);background:transparent;border:0;cursor:pointer;font-family:inherit">Tout sélectionner</button>
-            </div>` : `<p style="color:var(--text-faint);font-size:12.5px;margin:0">${S.roster ? "La base de joueurs est vide pour l'instant (Admin → Joueurs)." : "Chargement de la base de joueurs…"}</p>`}
-          </div>
+    const mode = roster.length ? "base" : "noms";
+    const modeBtn = (k: string, l: string) => `<button type="button" data-partmode="${k}" class="${mode === k ? "on" : ""}">${l}</button>`;
+    partsBlock = sect(head(nPart, `Participants (${(Array.isArray(t.players) ? t.players.length : 0)})`)
+      + `<div class="part-modes">${modeBtn("base", `Base de joueurs${roster.length ? ` · ${roster.length}` : ""}`)}${modeBtn("noms", "Saisir des noms")}</div>
+        <div data-partpane="base" style="display:${mode === "base" ? "block" : "none"}">
+          ${roster.length ? `<div class="part-bar">
+              <input id="cfg-roster-search" placeholder="Rechercher un joueur ou un club…" style="${WIZ_INP};flex:1;min-width:200px;padding:9px 12px" />
+              <button type="button" class="part-link" data-cfgpickall="1">Tout cocher</button>
+              <button type="button" class="part-add" data-cfgpickadd="1">Ajouter (<span id="cfg-pick-count">0</span>)</button>
+            </div>
+            <div class="pick-list">${chips}</div>` : `<p style="color:var(--text-faint);font-size:12.5px;margin:0">${S.roster ? "La base de joueurs est vide pour l'instant (Admin → Joueurs)." : "Chargement de la base de joueurs…"}</p>`}
+        </div>
+        <div data-partpane="noms" style="display:${mode === "noms" ? "block" : "none"};max-width:560px">
+          <textarea id="cfg-bulk" rows="5" placeholder="Un nom par ligne&#10;Marie @Lomé&#10;Paul @Kara" style="${WIZ_INP};resize:vertical"></textarea>
+          <div class="part-bar" style="margin:8px 0 0"><span style="flex:1;font-size:11px;color:var(--text-faint)">Club facultatif avec « Nom @Club ». Les doublons sont ignorés.</span><button type="button" class="part-add" data-cfgbulk="1">Ajouter</button></div>
         </div>`);
   }
 
@@ -1485,6 +1504,7 @@ function wizInfosStep(S: State) {
         ${editing ? "" : wide(wizField("Type de tournoi", `<select id="wz-team" style="${WIZ_INP}">${[0, 2, 3, 4, 5].map((n) => `<option value="${n}" ${d.teamSize === n ? "selected" : ""}>${n === 0 ? "Individuel" : `Par équipes de ${n} joueurs`}</option>`).join("")}</select>`, "Par équipes : le capitaine inscrit son équipe (nom et joueurs)."))}
         ${wizField("Frais d'inscription (F CFA)", `<input id="wz-fee" type="number" min="0" step="100" value="${d.entryFeeXof ?? 0}" style="${WIZ_INP}" />`, "0 = gratuit")}
         ${wizField("Places maximum", `<input id="wz-max" type="number" min="0" step="1" value="${d.maxPlayers ?? 0}" style="${WIZ_INP}" />`, "0 = illimité")}
+        ${wizField(DL_LABEL, `<input id="wz-deadline" type="datetime-local" value="${escAttr(d.registrationDeadline)}" style="${WIZ_INP}" />`, "Heure de Lomé · vide = jusqu'au lancement")}
         ${potField}
 
         ${section("Matchs et affichage")}
@@ -1552,7 +1572,7 @@ function wizParticipantsStep(S: State) {
   const roster = q ? fullRoster.filter((p: Detail) => `${p.name} ${p.clubName || ""} ${p.city || ""}`.toLowerCase().includes(q)) : fullRoster;
   const chip = (p: Detail) => {
     const on = inList(p.name);
-    return `<button data-wiztoggleroster="${escAttr(p.name)}|${escAttr(p.clubName || "")}" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 10px 6px 6px;cursor:pointer;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text-muted)"}"><span style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface-4);font-size:9px;font-weight:800;color:var(--text-muted);overflow:hidden">${p.clubLogoUrl ? `<img src="${mediaUrl(p.clubLogoUrl)}" style="width:100%;height:100%;object-fit:cover" />` : p.name.charAt(0).toUpperCase()}</span>${escHtml(p.name)}${ic(I.plus, 11)}</button>`;
+    return `<button type="button" class="pick" data-on="${on ? "1" : ""}" data-wiztoggleroster="${escAttr(p.name)}|${escAttr(p.clubName || "")}"><i></i><span class="pick-name">${escHtml(p.name)}</span></button>`;
   };
   // Regroupe par club (« Sans club » toujours en dernier) pour repérer vite une équipe entière.
   const byClub = new Map<string, Detail[]>();
@@ -1560,7 +1580,7 @@ function wizParticipantsStep(S: State) {
   const clubKeys = Array.from(byClub.keys()).sort((a, b) => a === "Sans club" ? 1 : b === "Sans club" ? -1 : a.localeCompare(b));
   const groups = clubKeys.map((k) => `<div style="margin-bottom:12px">
       <div style="font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--text-faint);margin-bottom:6px">${escHtml(k)} <span style="color:var(--border-strong)">· ${byClub.get(k)!.length}</span></div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px">${byClub.get(k)!.map(chip).join("")}</div>
+      <div class="pick-list wiz-picks">${byClub.get(k)!.map(chip).join("")}</div>
     </div>`).join("");
   const rosterPanel = fullRoster.length ? wizCard(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
         <h3 style="margin:0;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.5px">Depuis la base de joueurs</h3>
@@ -6155,6 +6175,7 @@ function pTournoi(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Date<input id="e-date" type="date" style="${inpE}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Frais d'inscription (FCFA)<input id="e-fee" type="number" min="0" step="100" value="${t.entryFeeXof || 0}" style="${inpE}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Places maximum (0 = illimité)<input id="e-max" type="number" min="0" step="1" value="${t.maxPlayers || 0}" style="${inpE}" /></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Date limite des inscriptions<input id="e-deadline" type="datetime-local" value="${dlInput(t.registrationDeadline)}" style="${inpE}" /></label>
       ${t.status === "setup" ? `<label style="font-size:12px;color:var(--text-muted);font-weight:600">Nombre de poules<input id="e-pools" type="number" min="1" value="${t.nbPools || 2}" style="${inpE}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Points / joueur (cagnotte)<input id="e-pts" type="number" min="1" value="${t.pointsPerPlayer || 5}" style="${inpE}" /></label>` : ""}
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Lot / récompense<input id="e-prize" value="${escAttr(t.prize)}" maxlength="400" placeholder="Ex. 50 000 F + trophée" style="${inpE}" /></label>
@@ -6218,7 +6239,8 @@ function pTournoi(S: State) {
       action = `<button class="reg-inline" data-reg="${t.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px;cursor:pointer;box-shadow:0 0 34px rgba(var(--accent-rgb),.24)">${ic(I.plus, 18)}S'inscrire au tournoi</button>`;
     }
     const eventOver = !!t.event?.over;
-    const regClosed = !manage && !isReg && !isPending && (t.publication === "CLOSED" || eventOver);
+    const regEnd: string | null = [t.registrationDeadline, t.event?.registrationDeadline].filter(Boolean).sort()[0] || null;
+    const regClosed = !manage && !isReg && !isPending && (t.publication === "CLOSED" || eventOver || dlPassed(regEnd));
     if (regClosed) action = `<div style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#FBBF24;border-radius:12px;padding:14px 26px;font-weight:750;font-size:16px">${ic(I.warn, 18)}${eventOver ? "Événement terminé" : "Inscriptions closes"}</div>`;
     const questions: Detail[] = regClosed ? [] : t.questions ?? [];
     if (questions.length && !manage && S.user && !isPending && !isReg) {
@@ -6256,7 +6278,7 @@ function pTournoi(S: State) {
           ? "Le lancement répartit les joueurs en poules. L'ordre de passage est verrouillé."
           : "Le lancement démarre directement la compétition. L'ordre de passage est verrouillé."
       : fee > 0 ? "Inscription payante : choisis un moyen de paiement, l'organisateur confirmera à réception."
-      : t.publication === "CLOSED" ? "Les inscriptions sont closes : le tournoi sera bientôt lancé." : "Les inscriptions sont ouvertes jusqu'au lancement par l'organisateur.";
+      : t.publication === "CLOSED" || dlPassed(regEnd) ? "Les inscriptions sont closes : le tournoi sera bientôt lancé." : regEnd ? "Inscris-toi avant la date limite." : "Les inscriptions sont ouvertes jusqu'au lancement par l'organisateur.";
     const feeBadge = fee > 0 ? `<div style="display:inline-flex;align-items:center;gap:7px;color:#FBBF24;font-weight:700;font-size:13px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:99px;padding:6px 14px;margin-bottom:18px;margin-right:10px">${ic(I.cart, 14)}Frais d'inscription : ${money(fee)}</div>` : "";
     const pointBadge = !manage && t.givesLoyaltyPoint !== false ? `<div style="display:inline-flex;align-items:center;gap:7px;color:var(--accent);font-weight:700;font-size:13px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:6px 14px;margin-bottom:18px">${ic(I.medal, 14)}+1 point fidélité</div>` : "";
     const roster: { id: string; name: string; club?: string }[] = Array.isArray(t.players) ? t.players : [];
@@ -6414,6 +6436,7 @@ function pTournoi(S: State) {
       <div style="font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:10px">${manage ? (t.publication === "DRAFT" ? "Prêt à essayer" : "Prêt à démarrer") : "Inscription"}</div>
       ${feeBadge}${pointBadge}
       ${capBar}
+      ${eventOver ? "" : regCountdown(regEnd)}
       <p style="color:var(--text-muted);font-size:13.5px;margin:0 0 18px">${sub}</p>
       ${manage && rosterCount >= 2 ? `<button data-preview="${t.id}|launch" style="display:block;width:100%;margin-bottom:12px;background:transparent;border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Voir l'aperçu</button>` : ""}
       ${action}
@@ -7399,7 +7422,7 @@ function eventCard(ev: Detail, deadline = 0): string {
       <div style="font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--acc)">Événement</div>
       <h4 style="margin:0;font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3vw,34px);letter-spacing:1px;line-height:1.05;color:var(--text);overflow-wrap:break-word">${escHtml(ev.name)}</h4>
       ${ev.tagline ? `<div style="color:var(--text-muted);font-size:13.5px;line-height:1.5">${escHtml(ev.tagline)}</div>` : ""}
-      ${eventPayTimer(ev, deadline)}
+      ${eventPayTimer(ev, deadline)}${ev.state === "ended" ? "" : regCountdown(ev.registrationDeadline, "left")}
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-top:auto">
         <div style="display:flex;flex-wrap:wrap;gap:6px 16px">${chip(I.calendar, dates || "Dates à venir")}${ev.place ? chip(I.pin, ev.place) : ""}${chip(I.flame, count)}</div>
         <span class="evcard-cta">Découvrir ${ic(I.arrow, 14)}</span>
@@ -7531,7 +7554,7 @@ function pEvenement(S: State) {
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px">${eventStateBadge(ev, true)}${ev.liveCount ? `<span style="font-size:12.5px;font-weight:700;color:${accent};white-space:nowrap">${ev.liveCount} tournoi${ev.liveCount > 1 ? "s" : ""} en direct</span>` : ""}</div>
         <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,8.2vw,84px);letter-spacing:1.2px;margin:0;line-height:.96;text-wrap:balance;overflow-wrap:break-word;color:${heroTitleColor};${heroHasCover ? "text-shadow:0 6px 40px rgba(0,0,0,.6)" : ""}">${escHtml(ev.name)}</h1>
         ${ev.tagline ? `<p style="color:${heroTaglineColor};font-size:clamp(15px,1.6vw,19px);margin:12px 0 0;max-width:720px;line-height:1.5">${escHtml(ev.tagline)}</p>` : ""}
-        ${eventPayTimer(ev, payEnd(S))}
+        ${eventPayTimer(ev, payEnd(S))}${ev.state === "ended" ? "" : regCountdown(ev.registrationDeadline, "left")}
       </div>
       ${ev.posterUrl ? `<div class="ev-poster${ev.state === "ended" && heroHasCover ? " ev-poster-past" : ""}" style="position:relative;flex:none;width:clamp(150px,15vw,200px)"><img src="${mediaUrl(ev.posterUrl)}" alt="Affiche ${escAttr(ev.name)}" style="display:block;width:100%;border-radius:12px;border:2px solid ${accent}55;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px ${accent}22" />${eventCountdown(ev, "poster")}</div>` : `<div class="cd-flow">${eventCountdown(ev, "poster")}</div>`}
     </div></div>`;
@@ -7725,6 +7748,7 @@ function consoleEvents(S: State) {
       <label style="${lbl};grid-column:1/-1">Accroche (une phrase)<input id="ev-tagline" value="${val(ed.tagline)}" placeholder="Trois jours de compétition, un seul champion" style="${inp}" /></label>
       <label style="${lbl}">Début<input id="ev-start" type="date" value="${date10(ed.startDate)}" style="${inp}" /></label>
       <label style="${lbl}">Fin<input id="ev-end" type="date" value="${date10(ed.endDate)}" style="${inp}" /></label>
+      <label style="${lbl}">Date limite des inscriptions (tous les tournois)<input id="ev-deadline" type="datetime-local" value="${dlInput(ed.registrationDeadline)}" style="${inp}" /></label>
       <label style="${lbl}">Lieu<input id="ev-place" value="${val(ed.place)}" placeholder="Vicenter, Lomé" style="${inp}" /></label>
       <label style="${lbl}">Couleur de l'événement<input id="ev-color" type="color" value="${accent}" style="${inp};height:44px;padding:4px" /></label>
       <label style="${lbl};grid-column:1/-1">Description<textarea id="ev-desc" rows="5" placeholder="Programme, règlement général, infos pratiques…" style="${inp};resize:vertical">${escHtml(ed.description)}</textarea></label>
@@ -7870,7 +7894,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     editingPlayerId: null, brActiveGame: null,
     activeMatchIds: [], matchScores: {}, matchSets: {}, orgData: null, poolFinal: null, preview: null, scoreReports: null, correctingId: null, regiePanel: null, bracketView: "tree", poolView: 0, dash: null, rosterQ: "", showSlide: 0, consoleMenuOpen: false,
     wizStep: 1,
-    wizData: { teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
+    wizData: { registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
     wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
     roster: null, clubs: null, publicClubs: null, assoc: null, assocMsg: "", assocSearch: null, myClub: null, adminClubs: null, clubDetail: null, openClubSlug: "", clubPage: null, ordersArchived: false, usersFilter: "ALL", roleMenu: null, mailStatus: null, mailTest: null, attachModal: null, rosterEdit: null, clubEdit: null, classementView: "joueurs",
     games: null, gameEdit: null, playerDetail: null, playerDetailBusy: false,
@@ -8546,7 +8570,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   function readEventForm(): Detail {
     const v = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null)?.value ?? "";
     const cur = S.eventEdit || {};
-    return { ...cur, name: v("ev-name"), tagline: v("ev-tagline"), description: v("ev-desc"), startDate: v("ev-start") || null, endDate: v("ev-end") || null, place: v("ev-place"), accentColor: v("ev-color"), status: v("ev-status") || "DRAFT" };
+    return { ...cur, name: v("ev-name"), tagline: v("ev-tagline"), description: v("ev-desc"), startDate: v("ev-start") || null, endDate: v("ev-end") || null, registrationDeadline: dlIso(v("ev-deadline")), place: v("ev-place"), accentColor: v("ev-color"), status: v("ev-status") || "DRAFT" };
   }
   async function saveEvent() {
     // Les fichiers choisis sont lus AVANT tout changement d'état : l'interface est régénérée à chaque rendu,
@@ -9945,7 +9969,11 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   useEffect(() => {
     const tick = () => document.querySelectorAll<HTMLElement>("[data-countdown]").forEach((el) => {
       const left = Number(el.dataset.countdown) - Date.now();
-      if (left <= 0) { el.remove(); return; }
+      if (left <= 0) {
+        if (el.classList.contains("reg-cd")) { el.removeAttribute("data-countdown"); el.classList.add("closed"); el.innerHTML = '<span class="rc-head">Inscriptions closes</span>'; }
+        else el.remove();
+        return;
+      }
       const parts = countdownParts(left);
       const dl = el.querySelector<HTMLElement>("[data-cdl]");
       if (dl) dl.textContent = Number(parts[0]) > 1 ? "jours" : "jour";
@@ -10422,6 +10450,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (document.getElementById("wz-pts")) d.pointsPerPlayer = Math.max(1, parseInt(val("wz-pts")) || 5);
       d.entryFeeXof = Math.max(0, parseInt(val("wz-fee")) || 0);
       d.maxPlayers = Math.max(0, parseInt(val("wz-max")) || 0);
+      d.registrationDeadline = val("wz-deadline");
       if (!S.wizEditId) d.teamSize = parseInt(val("wz-team")) || 0;
       d.givesLoyaltyPoint = (document.getElementById("wz-loyalty") as HTMLInputElement | null)?.checked ?? true;
       { const tv = val("wz-tier"); d.tier = tv === "ELITE" ? "ELITE" : tv === "AMATEUR" ? "AMATEUR" : null; }
@@ -10599,7 +10628,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const name = val("cfg-name").trim();
     if (!name) { alert("Le nom du tournoi est obligatoire."); return; }
     const isSurv = (ENGINE_TO_DB_FORMAT[t.mainFormat] || "SURVIVAL") === "SURVIVAL";
-    const body: Detail = { name, game: val("cfg-game").trim(), place: val("cfg-place").trim(), entryFeeXof: Math.max(0, parseInt(val("cfg-fee")) || 0), maxPlayers: Math.max(0, parseInt(val("cfg-max")) || 0) };
+    const body: Detail = { name, game: val("cfg-game").trim(), place: val("cfg-place").trim(), entryFeeXof: Math.max(0, parseInt(val("cfg-fee")) || 0), maxPlayers: Math.max(0, parseInt(val("cfg-max")) || 0), registrationDeadline: dlIso(val("cfg-deadline")) };
     if (isSurv) body.pointsPerPlayer = Math.max(1, parseInt(val("cfg-pts")) || 5);
     const scoring: [string, number][] = [];
     for (const [, label, key] of WIZ_SCORING_FIELDS) {
@@ -10689,7 +10718,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (el && (el.id === "cfg-pts" || el.id === "cfg-sim-players" || el.id.startsWith("cfg-sc-"))) { cfgRecalcGauge(); return; }
       if (!el || el.id !== "cfg-roster-search") return;
       const q = el.value.trim().toLowerCase();
-      root.querySelectorAll<HTMLElement>("[data-cfgpick]").forEach((c) => { c.style.display = !q || (c.dataset.search || "").includes(q) ? "" : "none"; });
+      root.querySelectorAll<HTMLElement>("[data-cfgpick],[data-takenrow]").forEach((c) => { c.style.display = !q || (c.dataset.search || "").includes(q) ? "" : "none"; });
     };
     root.addEventListener("input", onIn);
     return () => root.removeEventListener("input", onIn);
@@ -10732,7 +10761,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       name: d.name, game: d.game, format: d.format, place: d.place,
       date: d.date || undefined, pointsPerPlayer: d.pointsPerPlayer, players: d.teamSize ? [] : d.players,
       ...(d.teamSize ? { teamSize: d.teamSize } : {}),
-      nbPools: d.nbPools, entryFeeXof: d.entryFeeXof, maxPlayers: d.maxPlayers || 0, givesLoyaltyPoint: d.givesLoyaltyPoint, tier: d.tier,
+      nbPools: d.nbPools, entryFeeXof: d.entryFeeXof, maxPlayers: d.maxPlayers || 0, registrationDeadline: dlIso(d.registrationDeadline), givesLoyaltyPoint: d.givesLoyaltyPoint, tier: d.tier,
       ...(d.format === "SURVIVAL" ? {} : {
         survWin: d.survWin, loserWin: d.loserWin, poolFinalWin: d.poolFinalWin,
         finalsWin: d.finalsWin, championBonus: d.championBonus, streakBonus: d.streakBonus,
@@ -10769,7 +10798,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (S.user?.role === "ORGANIZER" || S.user?.role === "ASSOCIATION") loadCreditsMe();
       setS((s) => ({
         ...s, busy: false, creating: false, wizEventId: null, fmt: "Tous", wizStep: 1, wizRosterSearch: "",
-        wizData: { teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
+        wizData: { registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
       }));
       loadEvents(); loadMyEvents();
       if (backToEvent) { if (backToEvent.publicPage) openEvent(backToEvent.id); else openEventEditor(backToEvent.id); }
@@ -10792,7 +10821,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     setS((s) => ({ ...s, busy: true }));
     const body: Detail = {
       name: d.name, game: d.game, place: d.place, date: d.date || undefined,
-      entryFeeXof: d.entryFeeXof, maxPlayers: d.maxPlayers || 0, givesLoyaltyPoint: d.givesLoyaltyPoint, tier: d.tier, nbPools: d.nbPools, pointsPerPlayer: d.pointsPerPlayer,
+      entryFeeXof: d.entryFeeXof, maxPlayers: d.maxPlayers || 0, registrationDeadline: dlIso(d.registrationDeadline), givesLoyaltyPoint: d.givesLoyaltyPoint, tier: d.tier, nbPools: d.nbPools, pointsPerPlayer: d.pointsPerPlayer,
       // Les reglages de poule concernent tous les formats qui en proposent, pas seulement Survival.
       ...(wizHasPools(d.format) ? { poolFormat: d.poolFormat, qualifyPerPool: d.qualifyPerPool } : {}),
       // Le format de la phase finale est un choix libre dès qu'il y a des poules, quel que soit le
@@ -10843,7 +10872,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       setS((s) => ({ ...s, confirmBox: { title: "Déconnexion", message: "Tu vas être déconnecté de ton compte Miabe.", okLabel: "Se déconnecter", action: "logout" } }));
       return;
     }
-    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-score],[data-scoreclose],[data-scoresave],[data-evtab],[data-circgame],[data-circall],[data-more],[data-ttab],[data-etab],[data-authstep],[data-pwshow],[data-ptab],[data-mstatus],[data-mpool],[data-matchtools],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
+    const el = target.closest<HTMLElement>("[data-nextstage],[data-preview],[data-previewclose],[data-evpending],[data-pendclose],[data-score],[data-scoreclose],[data-scoresave],[data-evtab],[data-circgame],[data-circall],[data-more],[data-ttab],[data-etab],[data-partmode],[data-authstep],[data-pwshow],[data-ptab],[data-mstatus],[data-mpool],[data-matchtools],[data-payview],[data-payask],[data-peopletab],[data-peoplefilter],[data-sheetclose],[data-adminaddmember],[data-pendask],[data-pendconfirm],[data-stageopen],[data-callmatch],[data-uncall],[data-boardplay],[data-broadcast],[data-poolfinal],[data-pfmove],[data-pfsave],[data-pfcancel],[data-publish],[data-preport],[data-pdispute],[data-reportrev],[data-orgplayers],[data-matchtime],[data-annsend],[data-annrm],[data-orgload],[data-coadminadd],[data-coadminrm],[data-setadd],[data-setdel],[data-tiebreak],[data-avatarremove],[data-clubname],[data-myclubjoin],[data-myclubcancel],[data-myclubleave],[data-myclubinvite],[data-assocsearch],[data-associnvite],[data-associnvitemail],[data-associnvcancel],[data-adminclubopen],[data-adminowner],[data-adminclubdel],[data-adminmember],[data-adminmemberrm],[data-adminmerge],[data-adminclaim],[data-poolnav],[data-go],[data-slide],[data-scope],[data-game],[data-cat],[data-act],[data-add-name],[data-themetoggle],[data-evshow],[data-evshowclose],[data-share],[data-shareclose],[data-sharecopy],[data-embed],[data-embedclose],[data-embedcopy],[data-launchnext],[data-notifymatch],[data-prednudge],[data-predround],[data-predexpand],[data-gopronos],[data-tierpointssave],[data-schedadd],[data-schededit],[data-schedcancel],[data-schedsave],[data-scheddel],[data-evgame],[data-predict],[data-duplicate],[data-matchstart],[data-matchminutes],[data-prodopen],[data-prodclose],[data-scanopen],[data-checkin],[data-stationsave],[data-streammatch],[data-exportresults],[data-exportregs],[data-playerprofile],[data-h2h],[data-openevent],[data-evlist],[data-evnew],[data-evedit],[data-evdel],[data-evsave],[data-evcancel],[data-evattach],[data-evdetach],[data-clubreview],[data-payopen],[data-payretry],[data-paychoose],[data-payclose],[data-cart-open],[data-cart-close],[data-cart-vieworders],[data-cart-remove],[data-cart-clear],[data-cartpaypick],[data-cartpts],[data-regpts],[data-checkout],[data-auth-open],[data-auth-tab],[data-auth-submit],[data-stop],[data-open],[data-back],[data-launch],[data-finals-start],[data-brgametab],[data-brsubmit],[data-scorestep],[data-matchvalidate],[data-matchforfeit],[data-activematch],[data-matchclose],[data-editmatch],[data-correctstep],[data-correctvalidate],[data-correctcancel],[data-viewpool],[data-regiepanel],[data-bracketview],[data-livescoresave],[data-reportscore],[data-del],[data-edit],[data-editcancel],[data-editsave],[data-authrole],[data-setrole],[data-userdel],[data-userpwd],[data-show],[data-showclose],[data-print],[data-clearq],[data-profileedit],[data-profilecancel],[data-profilesave],[data-passsave],[data-reg],[data-unreg],[data-admintab],[data-newsnew],[data-newsedit],[data-newscancel],[data-newssave],[data-newspub],[data-newsdel],[data-prodnew],[data-prodedit],[data-prodcancel],[data-prodsave],[data-proddel],[data-ordstatus],[data-filepick],[data-confirm-ok],[data-confirm-cancel],[data-sitesave],[data-loyaltysave],[data-predsettingssave],[data-legalsave],[data-creditssave],[data-confirmcredit],[data-orgapprove],[data-orgreject],[data-creditbuyqty],[data-creditbuypay],[data-creditbuy],[data-creditcancel],[data-herobgclear],[data-paypick],[data-confirmpay],[data-gallerynew],[data-galleryadd],[data-albumnew],[data-albumedit],[data-albumsave],[data-albumcancel],[data-albumdel],[data-albumopen],[data-albumback],[data-gallerysave],[data-gallerycancel],[data-gallerydel],[data-adnew],[data-adsave],[data-adcancel],[data-addel],[data-ptadd],[data-ptdel],[data-sladd],[data-sldel],[data-adslide],[data-gfilter],[data-gtype],[data-gsort],[data-instock],[data-gopen],[data-gclose],[data-gprev],[data-gnext],[data-admsearchclear],[data-prodcat],[data-prodsort],[data-pladd],[data-plrem],[data-plremall],[data-pldq],[data-reset],[data-pools-distribute],[data-pool-shuffle],[data-pool-move],[data-pool-moveto],[data-poolqualify-apply],[data-roster-move],[data-roster-shuffle],[data-changeformat],[data-pledit-open],[data-pledit-save],[data-pledit-cancel],[data-ordarchtoggle],[data-ordarchive],[data-orddel],[data-userfilter],[data-rolemenu],[data-mailtest],[data-attachgo],[data-attachclose],[data-assocattach],[data-assocreview],[data-assocsave],[data-assocrm],[data-assocadmin],[data-copytext],[data-wiztb],[data-cfgtb],[data-cfggame],[data-cfgformat],[data-cfgpoolformat],[data-cfgfinalsformat],[data-cfgsave],[data-cfgautofit],[data-cfgpick],[data-cfgpickall],[data-cfgpickadd],[data-cfgbulk],[data-wizgoto],[data-wiztoggleroster],[data-wizaddall],[data-wizformat],[data-wizpoolformat],[data-wizfinalsformat],[data-wizmatchfmt],[data-wizqualify],[data-wizstreaklen],[data-rostertab],[data-rosteredit],[data-rosterdel],[data-rostersave],[data-rostercancel],[data-clubedit],[data-clubdel],[data-clubsave],[data-clubcancel],[data-gameedit],[data-gamedel],[data-gamesave],[data-gamecancel],[data-wizgame],[data-playerview],[data-playerviewclose],[data-classview],[data-rosterqclear],[data-consolemenu]");
     if (!el) return;
     const d = el.dataset;
     if (d.stop !== undefined) return; // clic à l'intérieur d'une modale : ne pas fermer
@@ -11183,7 +11212,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
             name: t.name || "", game: t.game || "", date: "", place: t.place || "", format: ENGINE_TO_DB_FORMAT[t.mainFormat] || "SURVIVAL",
             pointsPerPlayer: t.pointsPerPlayer || 5, nbPools: t.nbPools || 2,
             players: roster.map((p) => (p.club ? `${p.name} @${p.club}` : p.name)),
-            entryFeeXof: t.entryFeeXof || 0, maxPlayers: t.maxPlayers || 0, givesLoyaltyPoint: t.givesLoyaltyPoint ?? true,
+            entryFeeXof: t.entryFeeXof || 0, maxPlayers: t.maxPlayers || 0, registrationDeadline: dlInput(t.registrationDeadline), givesLoyaltyPoint: t.givesLoyaltyPoint ?? true,
             survWin: t.scoring?.survWin ?? 1, loserWin: t.scoring?.loserWin ?? 0.5, poolFinalWin: t.scoring?.poolFinalWin ?? 1.5,
             finalsWin: t.scoring?.finalsWin ?? 2, championBonus: t.scoring?.championBonus ?? 3, streakBonus: t.scoring?.streakBonus ?? 0,
             finalsFormat: t.finalsFormat || "single",
@@ -11208,7 +11237,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     else if (d.editcancel !== undefined) { setS((s) => ({ ...s, editing: false })); }
     else if (d.editsave) {
       const val = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value ?? "";
-      const body: Record<string, string | number> = { name: val("e-name"), game: val("e-game"), place: val("e-place"), date: val("e-date"), entryFeeXof: parseInt(val("e-fee")) || 0, maxPlayers: parseInt(val("e-max")) || 0, prize: val("e-prize"), rules: val("e-rules") };
+      const body: Record<string, string | number> = { name: val("e-name"), game: val("e-game"), place: val("e-place"), date: val("e-date"), entryFeeXof: parseInt(val("e-fee")) || 0, maxPlayers: parseInt(val("e-max")) || 0, registrationDeadline: dlIso(val("e-deadline")), prize: val("e-prize"), rules: val("e-rules") };
       if (S.detail?.status === "setup") { body.nbPools = parseInt(val("e-pools")) || 1; body.pointsPerPlayer = parseInt(val("e-pts")) || 1; }
       editSave(d.editsave, body);
     }
@@ -11235,20 +11264,22 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     }
     else if (d.cfgsave === "details") { cfgSaveDetails(); }
     else if (d.cfgautofit) { void cfgAutoFit(d.cfgautofit); }
+    else if (d.partmode) {
+      // Bascule sans re-rendu : les noms saisis et les cases cochées restent en place.
+      document.querySelectorAll<HTMLElement>("[data-partpane]").forEach((n) => { n.style.display = n.dataset.partpane === d.partmode ? "block" : "none"; });
+      document.querySelectorAll<HTMLElement>("[data-partmode]").forEach((n) => n.classList.toggle("on", n.dataset.partmode === d.partmode));
+    }
     else if (d.cfgpick !== undefined) {
       // Sélection gérée sans redessiner (rien de ce qui est tapé ailleurs dans le panneau ne s'efface).
       const on = el.dataset.on !== "1";
       el.dataset.on = on ? "1" : "";
-      el.style.background = on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)";
-      el.style.borderColor = on ? "var(--accent)" : "var(--border)";
-      el.style.color = on ? "var(--accent)" : "var(--text-muted)";
       const c = document.getElementById("cfg-pick-count");
       if (c) c.textContent = String(document.querySelectorAll('[data-cfgpick][data-on="1"]').length);
     }
     else if (d.cfgpickall !== undefined) {
       document.querySelectorAll<HTMLElement>("[data-cfgpick]").forEach((b) => {
         if (b.style.display === "none") return;
-        b.dataset.on = "1"; b.style.background = "rgba(var(--accent-rgb),.1)"; b.style.borderColor = "var(--accent)"; b.style.color = "var(--accent)";
+        b.dataset.on = "1";
       });
       const c = document.getElementById("cfg-pick-count");
       if (c) c.textContent = String(document.querySelectorAll('[data-cfgpick][data-on="1"]').length);
@@ -11835,7 +11866,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       }
       setS((s) => ({
         ...s, creating: true, wizEventId: d.evid || null, wizStep: 1, wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
-        wizData: { teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
+        wizData: { registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
       }));
       loadRoster();
     }

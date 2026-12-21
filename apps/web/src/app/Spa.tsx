@@ -7959,6 +7959,17 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   const restoreScrollRef = useRef(restoreScroll);
   restoreScrollRef.current = restoreScroll;
   useLayoutEffect(() => { restoreScrollRef.current(); }, [html]);
+  // Menu « Plus » : sous son bouton ; aligné à gauche ou ouvert vers le haut quand il sortirait de l'écran.
+  useLayoutEffect(() => {
+    const menu = document.querySelector<HTMLElement>(".more-menu");
+    if (!menu) return;
+    menu.style.cssText = "";
+    const box = menu.getBoundingClientRect();
+    if (box.left < 8) { menu.style.left = "0"; menu.style.right = "auto"; }
+    const floor = window.innerHeight - (window.innerWidth <= 1024 ? 72 : 8); // barre d'onglets du bas
+    const button = menu.parentElement!.getBoundingClientRect();
+    if (box.bottom > floor && button.top > box.height + 8) { menu.style.top = "auto"; menu.style.bottom = "calc(100% + 6px)"; }
+  }, [html]);
   // Filet : le contenu peut aussi être remplacé hors d'un rendu de ce composant (recréation du DOM par
   // React lui-même) ; on rétablit alors la position dès que les enfants de la racine changent.
   useEffect(() => {

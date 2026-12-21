@@ -966,7 +966,6 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
   .console-head > button { flex: none; white-space: nowrap; }
 }
 @media (max-width: 640px) {
-  .more-menu { position: fixed; left: 12px; right: 12px; top: auto; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); }
   .ev-actions { display: grid !important; grid-template-columns: 1fr 1fr; }
   .ev-actions > * { justify-content: center; text-align: center; }
   .ev-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -1102,14 +1101,12 @@ button.pick:hover { background: var(--surface-3); }
 .reg-cd.closed { gap: 0; border-color: rgba(251, 113, 133, .4); background: rgba(251, 113, 133, .08); }
 .reg-cd.closed .rc-head { color: #FB7185; }
 
-/* Menu « Plus » : liste nette ; sur téléphone, carte centrée sur fond assombri */
+/* Menu « Plus » : liste nette, sous le bouton */
 .more-menu { gap: 2px; padding: 6px; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
 .more-menu button { border: 0 !important; background: transparent !important; border-radius: 9px !important; padding: 11px 12px !important; gap: 11px !important; font-size: 13.5px !important; font-weight: 650 !important; }
 .more-menu button:hover { background: var(--surface-4) !important; }
 .more-menu button[data-del] { margin-top: 7px; position: relative; }
 .more-menu button[data-del]::before { content: ""; position: absolute; left: 6px; right: 6px; top: -5px; height: 1px; background: var(--border); }
-/* Un ancêtre animé (.rise) emprisonnerait le menu « fixe » : animation coupée tant qu'il est ouvert. */
+/* Un ancêtre animé (.rise) ferait passer le menu sous la suite de la page : animation coupée tant qu'il est ouvert. */
 .rise:has(.more-menu) { animation: none !important; transform: none !important; }
-@media (max-width: 720px) {
-  .more-menu { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(300px, calc(100vw - 48px)); max-height: 80vh; overflow-y: auto; z-index: 500; box-shadow: 0 0 0 100vmax rgba(5,5,10,.66), 0 24px 60px rgba(0,0,0,.6); }
-}
+/* Toujours accroché à son bouton : le côté et le sens d'ouverture sont ajustés à l'affichage (voir Spa.tsx). */

@@ -46,6 +46,13 @@ export class UsersService {
     };
   }
 
+  /** Lecture volontairement légère (contrairement à me()) : appelée à chaque ouverture du site par un membre connecté. */
+  async missingProfile(userId: string) {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, birthDate: true, phone: true } });
+    if (!u) throw new NotFoundException('Utilisateur introuvable');
+    return { missing: (['firstName', 'lastName', 'birthDate', 'phone'] as const).filter((k) => !u[k]) };
+  }
+
   private nextNameChangeAt(changedAt: Date | null): string | null {
     if (!changedAt) return null;
     const next = new Date(changedAt.getTime() + NAME_CHANGE_COOLDOWN_DAYS * 24 * 60 * 60 * 1000);

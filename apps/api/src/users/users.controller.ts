@@ -15,6 +15,12 @@ export class UsersController {
     return this.users.me(user.sub);
   }
 
+  /** Informations de profil encore vides (rappel « Complète ton profil »). */
+  @Get('me/missing')
+  missing(@CurrentUser() user: JwtUser) {
+    return this.users.missingProfile(user.sub);
+  }
+
   @Patch('me')
   updateMe(@CurrentUser() user: JwtUser, @Body() dto: UpdateMeDto) {
     return this.users.updateMe(user.sub, dto);

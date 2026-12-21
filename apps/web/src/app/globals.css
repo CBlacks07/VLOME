@@ -1126,3 +1126,15 @@ button.pick:hover { background: var(--surface-3); }
 .form-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: end; }
 /* Formulaire long : le texte d'accroche reste en haut et suit le défilement */
 .auth-pitch { align-self: start; position: sticky; top: 24px; }
+/* Rappel « Complète ton profil » */
+.profile-reminder { position: fixed; z-index: 230; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; max-width: min(460px, calc(100vw - 24px)); padding: 12px 14px; border: 1px solid rgba(var(--accent-2-rgb), .45); border-radius: 14px; background: var(--surface-2); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.profile-reminder div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.profile-reminder b { font-size: 13.5px; }
+.profile-reminder span { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+.profile-reminder button { flex: none; border-radius: 9px; padding: 8px 12px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.pr-go { border: 0; background: var(--accent); color: #04170a; }
+.pr-later { border: 0; background: transparent; color: var(--text-muted); }
+@media (max-width: 1024px) { .profile-reminder { left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); max-width: none; } }
+/* La proposition d'installer l'application attend que le rappel soit traité. */
+body:has(.profile-reminder) [role="dialog"][aria-label^="Installer"] { display: none !important; }
+@media (max-width: 1024px) { body:has(.reg-sticky) .profile-reminder { bottom: calc(146px + env(safe-area-inset-bottom)); } }

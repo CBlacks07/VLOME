@@ -1,6 +1,25 @@
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateMeDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  birthDate?: string;
+
+  @IsOptional()
+  @IsIn(['', 'F', 'M'])
+  gender?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  country?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  district?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(60)

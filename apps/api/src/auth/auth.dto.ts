@@ -64,6 +64,25 @@ export class RegisterDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(10)
+  birthDate?: string;
+
+  @IsOptional()
+  @IsIn(['', 'F', 'M'])
+  gender?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  country?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  district?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(60)
   displayName?: string;
 

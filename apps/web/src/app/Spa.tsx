@@ -296,6 +296,11 @@ const dlPassed = (iso?: string | null) => !!iso && Date.parse(iso) <= Date.now()
 function pickName(p: Detail): string {
   return p.fullName ? `<span class="pick-name">${escHtml(p.fullName)}<small>(${escHtml(p.name)})</small></span>` : `<span class="pick-name">${escHtml(p.name)}</span>`;
 }
+const COUNTRIES = ["Togo", "Bénin", "Ghana", "Côte d'Ivoire", "Burkina Faso", "Niger", "Nigeria", "Mali", "Sénégal", "Guinée", "Cameroun", "Gabon", "France", "Autre"];
+const GENDERS: [string, string][] = [["M", "Homme"], ["F", "Femme"]];
+/** Date la plus récente acceptée : 13 ans révolus. */
+const maxBirthDate = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 13); return d.toISOString().slice(0, 10); };
+const optionList = (opts: [string, string][], current: string, empty?: string) => `${empty === undefined ? "" : `<option value="">${empty}</option>`}${opts.map(([v, l]) => `<option value="${escAttr(v)}" ${v === current ? "selected" : ""}>${escHtml(l)}</option>`).join("")}`;
 function regCountdown(iso?: string | null, side: "center" | "left" = "center"): string {
   if (!iso) return "";
   const end = Date.parse(iso);
@@ -2683,6 +2688,10 @@ function profileEditor(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom affiché<input id="p-name" value="${esc(me.displayName)}" ${nameLocked ? "disabled" : ""} style="${inp};${nameLocked ? "opacity:.55;cursor:not-allowed" : ""}" />${nameHelp}</label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Prénom<input id="p-first" value="${esc(me.firstName)}" autocomplete="given-name" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom (non affiché publiquement)<input id="p-last" value="${esc(me.lastName)}" autocomplete="family-name" style="${inp}" /></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Date de naissance<input id="p-birth" type="date" max="${maxBirthDate()}" value="${String(me.birthDate || "").slice(0, 10)}" style="${inp}" /></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Sexe<select id="p-gender" style="${inp}">${optionList(GENDERS, me.gender || "", "—")}</select></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Pays<select id="p-country" style="${inp}">${optionList(COUNTRIES.map((x): [string, string] => [x, x]), me.country || "", "—")}</select></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Quartier<input id="p-district" value="${esc(me.district)}" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Ville<input id="p-city" value="${esc(me.city)}" placeholder="Lomé" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Jeu favori<input id="p-game" value="${esc(me.favoriteGame)}" placeholder="EA FC 26" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Téléphone / WhatsApp<input id="p-phone" type="tel" value="${esc(me.phone)}" placeholder="+228 90 00 00 00" style="${inp}" /></label>
@@ -6655,6 +6664,10 @@ function pAuth(S: State) {
     <label style="${lbl};margin-top:14px">Nouveau mot de passe (6 caractères min.)<input id="a-pass" type="password" autocomplete="new-password" value="${kept("a-pass")}" placeholder="••••••" style="${inp}" /></label>
     <label style="${lbl};margin-top:14px">Confirme le mot de passe<input id="a-pass2" type="password" autocomplete="new-password" value="${kept("a-pass2")}" placeholder="••••••" style="${inp}" /></label>`;
 
+  const section = (title: string) => `<div class="form-section">${title}</div>`;
+  const pair = (x: string, y: string) => `<div class="grid2b form-pair">${x}${y}</div>`;
+  const optional = `<span style="color:var(--text-faint);font-weight:500">(facultatif)</span>`;
+  const selectField = (id: string, label: string, options: string) => `<label style="${lbl};margin-top:14px">${label}<select id="${id}" style="${inp}">${options}</select></label>`;
   // Inscription en deux temps : le rôle, puis le strict nécessaire. Ville, jeu, téléphone, club et
   // présentation se complètent ensuite dans le profil.
   const registerForm = step === 1 ? `
@@ -6662,12 +6675,21 @@ function pAuth(S: State) {
     <div style="margin-top:14px"><div style="${lbl};margin-bottom:8px">Étape 1 sur 2 · Je m'inscris en tant que</div><div style="display:flex;flex-direction:column;gap:10px">${roleBtns}</div></div>` : `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;color:var(--text-muted)"><span>Étape 2 sur 2 · <b style="color:var(--text)">${(roles[S.authRole] ?? roles.PLAYER)[0]}</b></span><button type="button" data-authstep="1" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12.5px;font-family:inherit">Changer</button></div>
     ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>` : ""}
-    <div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${textField("a-first", "Prénom", "given-name", "Kossi")}${textField("a-last", "Nom", "family-name", "Mensah")}</div>
-    <p style="color:var(--text-faint);font-size:11.5px;margin-top:6px">Ton nom et ton prénom ne sont pas affichés publiquement.</p>
+    ${section("Identité")}
+    ${pair(textField("a-first", "Prénom", "given-name", "Kossi"), textField("a-last", "Nom", "family-name", "Mensah"))}
+    ${pair(`<label style="${lbl};margin-top:14px">Date de naissance<input id="a-birth" type="date" autocomplete="bday" max="${maxBirthDate()}" value="${kept("a-birth")}" style="${inp}" /></label>`,
+      selectField("a-gender", `Sexe ${optional}`, optionList(GENDERS, AUTH_DRAFT["a-gender"] || "", "—")))}
+    <p style="color:var(--text-faint);font-size:11.5px;margin-top:6px">Ton identité n'est pas affichée publiquement. Dès 13 ans ; avant 16 ans, avec l'accord d'un parent.</p>
+    ${section("Contact et localisation")}
+    <label style="${lbl};margin-top:14px">Téléphone / WhatsApp<input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>
+    ${pair(selectField("a-country", `Pays ${optional}`, optionList(COUNTRIES.map((x): [string, string] => [x, x]), AUTH_DRAFT["a-country"] || "Togo")), textField("a-city", `Ville ${optional}`, "address-level2", "Lomé"))}
+    ${textField("a-district", `Quartier ${optional}`, "address-level3", "Bè-Kpota")}
+    ${section("Profil gamer")}
     ${textField("a-name", "Pseudo (nom de gameur)", "nickname", "Kossi K9")}
-    ${external ? "" : `<label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
+    ${pair(selectField("a-game", `Jeu favori ${optional}`, optionList((S.games ?? []).map((g: Detail): [string, string] => [g.name, g.name]), AUTH_DRAFT["a-game"] || "", "—")),
+      S.authRole === "PLAYER" ? selectField("a-club", `Club ${optional}`, optionList((S.publicClubs ?? []).filter((x: Detail) => x.joined).map((x: Detail): [string, string] => [x.id, x.city ? `${x.name} · ${x.city}` : x.name]), AUTH_DRAFT["a-club"] || "", "Aucun club")) : "<div></div>")}
+    ${external ? "" : `${section("Connexion")}<label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
     ${pwField("Mot de passe (6 caractères min.)", "new-password")}`}
-    ${S.authRole === "PLAYER" ? "" : `<label style="${lbl};margin-top:14px">Téléphone / WhatsApp <span style="color:var(--text-faint)">(optionnel)</span><input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>`}
     ${S.authRole === "ASSOCIATION" ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${ic(I.warn, 12)} Ton association sera examinée par l'équipe Miabe avant d'apparaître dans la liste des clubs. Tu valideras ensuite toi-même l'adhésion de tes joueurs depuis ton espace « Mon club ».</p>` : ""}
     ${S.authRole === "ORGANIZER" ? `<label style="${lbl};margin-top:14px">Présente ta demande <span style="color:var(--text-faint)">(quels jeux, quelle expérience… — examinée par l'équipe Miabe)</span><textarea id="a-orgnote" rows="3" placeholder="Ex : j'organise des LAN Tekken à Lomé depuis 2 ans…" style="${inp};resize:vertical">${escHtml(AUTH_DRAFT["a-orgnote"])}</textarea></label>
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${ic(I.warn, 12)} Un compte organisateur doit être validé par l'équipe Miabe avant de pouvoir créer un tournoi.</p>` : ""}`;
@@ -6723,6 +6745,11 @@ function playerDetailModal(S: State) {
     const rc = ROLE_COLOR[acc.role] || "var(--accent)";
     const accountCard = `<div style="border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:16px">
       ${infoRow("Email", escHtml(acc.email))}
+      ${infoRow("Nom et prénom", escHtml([acc.firstName, acc.lastName].filter(Boolean).join(" ")) || "—")}
+      ${infoRow("Téléphone", acc.phone ? escHtml(acc.phone) : "—")}
+      ${infoRow("Date de naissance", acc.birthDate ? new Date(acc.birthDate).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }) : "—")}
+      ${infoRow("Sexe", GENDERS.find(([v]) => v === acc.gender)?.[1] || "—")}
+      ${infoRow("Quartier, pays", escHtml([acc.district, acc.country].filter(Boolean).join(", ")) || "—")}
       ${infoRow("Rôle", `<span style="color:${rc};font-weight:800">${ROLE_LABEL[acc.role] || acc.role}</span>`)}
       ${infoRow("Points fidélité", String(acc.loyaltyPoints ?? 0))}
       ${infoRow("Membre du site depuis", new Date(acc.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }))}
@@ -8013,6 +8040,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     loadEvents();
     loadPublicClubs();
     fetch(`${API}/api/auth/oauth/providers`).then((r) => (r.ok ? r.json() : null)).then((o) => { if (o) setS((s) => ({ ...s, oauth: o })); }).catch(() => { /* boutons absents */ });
+    fetch(`${API}/api/games`).then((r) => (r.ok ? r.json() : null)).then((g) => { if (g) setS((s) => ({ ...s, games: s.games?.length ? s.games : g })); }).catch(() => { /* liste de jeux absente */ });
     fetch(`${API}/api/payments/config`).then((r) => (r.ok ? r.json() : null)).then((c) => { if (c) setS((s) => ({ ...s, payConfig: c })); }).catch(() => { /* API hors ligne */ });
     const q = new URLSearchParams(window.location.search);
     if (q.get("pay") !== "fedapay") return;
@@ -8319,6 +8347,8 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (S.authRole === "ASSOCIATION" && val("a-assocname").trim().length < 2) { setS((s) => ({ ...s, authError: "Indique le nom de l'association." })); return; }
       if (!displayName) { setS((s) => ({ ...s, authError: "Choisis un nom affiché (pseudo)." })); return; }
       if (!val("a-first").trim() || !val("a-last").trim()) { setS((s) => ({ ...s, authError: "Indique ton prénom et ton nom." })); return; }
+      if (!val("a-birth")) { setS((s) => ({ ...s, authError: "Indique ta date de naissance." })); return; }
+      if (val("a-phone").replace(/\D/g, "").length < 8) { setS((s) => ({ ...s, authError: "Indique un numéro de téléphone ou WhatsApp valide." })); return; }
       if (!external && password.length < 6) { setS((s) => ({ ...s, authError: "Mot de passe : au moins 6 caractères." })); return; }
     }
     setS((s) => ({ ...s, authBusy: true, authError: "" }));
@@ -8327,7 +8357,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(isLogin
           ? { email, password, ...(S.oauthMode === "link" && S.oauthTicket ? { linkTicket: S.oauthTicket } : {}) }
-          : { ...(external ? { oauthTicket: external } : { email, password }), firstName: val("a-first").trim(), lastName: val("a-last").trim(), displayName, role: S.authRole, ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim() } : {}), ...(S.authRole !== "PLAYER" ? { phone: val("a-phone").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
+          : { ...(external ? { oauthTicket: external } : { email, password }), firstName: val("a-first").trim(), lastName: val("a-last").trim(), displayName, role: S.authRole, birthDate: val("a-birth"), phone: val("a-phone").trim(), gender: val("a-gender"), country: val("a-country"), city: val("a-city").trim(), district: val("a-district").trim(), favoriteGame: val("a-game"), ...(S.authRole === "PLAYER" && val("a-club") ? { clubId: val("a-club") } : {}), ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
       });
       const data = await r.json();
       if (!r.ok) { setS((s) => ({ ...s, authBusy: false, authError: data.message || "Échec de la connexion." })); return; }
@@ -9608,7 +9638,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const displayName = val("p-name").trim();
     // Le pseudo n'est envoyé que s'il a vraiment changé — l'API le plafonne à 1x/mois, pas
     // question de déclencher ce contrôle à chaque sauvegarde d'un autre champ du profil.
-    const body: Record<string, unknown> = { firstName: val("p-first"), lastName: val("p-last"), city: val("p-city"), favoriteGame: val("p-game"), phone: val("p-phone"), bio: val("p-bio") };
+    const body: Record<string, unknown> = { birthDate: val("p-birth"), gender: val("p-gender"), country: val("p-country"), district: val("p-district"), firstName: val("p-first"), lastName: val("p-last"), city: val("p-city"), favoriteGame: val("p-game"), phone: val("p-phone"), bio: val("p-bio") };
     if (displayName && displayName !== me.displayName) body.displayName = displayName;
     try {
       const r = await fetch(`${API}/api/users/me`, {

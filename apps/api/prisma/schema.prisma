@@ -80,6 +80,10 @@ model User {
   // Identité civile, distincte du pseudo : vue seulement par l'équipe et les organisateurs validés.
   firstName           String?
   lastName            String?
+  birthDate           DateTime?
+  gender              String? // 'F' | 'M'
+  country             String?
+  district            String? // quartier
   googleId            String?              @unique
   discordId           String?              @unique
   displayNameChangedAt DateTime? // dernier renommage — le pseudo n'est modifiable qu'1x/30 jours (voir UsersService.updateMe)

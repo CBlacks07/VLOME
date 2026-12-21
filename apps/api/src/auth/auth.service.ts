@@ -1,3 +1,4 @@
+import { parseBirthDate, parsePhone } from './profile-fields';
 import { authorizeUrl, fetchProfile, oauthSecret, Provider, providerEnabled } from './oauth';
 import { BadRequestException, ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -38,7 +39,7 @@ export class AuthService implements OnModuleInit {
     return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, organizerStatus: u.organizerStatus, clubStatus: u.clubStatus, clubRequested: u.clubRequested ?? null, clubBlocking: !!u.clubBlocking, avatarUrl: u.avatarUrl ?? null };
   }
 
-  async register(dto: { firstName?: string; lastName?: string; oauthTicket?: string; email?: string; password?: string; displayName?: string; role?: string; city?: string; favoriteGame?: string; phone?: string; clubId?: string; associationName?: string; website?: string; description?: string; organizerNote?: string }) {
+  async register(dto: { birthDate?: string; gender?: string; country?: string; district?: string; firstName?: string; lastName?: string; oauthTicket?: string; email?: string; password?: string; displayName?: string; role?: string; city?: string; favoriteGame?: string; phone?: string; clubId?: string; associationName?: string; website?: string; description?: string; organizerNote?: string }) {
     const external = dto.oauthTicket ? this.readTicket(dto.oauthTicket, 'signup') : null;
     const email = external ? external.email! : (dto.email || '').trim().toLowerCase();
     // Sans mot de passe saisi (inscription Google / Discord) : une valeur aléatoire ; « Mot de passe oublié » permet d'en choisir un.
@@ -48,22 +49,27 @@ export class AuthService implements OnModuleInit {
     }
     const identity = { firstName: (dto.firstName || '').trim(), lastName: (dto.lastName || '').trim() };
     if (!identity.firstName || !identity.lastName) throw new BadRequestException('Indique ton prénom et ton nom.');
+    const phone = parsePhone(dto.phone);
+    const details = {
+      birthDate: parseBirthDate(dto.birthDate), gender: dto.gender || null,
+      country: (dto.country || '').trim() || null, district: (dto.district || '').trim() || null,
+    };
     const linked = external ? { [`${external.p}Id`]: external.pid } : {};
     const exists = await this.prisma.user.findUnique({ where: { email } });
     if (exists) throw new ConflictException('Cet email est déjà utilisé.');
     const passwordHash = await bcrypt.hash(password, 10);
     const role = dto.role === 'ORGANIZER' ? 'ORGANIZER' : dto.role === 'ASSOCIATION' ? 'ASSOCIATION' : 'PLAYER'; // ADMIN jamais auto-attribué
     // Compte association : il pilote un club (créé ici, en attente de validation par l'équipe Miabe).
-    if (role === 'ASSOCIATION') return this.registerAssociation(dto, email, passwordHash, { ...identity, ...linked });
+    if (role === 'ASSOCIATION') return this.registerAssociation({ ...dto, phone }, email, passwordHash, { ...identity, ...details, ...linked });
     // Joueur : le club se CHOISIT dans la liste des clubs validés ; c'est l'association du club qui valide l'adhésion.
     const chosenClub = role === 'PLAYER' && dto.clubId ? await this.prisma.club.findFirst({ where: { id: dto.clubId, status: 'APPROVED', ownerId: { not: null } }, select: { id: true, name: true } }) : null;
     if (role === 'PLAYER' && dto.clubId && !chosenClub) throw new BadRequestException('Club introuvable : choisis un club de la liste.');
     const u = await this.prisma.user.create({
       data: {
-        email, passwordHash, displayName: (dto.displayName || '').trim() || email.split('@')[0], role, ...identity, ...linked,
+        email, passwordHash, displayName: (dto.displayName || '').trim() || email.split('@')[0], role, ...identity, ...details, ...linked,
         city: (dto.city || '').trim() || null,
         favoriteGame: (dto.favoriteGame || '').trim() || null,
-        phone: (dto.phone || '').trim() || null,
+        phone,
         // Un compte ORGANIZER doit être validé par l'admin avant de pouvoir créer un tournoi
         // (voir TournamentsService.create) — la demande peut être accompagnée d'une note.
         ...(role === 'ORGANIZER' ? { organizerStatus: 'PENDING', organizerNote: (dto.organizerNote || '').trim() || null } : {}),
@@ -75,7 +81,7 @@ export class AuthService implements OnModuleInit {
   }
 
   /** Inscription d'une association : compte ASSOCIATION + son club en attente de validation par l'équipe Miabe. */
-  private async registerAssociation(dto: { displayName?: string; city?: string; phone?: string; associationName?: string; website?: string; description?: string }, email: string, passwordHash: string, extra: Record<string, string>) {
+  private async registerAssociation(dto: { displayName?: string; city?: string; phone?: string; associationName?: string; website?: string; description?: string }, email: string, passwordHash: string, extra: Record<string, unknown>) {
     const name = (dto.associationName || '').trim();
     if (name.length < 2) throw new BadRequestException("Indique le nom de l'association.");
     const website = (dto.website || '').trim();

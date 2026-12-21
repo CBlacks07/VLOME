@@ -1,3 +1,4 @@
+import { cleanDisciplines } from './disciplines';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
@@ -55,8 +56,8 @@ export class AssociationsService {
     return club;
   }
 
-  private toProfile(c: { id: string; name: string; slug: string | null; city: string | null; logoUrl: string | null; website: string | null; description: string | null; contactEmail: string | null; status: string }) {
-    return { id: c.id, name: c.name, slug: c.slug, city: c.city, logoUrl: c.logoUrl, website: c.website, description: c.description, contactEmail: c.contactEmail, status: c.status };
+  private toProfile(c: { id: string; name: string; slug: string | null; city: string | null; logoUrl: string | null; website: string | null; description: string | null; contactEmail: string | null; status: string; disciplines?: string[] }) {
+    return { disciplines: c.disciplines ?? [], id: c.id, name: c.name, slug: c.slug, city: c.city, logoUrl: c.logoUrl, website: c.website, description: c.description, contactEmail: c.contactEmail, status: c.status };
   }
 
   /** Espace « Mon club » : profil, demandes, invitations, membres, anciens membres. */
@@ -74,6 +75,7 @@ export class AssociationsService {
       where: { id: club.id },
       data: {
         ...(dto.city !== undefined ? { city: clean(dto.city) } : {}),
+        ...(dto.disciplines !== undefined ? { disciplines: cleanDisciplines(dto.disciplines) } : {}),
         ...(dto.logoUrl !== undefined ? { logoUrl: clean(dto.logoUrl) } : {}),
         ...(website !== undefined ? { website } : {}),
         ...(dto.description !== undefined ? { description: clean(dto.description) } : {}),
@@ -182,7 +184,7 @@ export class AssociationsService {
         where: { id: targetId },
         data: {
           ownerId: target.ownerId ?? source.ownerId, city: target.city ?? source.city, logoUrl: target.logoUrl ?? source.logoUrl,
-          website: target.website ?? source.website, description: target.description ?? source.description, contactEmail: target.contactEmail ?? source.contactEmail,
+          website: target.website ?? source.website, disciplines: cleanDisciplines([...(target.disciplines ?? []), ...(source.disciplines ?? [])]), description: target.description ?? source.description, contactEmail: target.contactEmail ?? source.contactEmail,
         },
       });
       await tx.club.delete({ where: { id: sourceId } });
@@ -286,7 +288,7 @@ export class AssociationsService {
       id: t.id, name: t.name, game: t.game, status: t.status, date: t.date, place: t.place, imageUrl: t.imageUrl, organizedByClub,
     });
     return {
-      club: { name: club.name, slug: club.slug, city: club.city, logoUrl: club.logoUrl, website: club.website, description: club.description },
+      club: { name: club.name, slug: club.slug, city: club.city, logoUrl: club.logoUrl, website: club.website, description: club.description, disciplines: club.disciplines },
       stats: { members: players.length, organized: organized.length },
       members: ranked.map((p, i) => ({ rank: i + 1, avatarUrl: p.user?.avatarUrl ?? null, name: p.name, city: p.city, points: p.points, wins: p.wins, matches: p.matches })),
       tournaments: [...organized.map((t) => toCard(t, true)), ...played.filter((t) => !organizedIds.has(t.id)).map((t) => toCard(t, false))],

@@ -1,3 +1,4 @@
+import { cleanDisciplines } from '../associations/disciplines';
 import { parseBirthDate, parsePhone } from './profile-fields';
 import { authorizeUrl, fetchProfile, oauthSecret, Provider, providerEnabled } from './oauth';
 import { BadRequestException, ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
@@ -39,7 +40,7 @@ export class AuthService implements OnModuleInit {
     return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, organizerStatus: u.organizerStatus, clubStatus: u.clubStatus, clubRequested: u.clubRequested ?? null, clubBlocking: !!u.clubBlocking, avatarUrl: u.avatarUrl ?? null };
   }
 
-  async register(dto: { birthDate?: string; gender?: string; country?: string; district?: string; firstName?: string; lastName?: string; oauthTicket?: string; email?: string; password?: string; displayName?: string; role?: string; city?: string; favoriteGame?: string; phone?: string; clubId?: string; associationName?: string; website?: string; description?: string; organizerNote?: string }) {
+  async register(dto: { disciplines?: string[]; birthDate?: string; gender?: string; country?: string; district?: string; firstName?: string; lastName?: string; oauthTicket?: string; email?: string; password?: string; displayName?: string; role?: string; city?: string; favoriteGame?: string; phone?: string; clubId?: string; associationName?: string; website?: string; description?: string; organizerNote?: string }) {
     const external = dto.oauthTicket ? this.readTicket(dto.oauthTicket, 'signup') : null;
     const email = external ? external.email! : (dto.email || '').trim().toLowerCase();
     // Sans mot de passe saisi (inscription Google / Discord) : une valeur aléatoire ; « Mot de passe oublié » permet d'en choisir un.
@@ -81,7 +82,7 @@ export class AuthService implements OnModuleInit {
   }
 
   /** Inscription d'une association : compte ASSOCIATION + son club en attente de validation par l'équipe Miabe. */
-  private async registerAssociation(dto: { displayName?: string; city?: string; phone?: string; associationName?: string; website?: string; description?: string }, email: string, passwordHash: string, extra: Record<string, unknown>) {
+  private async registerAssociation(dto: { disciplines?: string[]; displayName?: string; city?: string; phone?: string; associationName?: string; website?: string; description?: string }, email: string, passwordHash: string, extra: Record<string, unknown>) {
     const name = (dto.associationName || '').trim();
     if (name.length < 2) throw new BadRequestException("Indique le nom de l'association.");
     const website = (dto.website || '').trim();
@@ -95,7 +96,7 @@ export class AuthService implements OnModuleInit {
         data: { email, passwordHash, ...extra, displayName: (dto.displayName || '').trim() || name, role: 'ASSOCIATION', city: (dto.city || '').trim() || null, phone: (dto.phone || '').trim() || null },
       });
       await tx.club.create({
-        data: { name, slug, status: 'PENDING', city: (dto.city || '').trim() || null, website: website || null, description: (dto.description || '').trim() || null, contactEmail: email, ownerId: user.id },
+        data: { name, slug, status: 'PENDING', disciplines: cleanDisciplines(dto.disciplines), city: (dto.city || '').trim() || null, website: website || null, description: (dto.description || '').trim() || null, contactEmail: email, ownerId: user.id },
       });
       return user;
     });

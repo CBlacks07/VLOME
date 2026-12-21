@@ -228,6 +228,7 @@ model Club {
   // Association propriétaire : son compte (rôle ASSOCIATION) valide les adhésions et récupère les codes d'intégration.
   slug         String?  @unique // adresse publique (pages et widgets embarqués)
   status       String   @default("APPROVED") // 'PENDING' (association à valider par l'admin) | 'APPROVED' | 'REJECTED'
+  disciplines  String[] @default([]) // jeux / disciplines pratiqués
   website      String?
   description  String?
   contactEmail String?

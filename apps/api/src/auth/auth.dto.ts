@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class LoginDto {
   // Adresse e-mail OU pseudo (nom affiché) — le champ garde le nom « email » pour rester compatible
@@ -134,4 +134,12 @@ export class RegisterDto {
   @IsString()
   @MaxLength(500)
   organizerNote?: string;
+
+  // Compte association : disciplines pratiquées par le club.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  disciplines?: string[];
 }

@@ -19,7 +19,7 @@ export class UsersService {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
-        id: true, email: true, displayName: true, displayNameChangedAt: true, role: true,
+        id: true, email: true, displayName: true, firstName: true, lastName: true, displayNameChangedAt: true, role: true,
         bio: true, avatarUrl: true, city: true, favoriteGame: true, phone: true, createdAt: true, loyaltyPoints: true,
         organizerStatus: true, organizerNote: true, organizerMaxTournaments: true, organizerMaxPlayers: true,
         clubRequested: true, clubStatus: true, clubBlocking: true,
@@ -104,6 +104,8 @@ export class UsersService {
       data.displayName = name;
       data.displayNameChangedAt = new Date();
     }
+    if (dto.firstName !== undefined) data.firstName = dto.firstName.trim() || null;
+    if (dto.lastName !== undefined) data.lastName = dto.lastName.trim() || null;
     if (dto.bio !== undefined) data.bio = dto.bio.trim() || null;
     if (dto.city !== undefined) data.city = dto.city.trim() || null;
     if (dto.favoriteGame !== undefined) data.favoriteGame = dto.favoriteGame.trim() || null;

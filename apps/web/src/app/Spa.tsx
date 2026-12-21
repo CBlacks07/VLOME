@@ -142,6 +142,7 @@ type State = {
   shareTarget: { url: string; title: string; copied?: boolean } | null; // fenêtre de partage (lien public d'un tournoi/événement)
   evShow: { event: Detail; states: Record<string, Detail> } | null; // écran de diffusion d'un événement
   user: AuthUser | null; authTab: "login" | "register" | "forgot" | "reset"; authBusy: boolean; authError: string; authNotice: string; resetToken: string; authRole: string; authStep?: number; authShowPw?: boolean;
+  oauth?: { google: boolean; discord: boolean }; oauthTicket?: string; oauthMode?: "signup" | "link"; oauthEmail?: string;
   q: string;
   openId: string | null; detail: Detail | null; detailBusy: boolean; editing: boolean;
   admin: { overview: Detail; users: Detail[]; news: Detail[]; products: Detail[]; orders: Detail[]; payments: Detail[]; creditPurchases: Detail[]; organizers: Detail[] } | null;
@@ -291,6 +292,10 @@ const dlInput = (iso?: string | null) => (iso ? iso.slice(0, 16) : "");
 const dlIso = (v?: string) => (v ? `${v}:00.000Z` : "");
 const dlPassed = (iso?: string | null) => !!iso && Date.parse(iso) <= Date.now();
 /** Compte à rebours jusqu'à la fin des inscriptions (chiffres mis à jour chaque seconde, voir data-paydeadline). */
+/** Joueur d'une liste de gestion : nom et prénom, avec le pseudo entre parenthèses dessous (le pseudo seul sinon). */
+function pickName(p: Detail): string {
+  return p.fullName ? `<span class="pick-name">${escHtml(p.fullName)}<small>(${escHtml(p.name)})</small></span>` : `<span class="pick-name">${escHtml(p.name)}</span>`;
+}
 function regCountdown(iso?: string | null, side: "center" | "left" = "center"): string {
   if (!iso) return "";
   const end = Date.parse(iso);
@@ -1317,8 +1322,8 @@ function setupConfigCard(S: State, t: Detail): string {
     const roster: Detail[] = S.roster ?? [];
     const chips = roster.map((p: Detail) => {
       const taken = have.has(String(p.name).toLowerCase());
-      const inner = `<i></i><span class="pick-name">${escHtml(p.name)}</span>${p.clubName ? `<span class="pick-club">${escHtml(p.clubName)}</span>` : ""}`;
-      const search = escAttr(`${p.name} ${p.clubName || ""} ${p.city || ""}`.toLowerCase());
+      const inner = `<i></i>${pickName(p)}${p.clubName ? `<span class="pick-club">${escHtml(p.clubName)}</span>` : ""}`;
+      const search = escAttr(`${p.name} ${p.fullName || ""} ${p.clubName || ""} ${p.city || ""}`.toLowerCase());
       if (taken) return `<span class="pick taken" title="Déjà inscrit" data-search="${search}" data-takenrow="1">${inner}</span>`;
       return `<button type="button" class="pick" data-cfgpick="${escAttr(`${p.name}|${p.clubName || ""}`)}" data-search="${search}">${inner}</button>`;
     }).join("");
@@ -1569,10 +1574,10 @@ function wizParticipantsStep(S: State) {
   const inList = (nm: string) => d.players.some((p) => p.split("@")[0].trim().toLowerCase() === nm.toLowerCase());
   const selCount = fullRoster.filter((p: Detail) => inList(p.name)).length;
   const q = S.wizRosterSearch.trim().toLowerCase();
-  const roster = q ? fullRoster.filter((p: Detail) => `${p.name} ${p.clubName || ""} ${p.city || ""}`.toLowerCase().includes(q)) : fullRoster;
+  const roster = q ? fullRoster.filter((p: Detail) => `${p.name} ${p.fullName || ""} ${p.clubName || ""} ${p.city || ""}`.toLowerCase().includes(q)) : fullRoster;
   const chip = (p: Detail) => {
     const on = inList(p.name);
-    return `<button type="button" class="pick" data-on="${on ? "1" : ""}" data-wiztoggleroster="${escAttr(p.name)}|${escAttr(p.clubName || "")}"><i></i><span class="pick-name">${escHtml(p.name)}</span></button>`;
+    return `<button type="button" class="pick" data-on="${on ? "1" : ""}" data-wiztoggleroster="${escAttr(p.name)}|${escAttr(p.clubName || "")}"><i></i>${pickName(p)}</button>`;
   };
   // Regroupe par club (« Sans club » toujours en dernier) pour repérer vite une équipe entière.
   const byClub = new Map<string, Detail[]>();
@@ -2676,6 +2681,8 @@ function profileEditor(S: State) {
     <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">Mon profil</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom affiché<input id="p-name" value="${esc(me.displayName)}" ${nameLocked ? "disabled" : ""} style="${inp};${nameLocked ? "opacity:.55;cursor:not-allowed" : ""}" />${nameHelp}</label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Prénom<input id="p-first" value="${esc(me.firstName)}" autocomplete="given-name" style="${inp}" /></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom (non affiché publiquement)<input id="p-last" value="${esc(me.lastName)}" autocomplete="family-name" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Ville<input id="p-city" value="${esc(me.city)}" placeholder="Lomé" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Jeu favori<input id="p-game" value="${esc(me.favoriteGame)}" placeholder="EA FC 26" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Téléphone / WhatsApp<input id="p-phone" type="tel" value="${esc(me.phone)}" placeholder="+228 90 00 00 00" style="${inp}" /></label>
@@ -3704,7 +3711,8 @@ function playerSheet(S: State): string {
   const e = S.rosterEdit!;
   const clubs: Detail[] = S.clubs ?? [];
   const lbl = "display:block;font-size:12px;color:var(--text-muted);font-weight:600;margin-top:12px";
-  const form = `<label style="${lbl}">Nom<input id="ro-name" data-draft="1" value="${escAttr(e.name)}" placeholder="Nom du joueur" style="${adminInp}" /></label>
+  const form = `<label style="${lbl}">Pseudo<input id="ro-name" data-draft="1" value="${escAttr(e.name)}" placeholder="Pseudo du joueur" style="${adminInp}" /></label>
+    <label style="${lbl}">Nom et prénom<input id="ro-full" data-draft="1" value="${escAttr(e.fullName)}" placeholder="Facultatif" style="${adminInp}" /></label>
     <label style="${lbl}">Ville<input id="ro-city" data-draft="1" value="${escAttr(e.city)}" placeholder="Lomé, Kara…" style="${adminInp}" /></label>
     <label style="${lbl}">Club<select id="ro-club" style="${adminInp}"><option value="">— Sans club —</option>${clubs.map((c: Detail) => `<option value="${c.id}" ${e.clubId === c.id ? "selected" : ""}>${escAttr(c.name)}</option>`).join("")}</select></label>
     <div style="display:flex;gap:10px;margin-top:16px">${primaryBtn(`data-rostersave="${e.id || "new"}"`, e.id ? "Enregistrer" : "Ajouter")}</div>`;
@@ -6628,7 +6636,12 @@ function pAuth(S: State) {
       <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${t2[1]}</div></button>`;
   }).join("");
 
+  const external = S.oauthMode === "signup" && !!S.oauthTicket;
+  const socialBtn = (p: "google" | "discord", label: string) => S.oauth?.[p] ? `<a class="oauth-btn" href="${API}/api/auth/oauth/${p}">${label}</a>` : "";
+  const social = (verb: string) => (S.oauth?.google || S.oauth?.discord) && !S.oauthTicket ? `<div class="oauth-row">${socialBtn("google", `${verb} avec Google`)}${socialBtn("discord", `${verb} avec Discord`)}</div><div class="oauth-sep"><span>ou avec ton e-mail</span></div>` : "";
+  const textField = (id: string, label: string, autocomplete: string, placeholder: string) => `<label style="${lbl};margin-top:14px">${label}<input id="${id}" autocomplete="${autocomplete}" value="${kept(id)}" placeholder="${placeholder}" style="${inp}" /></label>`;
   const loginForm = `
+    ${S.oauthMode === "link" && S.oauthTicket ? `<div class="oauth-note">Un compte existe déjà avec <b>${escHtml(S.oauthEmail)}</b>. Entre son mot de passe une fois pour le relier.</div>` : social("Se connecter")}
     <label style="${lbl};margin-top:14px">Email ou pseudo<input id="a-email" type="text" autocapitalize="none" autocomplete="username" value="${kept("a-email")}" placeholder="toi@exemple.com ou ton pseudo" style="${inp}" /></label>
     ${pwField("Mot de passe", "current-password")}
     <div style="text-align:right;margin-top:8px"><button data-auth-tab="forgot" style="background:none;border:0;color:var(--text-muted);font-weight:600;cursor:pointer;font-size:12px;font-family:inherit;text-decoration:underline">Mot de passe oublié ?</button></div>`;
@@ -6645,12 +6658,15 @@ function pAuth(S: State) {
   // Inscription en deux temps : le rôle, puis le strict nécessaire. Ville, jeu, téléphone, club et
   // présentation se complètent ensuite dans le profil.
   const registerForm = step === 1 ? `
+    ${external ? `<div class="oauth-note">Compte vérifié : <b>${escHtml(S.oauthEmail)}</b>. Il reste à compléter ton profil.</div>` : social("Continuer")}
     <div style="margin-top:14px"><div style="${lbl};margin-bottom:8px">Étape 1 sur 2 · Je m'inscris en tant que</div><div style="display:flex;flex-direction:column;gap:10px">${roleBtns}</div></div>` : `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;color:var(--text-muted)"><span>Étape 2 sur 2 · <b style="color:var(--text)">${(roles[S.authRole] ?? roles.PLAYER)[0]}</b></span><button type="button" data-authstep="1" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12.5px;font-family:inherit">Changer</button></div>
     ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>` : ""}
-    <label style="${lbl};margin-top:14px">Pseudo (nom affiché)<input id="a-name" autocomplete="nickname" value="${kept("a-name")}" placeholder="Kossi K9" style="${inp}" /></label>
-    <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
-    ${pwField("Mot de passe (6 caractères min.)", "new-password")}
+    <div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${textField("a-first", "Prénom", "given-name", "Kossi")}${textField("a-last", "Nom", "family-name", "Mensah")}</div>
+    <p style="color:var(--text-faint);font-size:11.5px;margin-top:6px">Ton nom et ton prénom ne sont pas affichés publiquement.</p>
+    ${textField("a-name", "Pseudo (nom de jeu)", "nickname", "Kossi K9")}
+    ${external ? "" : `<label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
+    ${pwField("Mot de passe (6 caractères min.)", "new-password")}`}
     ${S.authRole === "PLAYER" ? "" : `<label style="${lbl};margin-top:14px">Téléphone / WhatsApp <span style="color:var(--text-faint)">(optionnel)</span><input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>`}
     ${S.authRole === "ASSOCIATION" ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${ic(I.warn, 12)} Ton association sera examinée par l'équipe Miabe avant d'apparaître dans la liste des clubs. Tu valideras ensuite toi-même l'adhésion de tes joueurs depuis ton espace « Mon club ».</p>` : ""}
     ${S.authRole === "ORGANIZER" ? `<label style="${lbl};margin-top:14px">Présente ta demande <span style="color:var(--text-faint)">(quels jeux, quelle expérience… — examinée par l'équipe Miabe)</span><textarea id="a-orgnote" rows="3" placeholder="Ex : j'organise des LAN Tekken à Lomé depuis 2 ans…" style="${inp};resize:vertical">${escHtml(AUTH_DRAFT["a-orgnote"])}</textarea></label>
@@ -7431,7 +7447,7 @@ function eventCard(ev: Detail, deadline = 0): string {
 }
 
 /** Les saisies d'une fiche ne doivent pas réapparaître dans la suivante. */
-function clearSheetDrafts() { for (const k of ["ro-name", "ro-city", "cl-name", "cl-city", "cd-search"]) delete REPORT_DRAFT[k]; }
+function clearSheetDrafts() { for (const k of ["ro-name", "ro-full", "ro-city", "cl-name", "cl-city", "cd-search"]) delete REPORT_DRAFT[k]; }
 
 /** Filtre la fenêtre des inscriptions en attente, directement dans la page (le champ garde le curseur). */
 function filterPending(query: string) {
@@ -7996,6 +8012,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     }
     loadEvents();
     loadPublicClubs();
+    fetch(`${API}/api/auth/oauth/providers`).then((r) => (r.ok ? r.json() : null)).then((o) => { if (o) setS((s) => ({ ...s, oauth: o })); }).catch(() => { /* boutons absents */ });
     fetch(`${API}/api/payments/config`).then((r) => (r.ok ? r.json() : null)).then((c) => { if (c) setS((s) => ({ ...s, payConfig: c })); }).catch(() => { /* API hors ligne */ });
     const q = new URLSearchParams(window.location.search);
     if (q.get("pay") !== "fedapay") return;
@@ -8278,32 +8295,46 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     } catch { setS((s) => ({ ...s, authBusy: false, authError: "API injoignable." })); }
   }
 
+  async function oauthLogin(token: string) {
+    try {
+      const r = await fetch(`${API}/api/auth/oauth/session`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      const data = await r.json();
+      if (!r.ok) { setS((s) => ({ ...s, page: "auth", authTab: "login", authError: data.message || "La connexion n'a pas abouti." })); return; }
+      localStorage.setItem("vlome_token", data.token);
+      localStorage.setItem("vlome_user", JSON.stringify(data.user));
+      setS((s) => ({ ...s, user: data.user, page: "profil", me: null, myRegs: null, myOrders: null, myTourns: null, myResults: null, admin: null }));
+      loadRegIds();
+    } catch { setS((s) => ({ ...s, page: "auth", authTab: "login", authError: "API injoignable." })); }
+  }
+
   async function submitAuth() {
     const val = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value ?? "";
     const email = val("a-email").trim(), password = val("a-pass"), displayName = val("a-name").trim() || (S.authRole === "ASSOCIATION" ? val("a-assocname").trim() : "");
     const isLogin = S.authTab === "login";
     if (S.authTab === "forgot") { await submitForgot(email); return; }
     if (S.authTab === "reset") { await submitReset(password, val("a-pass2")); return; }
-    if (!email || !password) { setS((s) => ({ ...s, authError: isLogin ? "Email (ou pseudo) et mot de passe requis." : "Email et mot de passe requis." })); return; }
+    const external = !isLogin && S.oauthMode === "signup" ? S.oauthTicket : undefined;
+    if (!external && (!email || !password)) { setS((s) => ({ ...s, authError: isLogin ? "Email (ou pseudo) et mot de passe requis." : "Email et mot de passe requis." })); return; }
     if (!isLogin) {
       if (S.authRole === "ASSOCIATION" && val("a-assocname").trim().length < 2) { setS((s) => ({ ...s, authError: "Indique le nom de l'association." })); return; }
       if (!displayName) { setS((s) => ({ ...s, authError: "Choisis un nom affiché (pseudo)." })); return; }
-      if (password.length < 6) { setS((s) => ({ ...s, authError: "Mot de passe : au moins 6 caractères." })); return; }
+      if (!val("a-first").trim() || !val("a-last").trim()) { setS((s) => ({ ...s, authError: "Indique ton prénom et ton nom." })); return; }
+      if (!external && password.length < 6) { setS((s) => ({ ...s, authError: "Mot de passe : au moins 6 caractères." })); return; }
     }
     setS((s) => ({ ...s, authBusy: true, authError: "" }));
     try {
       const r = await fetch(`${API}/api/auth/${isLogin ? "login" : "register"}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(isLogin
-          ? { email, password }
-          : { email, password, displayName, role: S.authRole, ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim() } : {}), ...(S.authRole !== "PLAYER" ? { phone: val("a-phone").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
+          ? { email, password, ...(S.oauthMode === "link" && S.oauthTicket ? { linkTicket: S.oauthTicket } : {}) }
+          : { ...(external ? { oauthTicket: external } : { email, password }), firstName: val("a-first").trim(), lastName: val("a-last").trim(), displayName, role: S.authRole, ...(S.authRole === "ASSOCIATION" ? { associationName: val("a-assocname").trim() } : {}), ...(S.authRole !== "PLAYER" ? { phone: val("a-phone").trim() } : {}), organizerNote: val("a-orgnote").trim() }),
       });
       const data = await r.json();
       if (!r.ok) { setS((s) => ({ ...s, authBusy: false, authError: data.message || "Échec de la connexion." })); return; }
       localStorage.setItem("vlome_token", data.token);
       localStorage.setItem("vlome_user", JSON.stringify(data.user));
       clearAuthDraft();
-      setS((s) => ({ ...s, authBusy: false, authStep: 1, authShowPw: false, user: data.user, page: "profil", me: null, myRegs: null, myOrders: null, myTourns: null, myResults: null, admin: null }));
+      setS((s) => ({ ...s, authBusy: false, authStep: 1, authShowPw: false, oauthTicket: undefined, oauthMode: undefined, user: data.user, page: "profil", me: null, myRegs: null, myOrders: null, myTourns: null, myResults: null, admin: null }));
       window.scrollTo({ top: 0 });
       loadRegIds();
     } catch {
@@ -9468,7 +9499,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const val = (x: string) => (document.getElementById(x) as HTMLInputElement | HTMLSelectElement | null)?.value ?? "";
     const name = val("ro-name").trim();
     if (!name) { alert("Le nom est requis."); return; }
-    const body = { name, city: val("ro-city").trim(), clubId: val("ro-club") || undefined };
+    const body = { name, fullName: val("ro-full").trim(), city: val("ro-city").trim(), clubId: val("ro-club") || undefined };
     if (id === "new") rosterAct(`${API}/api/roster`, "POST", body);
     else rosterAct(`${API}/api/roster/${id}`, "PATCH", body);
   }
@@ -9577,7 +9608,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const displayName = val("p-name").trim();
     // Le pseudo n'est envoyé que s'il a vraiment changé — l'API le plafonne à 1x/mois, pas
     // question de déclencher ce contrôle à chaque sauvegarde d'un autre champ du profil.
-    const body: Record<string, unknown> = { city: val("p-city"), favoriteGame: val("p-game"), phone: val("p-phone"), bio: val("p-bio") };
+    const body: Record<string, unknown> = { firstName: val("p-first"), lastName: val("p-last"), city: val("p-city"), favoriteGame: val("p-game"), phone: val("p-phone"), bio: val("p-bio") };
     if (displayName && displayName !== me.displayName) body.displayName = displayName;
     try {
       const r = await fetch(`${API}/api/users/me`, {
@@ -10428,6 +10459,24 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     if (h.startsWith("#evshow=")) { const id = h.slice(8); setS((s) => ({ ...s, page: "evshow", openEventId: id, evShow: null })); loadEvShow(id); return; }
     if (h.startsWith("#joueur=")) { const [nm, uid] = h.slice(8).split("~"); openPlayerProfile(decodeURIComponent(nm), uid || undefined); return; }
     if (h === "#creer") { setS((s) => ({ ...s, page: "tournois", creating: true })); return; }
+    // Retour de Google / Discord (voir /api/auth/oauth). Le jeton quitte aussitôt la barre d'adresse.
+    if (h.startsWith("#oauth")) {
+      history.replaceState(history.state, "", window.location.pathname);
+      const [kind, raw] = h.slice(1).split("=");
+      if (kind === "oauth" && raw) { void oauthLogin(raw); return; }
+      if (kind === "oauthnew" || kind === "oauthlink") {
+        // Contenu du jeton lu seulement pour préremplir le formulaire : c'est l'API qui le vérifie.
+        let claims: Detail = {};
+        try { claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); } catch { /* jeton illisible : l'API le refusera */ }
+        clearAuthDraft();
+        AUTH_DRAFT["a-email"] = claims.email || "";
+        if (kind === "oauthnew") { AUTH_DRAFT["a-first"] = claims.firstName || ""; AUTH_DRAFT["a-last"] = claims.lastName || ""; AUTH_DRAFT["a-name"] = claims.pseudo || ""; }
+        setS((s) => ({ ...s, page: "auth", authTab: kind === "oauthnew" ? "register" : "login", authStep: 1, oauthTicket: raw, oauthMode: kind === "oauthnew" ? "signup" : "link", oauthEmail: claims.email || "", authError: "", authNotice: "" }));
+        return;
+      }
+      setS((s) => ({ ...s, page: "auth", authTab: "login", authError: "La connexion n'a pas abouti. Réessaie, ou utilise ton e-mail et ton mot de passe." }));
+      return;
+    }
     // Lien reçu par e-mail : #reset=<jeton> ouvre directement le choix du nouveau mot de passe.
     if (h.startsWith("#reset=")) {
       const token = decodeURIComponent(h.slice(7));

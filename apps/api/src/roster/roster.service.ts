@@ -18,21 +18,34 @@ import { ClubDto, GameDto, RosterPlayerDto } from './roster.dto';
 export class RosterService {
   constructor(private prisma: PrismaService, private users: UsersService, private tournaments: TournamentsService, private membership: MembershipService, private associations: AssociationsService) {}
 
-  private toPlayerDto(p: { id: string; name: string; city: string | null; userId?: string | null; user?: { avatarUrl: string | null } | null; clubId: string | null; club: { id: string; name: string; logoUrl: string | null } | null; createdAt: Date }, totals?: { points: number; matches: number; titles?: number }) {
+  private toPlayerDto(p: { id: string; name: string; city: string | null; userId?: string | null; fullName?: string | null; user?: { avatarUrl: string | null; firstName?: string | null; lastName?: string | null } | null; clubId: string | null; club: { id: string; name: string; logoUrl: string | null } | null; createdAt: Date }, totals?: { points: number; matches: number; titles?: number }, withName = false) {
+    // Nom et prénom : ceux saisis par l'équipe, sinon ceux du compte relié.
+    const fullName = p.fullName || [p.user?.firstName, p.user?.lastName].filter(Boolean).join(' ') || null;
     return {
+      ...(withName ? { fullName } : {}),
       // points/matchs : RÉELS (calculés sur les tournois joués), pas les anciennes colonnes de la base qui n'ont jamais été alimentées.
       id: p.id, name: p.name, city: p.city, points: totals?.points ?? 0, matches: totals?.matches ?? 0, titles: totals?.titles ?? 0,
       avatarUrl: p.user?.avatarUrl ?? null, hasAccount: !!p.userId, clubId: p.clubId, clubName: p.club?.name ?? null, clubLogoUrl: p.club?.logoUrl ?? null, createdAt: p.createdAt,
     };
   }
 
-  async listPlayers() {
+  /** L'identité civile n'est donnée qu'à l'équipe, aux organisateurs validés et aux associations validées : un compte
+   *  organisateur ou association s'ouvre librement, il ne doit pas suffire à lire les vrais noms. */
+  private async canSeeNames(user?: { sub: string; role: string }): Promise<boolean> {
+    if (!user) return false;
+    if (user.role === 'ADMIN') return true;
+    const u = await this.prisma.user.findUnique({ where: { id: user.sub }, select: { organizerStatus: true, ownedClub: { select: { status: true } } } });
+    return u?.organizerStatus === 'APPROVED' || u?.ownedClub?.status === 'APPROVED';
+  }
+
+  async listPlayers(user?: { sub: string; role: string }) {
     const rows = await this.prisma.player.findMany({
       orderBy: { name: 'asc' },
-      include: { club: { select: { id: true, name: true, logoUrl: true } }, user: { select: { avatarUrl: true } } },
+      include: { club: { select: { id: true, name: true, logoUrl: true } }, user: { select: { avatarUrl: true, firstName: true, lastName: true } } },
     });
     const totals = await this.tournaments.playerStats(rows);
-    return rows.map((p) => this.toPlayerDto(p, totals.get(p.id)));
+    const withName = await this.canSeeNames(user);
+    return rows.map((p) => this.toPlayerDto(p, totals.get(p.id), withName));
   }
 
   /** Ajoute un joueur — fusionne (met à jour la ville et le club) si un joueur du même nom existe déjà. Le club passe par
@@ -53,15 +66,15 @@ export class RosterService {
   async updatePlayer(id: string, dto: RosterPlayerDto) {
     const p = await this.prisma.player.findUnique({ where: { id } });
     if (!p) throw new NotFoundException('Joueur introuvable.');
-    await this.prisma.player.update({ where: { id }, data: { name: dto.name.trim() || p.name, city: dto.city?.trim() || null } });
+    await this.prisma.player.update({ where: { id }, data: { name: dto.name.trim() || p.name, city: dto.city?.trim() || null, ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() || null } : {}) } });
     await this.membership.adminSetClub(id, dto.clubId || null);
     return this.dtoById(id);
   }
 
   private async dtoById(id: string) {
-    const row = await this.prisma.player.findUnique({ where: { id }, include: { club: { select: { id: true, name: true, logoUrl: true } }, user: { select: { avatarUrl: true } } } });
+    const row = await this.prisma.player.findUnique({ where: { id }, include: { club: { select: { id: true, name: true, logoUrl: true } }, user: { select: { avatarUrl: true, firstName: true, lastName: true } } } });
     if (!row) throw new NotFoundException('Joueur introuvable.');
-    return this.toPlayerDto(row);
+    return this.toPlayerDto(row, undefined, true);
   }
 
   async removePlayer(id: string) {

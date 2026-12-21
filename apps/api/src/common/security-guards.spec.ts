@@ -23,6 +23,7 @@ const PUBLIC_ALLOWLIST = new Set<string>([
   'auth/login',
   'auth/forgot-password',
   'auth/reset-password',
+  'auth/oauth/session', // échange un jeton signé à courte durée (retour de Google / Discord) contre la session
   'payments/fedapay/webhook', // notification serveur FedaPay : jamais crue sur parole, revérifiée auprès de FedaPay dans le handler
   'visits/', // compteur de visiteurs : incrémente un simple nombre (aucune donnée personnelle), public par nature — les visiteurs ne sont pas connectés ; robots filtrés dans VisitsService
   'visits/ping', // signe de vie anonyme d'un navigateur (identifiant aléatoire + heure) pour « en ligne maintenant » : public par nature, robots filtrés dans VisitsService

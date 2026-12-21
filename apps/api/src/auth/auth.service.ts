@@ -1,3 +1,4 @@
+import { authorizeUrl, fetchProfile, oauthSecret, Provider, providerEnabled } from './oauth';
 import { BadRequestException, ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
@@ -37,23 +38,29 @@ export class AuthService implements OnModuleInit {
     return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, organizerStatus: u.organizerStatus, clubStatus: u.clubStatus, clubRequested: u.clubRequested ?? null, clubBlocking: !!u.clubBlocking, avatarUrl: u.avatarUrl ?? null };
   }
 
-  async register(dto: { email?: string; password?: string; displayName?: string; role?: string; city?: string; favoriteGame?: string; phone?: string; clubId?: string; associationName?: string; website?: string; description?: string; organizerNote?: string }) {
-    const email = (dto.email || '').trim().toLowerCase();
-    if (!email || !dto.password || dto.password.length < 6) {
+  async register(dto: { firstName?: string; lastName?: string; oauthTicket?: string; email?: string; password?: string; displayName?: string; role?: string; city?: string; favoriteGame?: string; phone?: string; clubId?: string; associationName?: string; website?: string; description?: string; organizerNote?: string }) {
+    const external = dto.oauthTicket ? this.readTicket(dto.oauthTicket, 'signup') : null;
+    const email = external ? external.email! : (dto.email || '').trim().toLowerCase();
+    // Sans mot de passe saisi (inscription Google / Discord) : une valeur aléatoire ; « Mot de passe oublié » permet d'en choisir un.
+    const password = external && !dto.password ? randomBytes(32).toString('base64url') : dto.password || '';
+    if (!email || password.length < 6) {
       throw new BadRequestException('Email et mot de passe (au moins 6 caractères) requis.');
     }
+    const identity = { firstName: (dto.firstName || '').trim(), lastName: (dto.lastName || '').trim() };
+    if (!identity.firstName || !identity.lastName) throw new BadRequestException('Indique ton prénom et ton nom.');
+    const linked = external ? { [`${external.p}Id`]: external.pid } : {};
     const exists = await this.prisma.user.findUnique({ where: { email } });
     if (exists) throw new ConflictException('Cet email est déjà utilisé.');
-    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const passwordHash = await bcrypt.hash(password, 10);
     const role = dto.role === 'ORGANIZER' ? 'ORGANIZER' : dto.role === 'ASSOCIATION' ? 'ASSOCIATION' : 'PLAYER'; // ADMIN jamais auto-attribué
     // Compte association : il pilote un club (créé ici, en attente de validation par l'équipe Miabe).
-    if (role === 'ASSOCIATION') return this.registerAssociation(dto, email, passwordHash);
+    if (role === 'ASSOCIATION') return this.registerAssociation(dto, email, passwordHash, { ...identity, ...linked });
     // Joueur : le club se CHOISIT dans la liste des clubs validés ; c'est l'association du club qui valide l'adhésion.
     const chosenClub = role === 'PLAYER' && dto.clubId ? await this.prisma.club.findFirst({ where: { id: dto.clubId, status: 'APPROVED', ownerId: { not: null } }, select: { id: true, name: true } }) : null;
     if (role === 'PLAYER' && dto.clubId && !chosenClub) throw new BadRequestException('Club introuvable : choisis un club de la liste.');
     const u = await this.prisma.user.create({
       data: {
-        email, passwordHash, displayName: (dto.displayName || '').trim() || email.split('@')[0], role,
+        email, passwordHash, displayName: (dto.displayName || '').trim() || email.split('@')[0], role, ...identity, ...linked,
         city: (dto.city || '').trim() || null,
         favoriteGame: (dto.favoriteGame || '').trim() || null,
         phone: (dto.phone || '').trim() || null,
@@ -68,7 +75,7 @@ export class AuthService implements OnModuleInit {
   }
 
   /** Inscription d'une association : compte ASSOCIATION + son club en attente de validation par l'équipe Miabe. */
-  private async registerAssociation(dto: { displayName?: string; city?: string; phone?: string; associationName?: string; website?: string; description?: string }, email: string, passwordHash: string) {
+  private async registerAssociation(dto: { displayName?: string; city?: string; phone?: string; associationName?: string; website?: string; description?: string }, email: string, passwordHash: string, extra: Record<string, string>) {
     const name = (dto.associationName || '').trim();
     if (name.length < 2) throw new BadRequestException("Indique le nom de l'association.");
     const website = (dto.website || '').trim();
@@ -79,7 +86,7 @@ export class AuthService implements OnModuleInit {
     const slug = await uniqueClubSlug(this.prisma, name);
     const u = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { email, passwordHash, displayName: (dto.displayName || '').trim() || name, role: 'ASSOCIATION', city: (dto.city || '').trim() || null, phone: (dto.phone || '').trim() || null },
+        data: { email, passwordHash, ...extra, displayName: (dto.displayName || '').trim() || name, role: 'ASSOCIATION', city: (dto.city || '').trim() || null, phone: (dto.phone || '').trim() || null },
       });
       await tx.club.create({
         data: { name, slug, status: 'PENDING', city: (dto.city || '').trim() || null, website: website || null, description: (dto.description || '').trim() || null, contactEmail: email, ownerId: user.id },
@@ -182,7 +189,7 @@ export class AuthService implements OnModuleInit {
     return { token: this.sign(row.user), user: this.safe(row.user) };
   }
 
-  async login(dto: { email?: string; password?: string }) {
+  async login(dto: { email?: string; password?: string; linkTicket?: string }) {
     const id = (dto.email || '').trim();
     const password = dto.password || '';
     let u: Awaited<ReturnType<typeof this.prisma.user.findUnique>> = null;
@@ -199,6 +206,60 @@ export class AuthService implements OnModuleInit {
       }
     }
     if (!u) throw new UnauthorizedException('Identifiants invalides.');
+    // Rattachement demandé après une tentative par Google / Discord : seulement si l'adresse est bien celle du compte.
+    if (dto.linkTicket) {
+      const t = this.readTicket(dto.linkTicket, 'link');
+      if (t.email === u.email) await this.prisma.user.update({ where: { id: u.id }, data: { [`${t.p}Id`]: t.pid } });
+    }
+    return { token: this.sign(u), user: this.safe(u) };
+  }
+
+  /* ---------- Google / Discord ---------- */
+
+  private ticket(payload: object, expiresIn: '2m' | '10m' | '15m' | '30m') {
+    return this.jwt.sign(payload, { secret: oauthSecret()!, expiresIn });
+  }
+
+  private readTicket(token: string, kind: 'state' | 'login' | 'link' | 'signup') {
+    const secret = oauthSecret();
+    try {
+      const t = this.jwt.verify<{ kind: string; p: Provider; pid?: string; email?: string; sub?: string; n?: string }>(token, { secret: secret || 'indisponible' });
+      if (!secret || t.kind !== kind) throw new Error('kind');
+      return t;
+    } catch {
+      throw new BadRequestException('Cette demande a expiré : recommence avec le bouton Google ou Discord.');
+    }
+  }
+
+  oauthProviders() {
+    return { google: providerEnabled('google'), discord: providerEnabled('discord') };
+  }
+
+  /** Départ vers le fournisseur : `nonce` est aussi posé en cookie, pour n'accepter le retour que sur le même navigateur. */
+  oauthStart(provider: Provider) {
+    const nonce = randomBytes(16).toString('base64url');
+    return { nonce, url: authorizeUrl(provider, this.ticket({ kind: 'state', p: provider, n: nonce }, '10m')) };
+  }
+
+  /** Retour du fournisseur : connexion, rattachement à confirmer par mot de passe, ou inscription à compléter. */
+  async oauthReturn(provider: Provider, code: string, state: string, nonce: string): Promise<string> {
+    const s = this.readTicket(state, 'state');
+    if (s.p !== provider || !nonce || s.n !== nonce) throw new BadRequestException('Retour de connexion non reconnu.');
+    const profile = await fetchProfile(provider, code);
+    if (!profile) throw new BadRequestException("Adresse e-mail non vérifiée ou accès refusé.");
+    const site = this.mail.siteUrl;
+    const known = await this.prisma.user.findFirst({ where: { [`${provider}Id`]: profile.providerId }, select: { id: true } });
+    if (known) return `${site}/#oauth=${this.ticket({ kind: 'login', p: provider, sub: known.id }, '2m')}`;
+    const base = { p: provider, pid: profile.providerId, email: profile.email };
+    const sameEmail = await this.prisma.user.findUnique({ where: { email: profile.email }, select: { id: true } });
+    if (sameEmail) return `${site}/#oauthlink=${this.ticket({ kind: 'link', ...base }, '15m')}`;
+    return `${site}/#oauthnew=${this.ticket({ kind: 'signup', ...base, firstName: profile.firstName, lastName: profile.lastName, pseudo: profile.pseudo }, '30m')}`;
+  }
+
+  async oauthSession(token: string) {
+    const t = this.readTicket(token, 'login');
+    const u = await this.prisma.user.findUnique({ where: { id: t.sub! } });
+    if (!u) throw new UnauthorizedException('Compte introuvable.');
     return { token: this.sign(u), user: this.safe(u) };
   }
 }

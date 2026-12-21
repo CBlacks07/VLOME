@@ -11,6 +11,12 @@ export class LoginDto {
   @IsString()
   @MinLength(1, { message: 'Mot de passe requis.' })
   password!: string;
+
+  // Compte Google / Discord à rattacher une fois le mot de passe vérifié.
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  linkTicket?: string;
 }
 
 export class ForgotPasswordDto {
@@ -30,13 +36,31 @@ export class ResetPasswordDto {
 }
 
 export class RegisterDto {
+  // Facultatifs quand l'inscription vient de Google ou Discord (oauthTicket) : l'adresse est alors celle du fournisseur.
+  @IsOptional()
   @IsEmail({}, { message: 'Email invalide.' })
-  email!: string;
+  email?: string;
 
+  @IsOptional()
   @IsString()
   @MinLength(6, { message: 'Mot de passe : au moins 6 caractères.' })
   @MaxLength(72)
-  password!: string;
+  password?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  lastName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  oauthTicket?: string;
 
   @IsOptional()
   @IsString()

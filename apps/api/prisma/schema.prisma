@@ -77,6 +77,11 @@ model User {
   email               String               @unique
   passwordHash        String
   displayName         String
+  // Identité civile, distincte du pseudo : vue seulement par l'équipe et les organisateurs validés.
+  firstName           String?
+  lastName            String?
+  googleId            String?              @unique
+  discordId           String?              @unique
   displayNameChangedAt DateTime? // dernier renommage — le pseudo n'est modifiable qu'1x/30 jours (voir UsersService.updateMe)
   role                Role                 @default(PLAYER)
   bio                 String?
@@ -262,6 +267,7 @@ model Game {
 model Player {
   id        String   @id @default(cuid())
   name      String
+  fullName  String? // nom et prénom saisis par l'équipe (sinon ceux du compte relié)
   city      String?
   game      String?
   elo       Int      @default(1000)

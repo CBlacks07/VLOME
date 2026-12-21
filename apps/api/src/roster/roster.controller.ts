@@ -3,6 +3,8 @@ import { RosterService } from './roster.service';
 import { ClubDto, GameDto, RosterPlayerDto } from './roster.dto';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
+import { CurrentUser } from '../common/current-user.decorator';
+import type { JwtUser } from '../common/jwt-auth.guard';
 import { Roles } from '../common/roles.decorator';
 
 @Controller()
@@ -14,8 +16,8 @@ export class RosterController {
   @Get('roster')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ORGANIZER', 'ADMIN', 'ASSOCIATION')
-  listPlayers() {
-    return this.roster.listPlayers();
+  listPlayers(@CurrentUser() user: JwtUser) {
+    return this.roster.listPlayers(user);
   }
 
   /** Fiche complète d'un joueur de la base — stats, commandes, inscriptions (si un compte est relié). */

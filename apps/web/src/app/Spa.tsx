@@ -6664,7 +6664,7 @@ function pAuth(S: State) {
     ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>` : ""}
     <div class="grid2b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${textField("a-first", "Prénom", "given-name", "Kossi")}${textField("a-last", "Nom", "family-name", "Mensah")}</div>
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:6px">Ton nom et ton prénom ne sont pas affichés publiquement.</p>
-    ${textField("a-name", "Pseudo (nom de jeu)", "nickname", "Kossi K9")}
+    ${textField("a-name", "Pseudo (nom de gameur)", "nickname", "Kossi K9")}
     ${external ? "" : `<label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
     ${pwField("Mot de passe (6 caractères min.)", "new-password")}`}
     ${S.authRole === "PLAYER" ? "" : `<label style="${lbl};margin-top:14px">Téléphone / WhatsApp <span style="color:var(--text-faint)">(optionnel)</span><input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>`}

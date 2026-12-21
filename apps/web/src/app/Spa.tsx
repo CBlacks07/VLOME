@@ -1212,11 +1212,23 @@ function setupConfigCard(S: State, t: Detail): string {
   // 2) Poules + phase finale
   let poolsBlock = "";
   if (isBR) {
-    poolsBlock = sect(head("2", "Parties", "Après chaque partie, tu saisis le classement ou les temps. En séries (Free For All), chaque manche répartit les joueurs en groupes.")
-      + `<div style="display:flex;align-items:center;gap:9px"><label style="font-size:12.5px;color:var(--text-muted);font-weight:600">Nombre de parties</label><select id="cfg-pools" style="${WIZ_INP};width:auto;padding:9px 12px">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}" ${n === nbPools ? "selected" : ""}>${n}</option>`).join("")}</select></div>`
-      + `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px"><label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:650">Joueurs par série (0 = tous ensemble)${num("cfg-br-heat", t.brHeatSize || 0, "190px")}</label>
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:650">Qualifiés par série (0 = tout le monde rejoue)${num("cfg-br-advance", t.brAdvance || 0, "220px")}</label>
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:650">Classement<select id="cfg-br-rank" style="${WIZ_INP};width:auto;min-width:230px;padding:9px 12px">${[["points", "Points par place"], ["best", "Course : meilleur temps"], ["total", "Course : temps cumulé"]].map(([k, l]) => `<option value="${k}" ${k === (t.brRank || "points") ? "selected" : ""}>${l}</option>`).join("")}</select></label></div><p style="color:var(--text-faint);font-size:11.5px;margin:8px 0 0;line-height:1.6">Avec des qualifiés par série (il faut des séries), c'est une élimination par tours jusqu'à une finale : le nombre de parties ne compte plus.</p>`
+    // Trois façons de jouer, nommées en clair, à la place des anciens « 0 = … » : seuls les champs utiles s'affichent.
+    const brMode = !t.brHeatSize ? "all" : t.brAdvance ? "knockout" : "groups";
+    const brField = (label: string, control: string, modes: string) => `<label data-brshow="${modes}" style="display:${modes.includes(brMode) ? "flex" : "none"};flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:650">${label}${control}</label>`;
+    const brSelect = (id: string, opts: [string, string][], cur: string) => `<select id="${id}" style="${WIZ_INP};width:auto;min-width:230px;padding:9px 12px">${opts.map(([k, l]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+    const brNotes: [string, string][] = [
+      ["all", "Tous les participants jouent chaque partie ensemble. Personne n'est éliminé : le total de toutes les parties désigne le vainqueur."],
+      ["groups", "Trop de monde pour une seule partie : les joueurs sont répartis en groupes, mélangés d'une partie à l'autre. Personne n'est éliminé."],
+      ["knockout", "Les premiers de chaque groupe passent au tour suivant, les autres sont éliminés, jusqu'à la finale. Le nombre de tours dépend du nombre de joueurs."],
+    ];
+    poolsBlock = sect(head("2", "Déroulement", "Après chaque partie, tu saisis le classement ou les temps.")
+      + `<label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:650;align-items:flex-start">Comment jouent les participants ?${brSelect("cfg-br-mode", [["all", "Tous ensemble"], ["groups", "En groupes"], ["knockout", "Élimination par tours"]], brMode)}</label>`
+      + brNotes.map(([k, note]) => `<p data-brshow="${k}" style="display:${k === brMode ? "block" : "none"};color:var(--text-faint);font-size:11.5px;margin:8px 0 0;line-height:1.6">${note}</p>`).join("")
+      + `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
+        ${brField("Nombre de parties", `<select id="cfg-pools" style="${WIZ_INP};width:auto;min-width:130px;padding:9px 12px">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}" ${n === nbPools ? "selected" : ""}>${n}</option>`).join("")}</select>`, "all groups")}
+        ${brField("Joueurs par groupe", num("cfg-br-heat", t.brHeatSize || 8, "170px"), "groups knockout")}
+        ${brField("Qualifiés par groupe", num("cfg-br-advance", t.brAdvance || 4, "170px"), "knockout")}
+        ${brField("Classement de chaque partie", brSelect("cfg-br-rank", [["points", "Points selon la place"], ["best", "Course : meilleur temps"], ["total", "Course : temps cumulé"]], t.brRank || "points"), "all groups knockout")}</div>`
       + saveBtn("pools", "Enregistrer"));
   } else if (pooled) {
     const modes = wizPoolModes(fmtKey);
@@ -10559,7 +10571,12 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const qEl = document.getElementById("cfg-qualify") as HTMLInputElement | null;
     const nbPools = Math.max(1, parseInt(nbEl?.value || "") || t.nbPools || 1);
     const heatEl = document.getElementById("cfg-br-heat") as HTMLInputElement | null;
-    if (heatEl) return { nbPools, brHeatSize: Math.max(0, Math.min(64, parseInt(heatEl.value) || 0)), brRank: (document.getElementById("cfg-br-rank") as HTMLSelectElement | null)?.value || "points", brAdvance: Math.max(0, Math.min(32, parseInt((document.getElementById("cfg-br-advance") as HTMLInputElement | null)?.value || "") || 0)) };
+    if (heatEl) {
+      const mode = (document.getElementById("cfg-br-mode") as HTMLSelectElement | null)?.value || "all";
+      const heat = mode === "all" ? 0 : Math.max(2, Math.min(64, parseInt(heatEl.value) || 8));
+      const advance = mode === "knockout" ? Math.max(1, Math.min(32, heat - 1, parseInt((document.getElementById("cfg-br-advance") as HTMLInputElement | null)?.value || "") || 4)) : 0;
+      return { nbPools, brHeatSize: heat, brRank: (document.getElementById("cfg-br-rank") as HTMLSelectElement | null)?.value || "points", brAdvance: advance };
+    }
     if (!qEl) return { nbPools };
     const maxQ = wizMaxQualify(0, nbPools, t.maxPlayers || 0);
     return { nbPools, qualifyPerPool: Math.max(1, Math.min(parseInt(qEl.value) || t.qualifyPerPool || 2, maxQ)) };
@@ -10645,6 +10662,11 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (el && (el.id === "cfg-qualify" || el.id.startsWith("pq-input-"))) {
         const twins = el.id === "cfg-qualify" ? Array.from(root.querySelectorAll<HTMLInputElement>('[id^="pq-input-"]')) : [document.getElementById("cfg-qualify") as HTMLInputElement | null];
         twins.forEach((o) => { if (o && o !== el) o.value = el.value; });
+        return;
+      }
+      if (el && el.id === "cfg-br-mode") {
+        // Affichage seul (sans re-rendu, qui effacerait les autres champs non encore enregistrés).
+        root.querySelectorAll<HTMLElement>("[data-brshow]").forEach((n) => { n.style.display = n.dataset.brshow!.includes(el.value) ? (n.tagName === "P" ? "block" : "flex") : "none"; });
         return;
       }
       if (el && el.id === "cfg-game") {

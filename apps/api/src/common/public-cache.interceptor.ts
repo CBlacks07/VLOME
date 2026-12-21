@@ -10,7 +10,8 @@ import { Observable, tap } from 'rxjs';
 const RULES: [RegExp, number, number][] = [
   [/^\/tournaments\/[^/]+\/state$/, 5, 5], // score en direct
   [/^\/tournaments\/[^/]+\/predictions$/, 10, 20],
-  [/^\/tournaments$/, 15, 30],
+  [/^\/tournaments$/, 30, 120],
+  [/^\/tournaments\/recent-results$/, 60, 300],
   [/^\/events(\/[^/]+(\/(standings|schedule))?)?$/, 15, 30],
   [/^\/tournaments\/(leaderboard|predictors\/leaderboard|players\/(profile|head-to-head))$/, 60, 300],
   [/^\/(settings|news|gallery|gallery\/albums|products|games|clubs|public\/clubs(\/[^/]+)?|loyalty\/settings|payments\/config)$/, 30, 120],

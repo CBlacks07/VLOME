@@ -1,3 +1,4 @@
+import { TOURNAMENT_WITHOUT_STATE, withStates } from '../common/engine-read';
 import { rejectClosedRegistrations } from '../common/reject-closed';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -202,7 +203,7 @@ export class TournamentsService {
 
   /** Cartes des tournois d'un événement (les brouillons uniquement pour ceux qui le gèrent). */
   async cardsByEvent(eventId: string) {
-    const rows = await this.prisma.tournament.findMany({ where: { eventId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] });
+    const rows = await withStates(this.prisma, await this.prisma.tournament.findMany({ where: { eventId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }], select: TOURNAMENT_WITHOUT_STATE }));
     return rows.map((r) => this.toCard(r));
   }
 
@@ -212,11 +213,11 @@ export class TournamentsService {
   /** Ses brouillons s'ajoutent à la liste pour qui les gère (tous pour un administrateur). */
   async findAll(user?: JwtUser) {
     const mine = !user ? [] : user.role === 'ADMIN' ? [{ eventId: null }] : [{ eventId: null, createdById: user.sub }, { eventId: null, coAdminIds: { has: user.sub } }];
-    const rows = await this.prisma.tournament.findMany({
+    const rows = await withStates(this.prisma, await this.prisma.tournament.findMany({
       where: { OR: [...PUBLIC_TOURNAMENTS, ...mine] },
       orderBy: { createdAt: 'desc' },
-      include: { event: { select: { id: true, name: true, accentColor: true, status: true, startDate: true, endDate: true } } },
-    });
+      select: { ...TOURNAMENT_WITHOUT_STATE, event: { select: { id: true, name: true, accentColor: true, status: true, startDate: true, endDate: true } } },
+    }));
     // Événements terminés : leurs tournois sont marqués « archivés » (le site ne les montre plus que dans l'historique).
     const byEvent = new Map<string, typeof rows>();
     for (const r of rows) if (r.eventId) byEvent.set(r.eventId, [...(byEvent.get(r.eventId) ?? []), r]);
@@ -301,8 +302,9 @@ export class TournamentsService {
   }
 
   async findOne(id: string) {
-    const r = await this.prisma.tournament.findUnique({ where: { id } });
-    if (!r) return null;
+    const row = await this.prisma.tournament.findUnique({ where: { id }, select: TOURNAMENT_WITHOUT_STATE });
+    if (!row) return null;
+    const [r] = await withStates(this.prisma, [row]);
     return { ...this.toCard(r), engine: r.engineState ?? null };
   }
 
@@ -569,7 +571,7 @@ export class TournamentsService {
   async recentResults(limit = 24) {
     // Le bandeau ne montre que l'actualité : au-delà de 48 h, un résultat n'y a plus sa place.
     const since = Date.now() - 48 * 60 * 60 * 1000;
-    const rows = await this.prisma.tournament.findMany({ where: { OR: PUBLIC_TOURNAMENTS }, select: { game: true, engineState: true } });
+    const rows = await withStates(this.prisma, await this.prisma.tournament.findMany({ where: { OR: PUBLIC_TOURNAMENTS, status: { in: ['LIVE', 'FINISHED'] } }, select: { id: true, game: true } }));
     const out: { game: string; a: string; b: string; sa: number | null; sb: number | null; winner: 'a' | 'b' | 'draw'; ts: number }[] = [];
     for (const r of rows) {
       const st = r.engineState as unknown as Engine.Tournament | null;
@@ -612,8 +614,8 @@ export class TournamentsService {
       this.accountMap(),
       this.prisma.tournament.findMany({
         where: { OR: PUBLIC_TOURNAMENTS },
-        select: { id: true, name: true, game: true, status: true, engineState: true, teams: true },
-      }),
+        select: { id: true, name: true, game: true, status: true, teams: true },
+      }).then((rows) => withStates(this.prisma, rows)),
     ]);
     return tournaments.flatMap((t) => {
       const st = t.engineState as unknown as Engine.Tournament | null;
@@ -651,8 +653,8 @@ export class TournamentsService {
       // n'est pas publié — sinon des matchs de test/réglage avant publication fausseraient les stats
       // des vrais joueurs qui y sont inscrits.
       where: { ...where, OR: PUBLIC_TOURNAMENTS },
-      select: { id: true, game: true, engineState: true, teams: true, tier: true },
-    });
+      select: { id: true, game: true, teams: true, tier: true },
+    }).then((rows) => withStates(this.prisma, rows));
     const acct = await this.accountMap();
     const { amateurMultiplier, eliteMultiplier } = await this.getTierMultipliers();
     type Agg = { team?: string[]; userId: string | null; name: string; game: string; points: number; wins: number; matches: number; draws: number; championships: number; tournaments: Set<string>; eloKey: string };
@@ -791,8 +793,8 @@ export class TournamentsService {
       // Même garde que computeLeaderboard() : un tournoi d'un événement encore en brouillon ne doit
       // pas apparaître dans les vraies stats du joueur.
       where: { OR: PUBLIC_TOURNAMENTS },
-      select: { id: true, name: true, game: true, status: true, date: true, engineState: true, teams: true, tier: true },
-    });
+      select: { id: true, name: true, game: true, status: true, date: true, teams: true, tier: true },
+    }).then((rows) => withStates(this.prisma, rows));
     const { amateurMultiplier, eliteMultiplier } = await this.getTierMultipliers();
     let points = 0, wins = 0, losses = 0, championships = 0, tournamentsPlayed = 0;
     const byGameMap = new Map<string, { game: string; points: number; wins: number; losses: number; championships: number; tournamentsPlayed: number }>();
@@ -847,8 +849,8 @@ export class TournamentsService {
       // Même garde que computeLeaderboard()/playerProfile() : un tournoi d'un événement encore en
       // brouillon ne doit pas peser sur une confrontation entre deux joueurs.
       where: { OR: PUBLIC_TOURNAMENTS },
-      select: { id: true, name: true, game: true, engineState: true, teams: true },
-    });
+      select: { id: true, name: true, game: true, teams: true },
+    }).then((rows) => withStates(this.prisma, rows));
     let aWins = 0, bWins = 0, draws = 0;
     const matches: Array<{ tournamentId: string; tournamentName: string; game: string; sa: number | null; sb: number | null; winner: 'a' | 'b' | 'draw'; ts: number }> = [];
     for (const t of tournaments) {
@@ -1240,7 +1242,7 @@ export class TournamentsService {
 
   /** Matchs pronostiquables d'un tournoi + tendance du public (votes par côté). Public. */
   async predictionBoard(tournamentId: string) {
-    const l = await this.loadEngine(tournamentId);
+    const l = await this.loadEngine(tournamentId, true);
     if (!l) throw new NotFoundException('Tournoi introuvable');
     const st = this.toState(tournamentId, l.t, l.record.entryFeeXof, l.record.imageUrl, l.record.format, l.record.place, l.record.date, l.record.givesLoyaltyPoint, l.record.stations, l.record.streamMatchKey, l.record) as Record<string, any>;
     const starts = (l.record.matchStarts as Record<string, number>) || {};
@@ -1301,7 +1303,7 @@ export class TournamentsService {
   private async aggregatePredictorsRaw(): Promise<{ userId: string; name: string; correct: number; total: number; pending: number; score: number }[]> {
     const preds = await this.prisma.prediction.findMany({ include: { user: { select: { displayName: true } } } });
     if (!preds.length) return [];
-    const tournaments = await this.prisma.tournament.findMany({ where: { id: { in: [...new Set(preds.map((p) => p.tournamentId))] } }, select: { id: true, engineState: true } });
+    const tournaments = await withStates(this.prisma, await this.prisma.tournament.findMany({ where: { id: { in: [...new Set(preds.map((p) => p.tournamentId))] } }, select: { id: true } }));
     const engines = new Map(tournaments.map((t) => [t.id, t.engineState as unknown as Engine.Tournament | null]));
     const { basePoints, outsiderThreshold, outsiderMultiplier } = await this.getPredictionSettings();
     const agg = new Map<string, { userId: string; name: string; correct: number; total: number; pending: number; score: number }>();
@@ -1775,8 +1777,11 @@ export class TournamentsService {
 
   /* ---------- Pilotage (état du moteur persisté) ---------- */
 
-  private async loadEngine(id: string): Promise<{ record: { id: string; createdById: string | null; eventId: string | null; entryFeeXof: number; imageUrl: string | null; format: string; place: string | null; date: Date | null; givesLoyaltyPoint: boolean; stations: unknown; streamMatchKey: string | null; matchStarts: unknown; matchMinutes: number | null; rules: string | null; prize: string | null; teamSize: number | null; teams: unknown; coAdminIds: string[]; matchPlans: unknown; announcements: unknown; allowPlayerReports: boolean; questions: unknown; publication: string; matchCalls: unknown }; t: Engine.Tournament } | null> {
-    const r = await this.prisma.tournament.findUnique({ where: { id } });
+  private async loadEngine(id: string, forDisplay = false): Promise<{ record: { id: string; createdById: string | null; eventId: string | null; entryFeeXof: number; imageUrl: string | null; format: string; place: string | null; date: Date | null; givesLoyaltyPoint: boolean; stations: unknown; streamMatchKey: string | null; matchStarts: unknown; matchMinutes: number | null; rules: string | null; prize: string | null; teamSize: number | null; teams: unknown; coAdminIds: string[]; matchPlans: unknown; announcements: unknown; allowPlayerReports: boolean; questions: unknown; publication: string; matchCalls: unknown }; t: Engine.Tournament } | null> {
+    // forDisplay : sans les copies d'annulation (voir engine-read) — jamais pour un état qu'on va réenregistrer.
+    const r = forDisplay
+      ? await this.prisma.tournament.findUnique({ where: { id }, select: TOURNAMENT_WITHOUT_STATE }).then(async (row) => (row ? (await withStates(this.prisma, [row]))[0] : null))
+      : await this.prisma.tournament.findUnique({ where: { id } });
     if (!r || !r.engineState) return null;
     const t = this.applyEngineCompat(r.engineState as unknown as Engine.Tournament);
     // Nom, jeu et lieu sont modifiables depuis la base (PATCH /tournaments/:id) : la copie qu'en garde l'état moteur peut
@@ -2140,7 +2145,7 @@ export class TournamentsService {
   }
 
   async getState(id: string, user?: JwtUser) {
-    const l = await this.loadEngine(id);
+    const l = await this.loadEngine(id, true);
     if (!l) return null;
     const state = this.toState(id, l.t, l.record.entryFeeXof, l.record.imageUrl, l.record.format, l.record.place, l.record.date, l.record.givesLoyaltyPoint, l.record.stations, l.record.streamMatchKey, l.record);
     // Avant le lancement (statut "setup"), le nombre et la liste des inscrits restent cachés au public —

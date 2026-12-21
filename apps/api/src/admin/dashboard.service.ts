@@ -1,3 +1,4 @@
+import { withStates } from '../common/engine-read';
 import { rejectClosedRegistrations } from '../common/reject-closed';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -149,7 +150,7 @@ export class DashboardService {
       this.prisma.registration.aggregate({ _sum: { amountXof: true }, where: { paymentStatus: 'paid' } }),
       this.prisma.order.aggregate({ _sum: { totalXof: true }, where: { status: { in: ['paid', 'delivered'] } } }),
       this.prisma.creditPurchase.aggregate({ _sum: { amountXof: true }, where: { status: 'paid' } }),
-      this.prisma.tournament.findMany({ where: { status: 'LIVE', NOT: { eventId: null, publication: 'DRAFT' } }, take: 12, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, game: true, format: true, engineState: true } }),
+      this.prisma.tournament.findMany({ where: { status: 'LIVE', NOT: { eventId: null, publication: 'DRAFT' } }, take: 12, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, game: true, format: true } }).then((rows) => withStates(this.prisma, rows)),
       this.prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: 8, select: { displayName: true, role: true, organizerStatus: true, createdAt: true, ownedClub: { select: { status: true } } } }),
       this.prisma.registration.findMany({ orderBy: { createdAt: 'desc' }, take: 12, select: { playerName: true, amountXof: true, paymentStatus: true, createdAt: true, tournament: { select: { name: true } } } }),
       this.prisma.order.findMany({ orderBy: { createdAt: 'desc' }, take: 8, select: { reference: true, totalXof: true, status: true, createdAt: true, user: { select: { displayName: true } } } }),

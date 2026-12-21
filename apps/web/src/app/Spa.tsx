@@ -1669,11 +1669,17 @@ function wizScoringValid(d: State["wizData"]): boolean {
 /** Battle Royale n'a ni victoire de match ni bonus champion (Engine.reportBattleRoyale) : son barème
  * est un palier de points par classement de partie (1er, 2e, …) plus un bonus par élimination, tous
  * deux réglables avant lancement — jusqu'ici seul le nombre de parties (étape 3) l'était, le barème
- * restait figé sur Engine.DEFAULT_BR_POINTS. Nombre de paliers affichés = effectif (4 à 16, une ligne
- * par place possible en partie) ; au-delà, une place ne rapporte que le bonus d'élimination. */
+ * restait figé sur Engine.DEFAULT_BR_POINTS. Une ligne par place possible dans une partie : la taille d'un
+ * groupe quand les joueurs sont répartis en groupes, sinon le nombre de joueurs. */
+function brPlaces(S: State): number {
+  const t = S.wizEditId && S.detail?.id === S.wizEditId ? S.detail : null;
+  const total = S.wizData.players.length || t?.maxPlayers || DEFAULT_BR_POINTS.length;
+  const heat: number = t?.brHeatSize || 0;
+  return Math.max(2, Math.min(heat && heat < total ? heat : total, 64));
+}
 function wizBrScoringStep(S: State) {
   const d = S.wizData;
-  const nRanks = Math.max(4, Math.min(d.players.length || DEFAULT_BR_POINTS.length, 16));
+  const nRanks = brPlaces(S);
   const pts = Array.from({ length: nRanks }, (_, i) => d.brPoints[i] ?? 0);
   const rankLabel = (i: number) => i === 0 ? "1er" : i === 1 ? "2e" : `${i + 1}e`;
   const rows = pts.map((v, i) => `<div style="display:flex;align-items:center;gap:16px;padding:11px 18px;${i === pts.length - 1 ? "" : "border-bottom:1px solid var(--surface-3);"}">
@@ -1691,7 +1697,7 @@ function wizBrScoringStep(S: State) {
         <input id="wz-br-kill" type="number" min="0" step="0.5" value="${d.brKillPoints}" style="width:88px;text-align:center;border:1px solid var(--border-strong);border-radius:9px;background:var(--surface-3);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;padding:9px" />
         <span style="width:36px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-muted);flex:none">pts</span>
       </div>
-      <p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">Au-delà de ${rankLabel(nRanks - 1)}, une place ne rapporte plus que le bonus d'élimination. Comme le reste de ce barème, figé une fois le tournoi lancé.</p>
+      <p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${nRanks} places, une par joueur d'une même partie. Comme le reste de ce barème, figé une fois le tournoi lancé.</p>
     </div>
   </div>${wizFoot("Retour", wizFullFlow(S) ? 3 : 1, 5, "Validation")}`;
 }
@@ -4350,6 +4356,12 @@ function parseRaceTime(text: string): number | null {
   const v = parts.reduce((acc, p) => acc * 60 + parseFloat(p), 0);
   return v > 0 ? v : null;
 }
+/** Joueurs à saisir pour une partie : ceux de son groupe (ou tous), sans les exclus. */
+function brEntrants(t: Detail | null | undefined, game: Detail | undefined): { id: string; name: string }[] {
+  const all: Detail[] = Array.isArray(t?.players) ? t!.players : [];
+  const out = new Set(all.filter((p) => p.disqualified).map((p) => p.id));
+  return ((game?.players || all) as { id: string; name: string }[]).filter((p) => !out.has(p.id));
+}
 function battleRoyaleCenter(S: State, t: Detail, manage: boolean): string {
   const f = t.finals;
   const champ = f.champion && !t.finalRanking
@@ -4371,7 +4383,7 @@ function battleRoyaleCenter(S: State, t: Detail, manage: boolean): string {
     const on = g.id === active.id;
     return `<button data-brgametab="${g.id}" style="font-size:12px;font-weight:700;border-radius:9px;padding:8px 14px;cursor:pointer;background:${on ? "var(--accent)" : "rgba(255,255,255,.04)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "#04141a" : g.played ? "var(--text-muted)" : "var(--accent)"}">${escHtml(g.label || `Partie ${i + 1}`)}${!g.played && g.id === nextGame?.id ? " · à jouer" : ""}</button>`;
   }).join("")}</div>`;
-  const players: { id: string; name: string }[] = active.players || (Array.isArray(t.players) ? t.players : []);
+  const players: { id: string; name: string }[] = brEntrants(t, active);
   let entry: string;
   if (active.played) {
     const rows = (active.ranking as Detail[]).map((r: Detail) => `<div style="display:grid;grid-template-columns:44px 1fr 90px 90px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--surface-3)">
@@ -10427,8 +10439,8 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         d.qualifyPerPool = Math.max(1, Math.min(Number.isFinite(raw) ? raw : (d.qualifyPerPool || 2), maxQ));
       }
     } else if (S.wizStep === 4 && d.format === "BATTLE_ROYALE") {
-      const nRanks = Math.max(4, Math.min(d.players.length || DEFAULT_BR_POINTS.length, 16));
-      d.brPoints = Array.from({ length: nRanks }, (_, i) => Math.max(0, parseInt(val(`wz-br-pts-${i}`)) || 0));
+      const nRanks = brPlaces(S);
+      d.brPoints = [...Array.from({ length: nRanks }, (_, i) => Math.max(0, parseInt(val(`wz-br-pts-${i}`)) || 0)), ...d.brPoints.slice(nRanks)];
       d.brKillPoints = Math.max(0, parseFloat(val("wz-br-kill")) || 0);
     } else if (S.wizStep === 4) {
       const num = (id: string, def: number) => { const n = parseFloat(val(id)); return Number.isFinite(n) ? n : def; };
@@ -10904,7 +10916,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       // Placement + éliminations lus directement sur les inputs (non contrôlés, comme le score des
       // poules — voir battleRoyaleCenter) plutôt que depuis un état React tenu à jour à chaque frappe.
       const brGame: Detail | undefined = (S.detail?.finals?.games as Detail[] | undefined)?.find((g) => g.id === d.brsubmit);
-      const players: { id: string }[] = brGame?.players || (Array.isArray(S.detail?.players) ? S.detail.players : []);
+      const players: { id: string }[] = brEntrants(S.detail, brGame);
       if (S.detail?.finals?.rank && S.detail.finals.rank !== "points") {
         const times: Record<string, number> = {};
         for (const p of players) {

@@ -2070,41 +2070,43 @@ function gameLeaderboardBlock(rows: Detail[], opts: { podium: boolean; limit?: n
 
 /** Classement par clubs : agrège les lignes du classement joueurs par club (rattachement fait côté API via la base de joueurs). */
 function clubLeaderboardBlock(rows: Detail[]) {
-  type CAgg = { name: string; points: number; wins: number; losses: number; matches: number; championships: number; players: Set<string> };
+  type CAgg = { name: string; points: number; elos: Map<string, number>; wins: number; losses: number; matches: number; championships: number; players: Set<string> };
   const byClub = new Map<string, CAgg>();
   for (const r of rows) {
     if (!r.club) continue;
-    const c = byClub.get(r.club) ?? { name: r.club, points: 0, wins: 0, losses: 0, matches: 0, championships: 0, players: new Set<string>() };
+    const c = byClub.get(r.club) ?? { name: r.club, points: 0, elos: new Map<string, number>(), wins: 0, losses: 0, matches: 0, championships: 0, players: new Set<string>() };
     c.points += r.points; c.wins += r.wins; c.losses += r.losses; c.matches += r.matches; c.championships += r.championships;
-    c.players.add(r.name);
+    c.players.add(r.name); c.elos.set(r.name, r.elo ?? 1000);
     byClub.set(r.club, c);
   }
   const list = Array.from(byClub.values())
     .map((c) => ({
-      name: c.name, points: Math.round(c.points * 10) / 10, wins: c.wins, losses: c.losses, matches: c.matches,
+      name: c.name, elo: avgElo([...c.elos.values()]), wins: c.wins, losses: c.losses, matches: c.matches,
       winrate: c.matches ? Math.round((c.wins / c.matches) * 100) : 0, championships: c.championships, playerCount: c.players.size,
     }))
-    .sort((a, b) => b.points - a.points || b.winrate - a.winrate);
+    .sort((a, b) => b.elo - a.elo || b.winrate - a.winrate);
   if (!list.length) {
     return `<div style="border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:48px 24px;text-align:center;color:var(--text-muted)">Aucun joueur classé n'est encore rattaché à un club (à faire depuis Admin → Joueurs).</div>`;
   }
   const th = (t: string, r?: boolean) => `<th style="text-align:${r ? "right" : "left"};color:var(--text-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;padding:12px 8px;font-weight:750">${t}</th>`;
-  const trs = list.map((c, i) => `<tr style="border-top:1px solid var(--border)"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted)">${c.name.charAt(0).toUpperCase()}</span><div><div style="font-weight:650">${clubLink(c.name)}${c.championships > 0 ? ` <span title="Titres remportés par des joueurs du club" style="color:#FBBF24">${ic(I.crown, 12)} ${c.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div></div></td><td style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${c.winrate}%</td><td style="padding:11px 8px;text-align:right;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums">${c.points}</td></tr>`).join("");
-  return `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:8px 18px 14px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:480px"><tr>${th("#")}${th("Club")}${th("Winrate", true)}${th("Points", true)}</tr>${trs}</table></div>`;
+  const trs = list.map((c, i) => `<tr style="border-top:1px solid var(--border)"><td style="padding:11px 8px;font-family:'Bebas Neue',sans-serif;font-size:19px;color:${i < 3 ? "#FBBF24" : "var(--text-faint)"}">${i + 1}</td><td style="padding:11px 8px"><div style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted)">${c.name.charAt(0).toUpperCase()}</span><div><div style="font-weight:650">${clubLink(c.name)}${c.championships > 0 ? ` <span title="Titres remportés par des joueurs du club" style="color:#FBBF24">${ic(I.crown, 12)} ${c.championships}</span>` : ""}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div></div></td><td style="padding:11px 8px;text-align:right;color:#34D399;font-weight:700">${c.winrate}%</td><td style="padding:11px 8px;text-align:right;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums">${c.elo}</td></tr>`).join("");
+  return `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:8px 18px 14px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:480px"><tr>${th("#")}${th("Club")}${th("Winrate", true)}${th("ELO moyen", true)}</tr>${trs}</table></div>`;
 }
 
-/** Top N clubs (points cumulés des joueurs classés de ce jeu) — même agrégation que clubLeaderboardBlock, format compact pour le panneau latéral. */
-function topClubsCompact(rows: Detail[], n = 3): { name: string; points: number; playerCount: number }[] {
-  const byClub = new Map<string, { points: number; players: Set<string> }>();
+/** Top N clubs (ELO moyen de leurs joueurs classés dans ce jeu) — même mesure que clubLeaderboardBlock, format compact pour le panneau latéral. */
+/** ELO moyen des joueurs d'un club (1000 pour qui n'a pas encore d'ELO). */
+const avgElo = (elos: number[]) => Math.round(elos.reduce((t, e) => t + e, 0) / Math.max(1, elos.length));
+function topClubsCompact(rows: Detail[], n = 3): { name: string; elo: number; playerCount: number }[] {
+  const byClub = new Map<string, Map<string, number>>();
   for (const r of rows) {
     if (!r.club) continue;
-    const c = byClub.get(r.club) ?? { points: 0, players: new Set<string>() };
-    c.points += r.points; c.players.add(r.name);
-    byClub.set(r.club, c);
+    const players = byClub.get(r.club) ?? new Map<string, number>();
+    players.set(r.name, r.elo ?? 1000);
+    byClub.set(r.club, players);
   }
   return Array.from(byClub.entries())
-    .map(([name, c]) => ({ name, points: Math.round(c.points * 10) / 10, playerCount: c.players.size }))
-    .sort((a, b) => b.points - a.points)
+    .map(([name, players]) => ({ name, elo: avgElo([...players.values()]), playerCount: players.size }))
+    .sort((a, b) => b.elo - a.elo || b.playerCount - a.playerCount)
     .slice(0, n);
 }
 
@@ -2151,7 +2153,7 @@ function pClassements(S: State) {
   const sidePanel = `<div style="display:flex;flex-direction:column;gap:16px">
     ${topClubs.length ? `<div style="border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:18px">
       <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:14px">Top clubs · ${escHtml(activeGame)}</div>
-      ${topClubs.map((c, i) => `<div style="display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--surface-3)"><span style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:#FBBF24;width:16px">${i + 1}</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:650">${escHtml(c.name)}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div><span style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600">${c.points}</span></div>`).join("")}
+      ${topClubs.map((c, i) => `<div style="display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--surface-3)"><span style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:#FBBF24;width:16px">${i + 1}</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:650">${escHtml(c.name)}</div><div style="font-size:11px;color:var(--text-faint)">${c.playerCount} joueur${c.playerCount > 1 ? "s" : ""} classé${c.playerCount > 1 ? "s" : ""}</div></div><span style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;text-align:right;line-height:1.1">${c.elo}<small style="display:block;font-family:inherit;font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text-faint)">ELO moyen</small></span></div>`).join("")}
     </div>` : ""}
     <div style="border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:18px">
       <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:10px">Comment l'ELO est calculé</div>

@@ -112,7 +112,7 @@ export default function ClubEmbed() {
               const img = mediaUrl(t.imageUrl);
               return (
                 <a key={t.id} href={`${origin}/tournois/${t.id}`} target="_blank" rel="noopener noreferrer" style={{ ...card, display: "block", overflow: "hidden", textDecoration: "none", color: c.text }}>
-                  <div style={{ height: 88, background: img ? `url(${img}) center/cover` : "linear-gradient(135deg,rgba(34,197,94,.25),rgba(124,130,255,.25))" }} />
+                  <div style={{ height: 88, background: img ? `url(${img}) center/cover` : "linear-gradient(135deg,rgba(34,197,94,.25),rgba(234,179,8,.25))" }} />
                   <div style={{ padding: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 6 }}>
                       <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: st.color }}>{st.label}</span>

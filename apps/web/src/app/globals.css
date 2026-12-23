@@ -133,7 +133,7 @@ a:hover { color: var(--accent-2); }
 .hcard:hover {
   transform: translateY(-5px);
   border-color: var(--border-strong) !important;
-  box-shadow: 0 16px 44px rgba(0, 0, 0, .5), 0 0 24px rgba(34, 211, 238, .07);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .5), 0 0 24px rgba(var(--accent-rgb), .07);
 }
 .hcard .zoom { transition: transform .45s ease; }
 .hcard:hover .zoom { transform: scale(1.06); }
@@ -185,7 +185,7 @@ tr:hover td { background: var(--hover-2); }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
-@keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 26px rgba(34, 211, 238, .22); } 50% { box-shadow: 0 0 44px rgba(34, 211, 238, .45); } }
+@keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 26px rgba(var(--accent-rgb), .22); } 50% { box-shadow: 0 0 44px rgba(var(--accent-rgb), .45); } }
 .glow { animation: pulseGlow 3.2s ease-in-out infinite; }
 
 /* ---- Confettis : une seule fois à l'arrivée d'un champion (voir maybeCelebrate dans Spa.tsx), posés
@@ -224,6 +224,10 @@ tr:hover td { background: var(--hover-2); }
 @media (max-width: 920px) {
   .grid2, .grid2b, .grid2c { grid-template-columns: 1fr !important; }
   .grid2 > *, .grid2b > *, .grid2c > * { min-width: 0 !important; }
+  /* Carte "En direct" flottante du héros : en colonne unique, le panneau de gauche n'a plus la hauteur
+     garantie pour la laisser flotter en bas à droite sans recouvrir les stats — elle redevient un bloc
+     normal, empilé après elles. */
+  .hero-live-card { position: static !important; width: 100% !important; margin-top: 16px; }
 }
 
 /* ---- Colonne latérale flex à largeur fixe (page tournoi, état "à lancer") : pleine largeur sous 1024px. ---- */
@@ -494,7 +498,7 @@ p { text-wrap: pretty; }
 /* Focus clavier visible partout (accessibilité) — sans gêner le clic souris. */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 button:focus-visible, a:focus-visible, [data-go]:focus-visible, [data-open]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input:focus, select:focus { outline: none; border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(34, 211, 238, .18); }
+input:focus, select:focus { outline: none; border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .18); }
 
 /* Squelettes de chargement : reprennent la forme du contenu final, évitent le saut de mise en page. */
 @keyframes skelShimmer { from { background-position: -240px 0; } to { background-position: 240px 0; } }
@@ -506,7 +510,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent) !importan
 
 /* Boutons principaux : léger soulèvement au survol. */
 .btn-primary { transition: transform .18s ease, box-shadow .2s ease, filter .2s ease; }
-.btn-primary:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 10px 30px rgba(34, 211, 238, .35); }
+.btn-primary:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 10px 30px rgba(var(--accent-rgb), .35); }
 .btn-ghost:hover { border-color: var(--accent) !important; color: var(--accent) !important; transform: translateY(-2px); }
 
 /* Rail : infobulle à droite de l'icône (desktop seulement) pour les boutons d'action sans libellé. */
@@ -525,7 +529,9 @@ input:focus, select:focus { outline: none; border-color: var(--accent) !importan
 
 /* État vide : bloc illustré avec action. */
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.empty-ico { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--accent); background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .25); }
+.empty-ico { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; color: var(--accent); background: linear-gradient(145deg, rgba(var(--accent-rgb), .16), rgba(var(--accent-2-rgb), .08)); border: 1px solid rgba(var(--accent-rgb), .3); animation: emptyIcoFloat 3.4s ease-in-out infinite; }
+@keyframes emptyIcoFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .empty-ico { animation: none; } }
 
 /* Chiffres clés du héro : plus lisibles sur petit écran. */
 @media (max-width: 640px) { .hero-stat-v { font-size: 38px !important; } }
@@ -537,7 +543,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent) !importan
 /* Puces de filtre rapide. */
 .qchip { cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); border-radius: 99px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; font-family: inherit; }
 .qchip:hover { border-color: var(--border-strong); color: var(--text); }
-.qchip.on { background: rgba(34, 211, 238, .12); border-color: var(--accent); color: var(--accent); }
+.qchip.on { background: rgba(var(--accent-rgb), .12); border-color: var(--accent); color: var(--accent); }
 
 /* Message de secours des squelettes : invisible, il n'apparaît que si le chargement dépasse 12 s. */
 @keyframes showFail { to { opacity: 1; visibility: visible; } }
@@ -561,17 +567,17 @@ input:focus, select:focus { outline: none; border-color: var(--accent) !importan
 .pay-direct { width: 100%; max-width: 420px; margin: 0 auto 14px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .pay-off { width: 100%; background: var(--surface-4); color: var(--text-faint); border: 1px dashed var(--border-strong); border-radius: 12px; padding: 11px 16px; font-weight: 750; font-size: 13.5px; cursor: not-allowed; font-family: inherit; }
 .pay-step { display: flex; align-items: center; gap: 9px; margin-top: 4px; font-size: 13.5px; font-weight: 750; color: var(--text); }
-.pay-step-n { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: rgba(34, 211, 238, .15); color: var(--accent); font-size: 12px; font-weight: 800; }
+.pay-step-n { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: rgba(var(--accent-rgb), .15); color: var(--accent); font-size: 12px; font-weight: 800; }
 .pay-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pay-num { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px 6px 12px; }
 .pay-num-label { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
 .pay-num-value { font-family: 'JetBrains Mono', monospace; font-size: clamp(14px, 4.2vw, 17px); font-weight: 800; color: var(--text); white-space: nowrap; user-select: all; }
 .pay-num { border-top-width: 3px; }
 .pay-pick { width: 100%; cursor: pointer; font-family: inherit; color: var(--text); transition: background .15s ease, box-shadow .15s ease; }
-.pay-pick-on { background: rgba(34, 211, 238, .12); box-shadow: 0 0 0 2px var(--accent); }
+.pay-pick-on { background: rgba(var(--accent-rgb), .12); box-shadow: 0 0 0 2px var(--accent); }
 .pay-pick-state { margin-top: 4px; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); }
 .pay-site { display: flex; flex-direction: column; align-items: center; gap: 3px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; margin-top: 4px; }
-.pay-site.pay-pick-on { background: rgba(34, 211, 238, .12); }
+.pay-site.pay-pick-on { background: rgba(var(--accent-rgb), .12); }
 .pay-site b { font-size: 14px; }
 .pay-site span { font-size: 12px; color: var(--text-muted); }
 .pay-wa { display: block; text-align: center; background: #25D366; color: #04220f; border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; text-decoration: none; }
@@ -589,7 +595,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent) !importan
 
 /* Confort général : défilement doux vers les ancres, sélection aux couleurs de la marque, pas de flash gris au toucher. */
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-::selection { background: rgba(34, 211, 238, .28); color: var(--text); }
+::selection { background: rgba(var(--accent-rgb), .28); color: var(--text); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Écrans tactiles : pas de « survol collant » (carte restée soulevée / bouton restée décalée après un tap). */
@@ -606,7 +612,7 @@ html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
   .rail-mobile-bottom { height: calc(64px + env(safe-area-inset-bottom)) !important; }
   .rail-content { padding-bottom: calc(74px + env(safe-area-inset-bottom)) !important; }
   .reg-sticky { bottom: calc(64px + env(safe-area-inset-bottom)); }
-  .rail-mobile-bottom [aria-current="page"] { box-shadow: inset 0 2px 0 var(--accent); background: linear-gradient(180deg, rgba(34, 211, 238, .1), transparent 70%); }
+  .rail-mobile-bottom [aria-current="page"] { box-shadow: inset 0 2px 0 var(--accent); background: linear-gradient(180deg, rgba(var(--accent-rgb), .1), transparent 70%); }
   .rail-mobile-bottom button { -webkit-tap-highlight-color: transparent; }
 }
 
@@ -629,7 +635,7 @@ html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 .wiz-overlay, .console-sidebar { overscroll-behavior: contain; }
 
 /* Avertissement admin : tournois présents en base mais masqués de la liste publique. */
-.hidden-note { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; background: rgba(124, 130, 255, .08); border: 1px solid rgba(124, 130, 255, .35); }
+.hidden-note { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; background: rgba(var(--accent-2-rgb), .08); border: 1px solid rgba(var(--accent-2-rgb), .35); }
 @media (max-width: 640px) { .hidden-note { flex-direction: column; } }
 
 /* Cartes tournoi : les noms d'une même série sont longs et très proches (« GAL S4 / CHALLENGER - TOURNOI … ») —
@@ -639,15 +645,15 @@ h4.tcard-title { -webkit-line-clamp: 3; }
 /* ===== Refonte cartes : affiches de tournoi + bandeau d'événement (2026-10-12) ===== */
 .tposter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
 @media (max-width: 640px) { .tposter-grid { grid-template-columns: 1fr; gap: 14px; } }
-.tposter:hover { border-color: rgba(34, 211, 238, .45) !important; }
+.tposter:hover { border-color: rgba(var(--accent-rgb), .45) !important; }
 /* Appel à l'action : bouton plein (inscription / direct) ou contour discret (résultats). La carte entière est cliquable,
    ce « bouton » est le repère visuel de l'action — il s'illumine au survol de la carte. */
 .tp-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 750; border: 1px solid var(--border-strong); color: var(--text); background: transparent; transition: background .2s ease, color .2s ease, border-color .2s ease; }
-.tp-cta-main { background: rgba(34, 211, 238, .12); border-color: rgba(34, 211, 238, .5); color: var(--accent); }
+.tp-cta-main { background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .5); color: var(--accent); }
 .tposter:hover .tp-cta { background: var(--accent); border-color: var(--accent); color: #04222a; }
 .tposter:hover .tp-cta svg { transform: translateX(3px); }
 .tp-cta svg { transition: transform .2s ease; }
-@media (hover: none) { .tposter:hover .tp-cta { background: transparent; border-color: var(--border-strong); color: var(--text); } .tposter:hover .tp-cta-main { background: rgba(34, 211, 238, .12); border-color: rgba(34, 211, 238, .5); color: var(--accent); } }
+@media (hover: none) { .tposter:hover .tp-cta { background: transparent; border-color: var(--border-strong); color: var(--text); } .tposter:hover .tp-cta-main { background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .5); color: var(--accent); } }
 /* Bandeau d'événement : nom unique, dates, lieu, nombre de tournois. */
 .evband { display: flex; align-items: center; gap: 16px; padding: 18px 22px; margin-bottom: 18px; border: 1px solid var(--border); border-left: 3px solid var(--acc); border-radius: 16px; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 14%, var(--surface)), var(--surface) 75%); transition: border-color .2s ease; }
 .evband:hover { border-color: var(--acc); }
@@ -691,7 +697,7 @@ h4.tcard-title { -webkit-line-clamp: 3; }
 
 /* ===== Affiches compactes : bouton rond dans l'affiche, infos sur une ligne (2026-10-12) ===== */
 .tposter-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
-.tp-go { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #04222a; box-shadow: 0 6px 18px rgba(34, 211, 238, .35); transition: transform .2s ease, box-shadow .2s ease; }
+.tp-go { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #04222a; box-shadow: 0 6px 18px rgba(var(--accent-rgb), .35); transition: transform .2s ease, box-shadow .2s ease; }
 .tp-go-ghost { background: rgba(8, 8, 14, .55); color: #fff; border: 1px solid rgba(255, 255, 255, .35); box-shadow: none; backdrop-filter: blur(6px); }
 .tposter:hover .tp-go { transform: scale(1.1) translateX(2px); }
 .tposter:hover .tp-go-ghost { box-shadow: none; }
@@ -749,7 +755,7 @@ h4.tcard-title { -webkit-line-clamp: 3; }
 }
 
 /* ===== Pied de page ===== */
-.site-footer { position: relative; border-top: 1px solid var(--border); padding: 46px clamp(22px, 3vw, 64px) 26px; color: var(--text-muted); font-size: 13.5px; background: linear-gradient(180deg, transparent, rgba(34, 211, 238, .035)); }
+.site-footer { position: relative; border-top: 1px solid var(--border); padding: 46px clamp(22px, 3vw, 64px) 26px; color: var(--text-muted); font-size: 13.5px; background: linear-gradient(180deg, transparent, rgba(var(--accent-rgb), .035)); }
 .site-footer::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent); opacity: .55; pointer-events: none; }
 .foot-inner { width: 100%; max-width: none; margin: 0; } /* pleine largeur, mêmes marges latérales que l'accueil */
 .foot-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 34px 48px; }
@@ -797,7 +803,7 @@ a.foot-link { text-decoration: none; max-width: 100%; }
 .dv-btn { background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text); border-radius: 99px; padding: 5px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .dv-btn:hover { border-color: var(--accent); color: var(--accent); }
 .dv-btn:disabled { opacity: .55; cursor: default; }
-@keyframes dvPulse { 0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, .55); } 70% { box-shadow: 0 0 0 7px rgba(34, 211, 238, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); } }
+@keyframes dvPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), .55); } 70% { box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0); } 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); } }
 .dv-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: dvPulse 1.8s ease-out infinite; }
 .dv-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .dv-tile { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; min-width: 0; transition: border-color .2s ease, transform .2s ease; }
@@ -843,11 +849,11 @@ a.foot-link { text-decoration: none; max-width: 100%; }
 .dv-row.dv-click:hover { background: var(--hover-1); }
 .dv-row-main { flex: 1; min-width: 0; line-height: 1.4; }
 .dv-act-title { font-weight: 650; overflow-wrap: anywhere; }
-.dv-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; color: var(--accent); background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .28); }
+.dv-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; color: var(--accent); background: rgba(var(--accent-rgb), .1); border: 1px solid rgba(var(--accent-rgb), .28); }
 .dv-tone-good > .dv-ico, .dv-ico.dv-tone-good { color: #34D399; background: rgba(52, 211, 153, .1); border-color: rgba(52, 211, 153, .3); }
 .dv-tone-warn > .dv-ico { color: #FBBF24; background: rgba(251, 191, 36, .1); border-color: rgba(251, 191, 36, .32); }
 .dv-tone-bad > .dv-ico { color: #FB7185; background: rgba(251, 113, 133, .1); border-color: rgba(251, 113, 133, .32); }
-.dv-tone-info > .dv-ico { color: var(--accent-2); background: rgba(124, 130, 255, .1); border-color: rgba(124, 130, 255, .3); }
+.dv-tone-info > .dv-ico { color: var(--accent-2); background: rgba(var(--accent-2-rgb), .1); border-color: rgba(var(--accent-2-rgb), .3); }
 .dv-go { color: var(--text-faint); display: inline-flex; flex: none; }
 .dv-empty { display: flex; align-items: center; gap: 11px; padding: 14px 2px; color: var(--text-muted); font-size: 13px; }
 @media (max-width: 1100px) {
@@ -900,7 +906,7 @@ p > svg, li > svg, label > svg, td > svg, small > svg { display: inline-block; v
 /* ===== Admin · Joueurs & clubs ===== */
 .people-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .people-tab { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); border-radius: 11px; padding: 10px 16px; font-family: inherit; font-weight: 750; font-size: 13.5px; cursor: pointer; }
-.people-tab-on { border-color: var(--accent); color: var(--text); background: rgba(34, 211, 238, .1); }
+.people-tab-on { border-color: var(--accent); color: var(--text); background: rgba(var(--accent-rgb), .1); }
 .people-count { min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--surface-4); font-size: 11.5px; text-align: center; }
 .people-count-alert { background: #FBBF24; color: #1a1200; }
 .people-chip { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 99px; padding: 6px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }

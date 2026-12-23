@@ -147,8 +147,8 @@ export class AssociationsService {
     return this.membership.removeMember(clubId, playerId);
   }
 
-  async adminAddMember(clubId: string, playerId: string) {
-    await this.membership.adminSetClub(playerId, clubId);
+  async adminAddMember(clubId: string, playerId: string, actingUserId?: string) {
+    await this.membership.adminSetClub(playerId, clubId, actingUserId);
     return { clubId, playerId };
   }
 

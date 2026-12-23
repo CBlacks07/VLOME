@@ -87,8 +87,8 @@ export class AdminController {
   }
 
   @Post('clubs/:id/members')
-  addClubMember(@Param('id') id: string, @Body() dto: AddMemberDto) {
-    return this.associations.adminAddMember(id, dto.playerId);
+  addClubMember(@Param('id') id: string, @Body() dto: AddMemberDto, @CurrentUser() user: JwtUser) {
+    return this.associations.adminAddMember(id, dto.playerId, user.sub);
   }
 
   @Delete('clubs/:id/members/:playerId')

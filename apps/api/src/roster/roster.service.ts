@@ -50,7 +50,7 @@ export class RosterService {
 
   /** Ajoute un joueur — fusionne (met à jour la ville et le club) si un joueur du même nom existe déjà. Le club passe par
    *  MembershipService, pour laisser la même trace qu'une adhésion. */
-  async addPlayer(dto: RosterPlayerDto) {
+  async addPlayer(dto: RosterPlayerDto, actingUserId?: string) {
     const name = dto.name.trim();
     if (!name) throw new BadRequestException('Nom requis.');
     const existing = await this.prisma.player.findFirst({ where: { name: { equals: name, mode: 'insensitive' } } });
@@ -59,15 +59,15 @@ export class RosterService {
       ? await this.prisma.player.update({ where: { id: existing.id }, data })
       : await this.prisma.player.create({ data });
     // Sans club choisi, un joueur déjà connu garde le sien.
-    if (dto.clubId) await this.membership.adminSetClub(row.id, dto.clubId);
+    if (dto.clubId) await this.membership.adminSetClub(row.id, dto.clubId, actingUserId);
     return this.dtoById(row.id);
   }
 
-  async updatePlayer(id: string, dto: RosterPlayerDto) {
+  async updatePlayer(id: string, dto: RosterPlayerDto, actingUserId?: string) {
     const p = await this.prisma.player.findUnique({ where: { id } });
     if (!p) throw new NotFoundException('Joueur introuvable.');
     await this.prisma.player.update({ where: { id }, data: { name: dto.name.trim() || p.name, city: dto.city?.trim() || null, ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() || null } : {}) } });
-    await this.membership.adminSetClub(id, dto.clubId || null);
+    await this.membership.adminSetClub(id, dto.clubId || null, actingUserId);
     return this.dtoById(id);
   }
 

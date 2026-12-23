@@ -242,8 +242,11 @@ export class MembershipService {
     return rows.map((p) => ({ id: p.id, name: p.name, city: p.city, clubName: p.club?.name ?? null }));
   }
 
-  /** Affectation directe par l'équipe Miabe (base de joueurs, onglet Clubs) — avec la même trace qu'une adhésion. */
-  async adminSetClub(playerId: string, clubId: string | null) {
+  /** Affectation directe par l'équipe Miabe (base de joueurs, onglet Clubs) — avec la même trace qu'une adhésion.
+   *  `actingUserId` : compte qui agit. S'il est lui-même le gestionnaire du club visé (un admin peut aussi gérer
+   *  un club, voir AssociationsService.attachOwner), le court-circuit lui est autorisé — ce n'est alors pas un
+   *  outsider qui contourne le gestionnaire, c'est le gestionnaire lui-même. */
+  async adminSetClub(playerId: string, clubId: string | null, actingUserId?: string) {
     const player = await this.prisma.player.findUnique({ where: { id: playerId } });
     if (!player) throw new NotFoundException('Joueur introuvable.');
     const active = await this.prisma.clubMembership.findFirst({ where: { playerId, status: 'active' } });
@@ -259,8 +262,10 @@ export class MembershipService {
     const club = await this.prisma.club.findUnique({ where: { id: clubId }, select: { id: true, name: true, ownerId: true } });
     if (!club) throw new NotFoundException('Club introuvable.');
     // Club avec gestionnaire : c'est lui qui admet les joueurs. L'équipe ne peut ajouter que les fiches sans compte,
-    // qu'il n'a aucun moyen d'inviter.
-    if (club.ownerId && player.userId) throw new ForbiddenException(`« ${club.name} » a un gestionnaire : c'est lui qui valide les admissions (demande du joueur ou invitation).`);
+    // qu'il n'a aucun moyen d'inviter — sauf si c'est justement ce gestionnaire qui agit ici.
+    if (club.ownerId && club.ownerId !== actingUserId && player.userId) {
+      throw new ForbiddenException(`« ${club.name} » a un gestionnaire : c'est lui qui valide les admissions (demande du joueur ou invitation).`);
+    }
     const m = await this.prisma.clubMembership.create({ data: { clubId, playerId, status: 'requested', initiatedBy: 'admin' } });
     await this.activate(m.id);
   }

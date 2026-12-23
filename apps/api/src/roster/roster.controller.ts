@@ -40,15 +40,15 @@ export class RosterController {
   @Post('roster')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
-  addPlayer(@Body() dto: RosterPlayerDto) {
-    return this.roster.addPlayer(dto);
+  addPlayer(@Body() dto: RosterPlayerDto, @CurrentUser() user: JwtUser) {
+    return this.roster.addPlayer(dto, user.sub);
   }
 
   @Patch('roster/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
-  updatePlayer(@Param('id') id: string, @Body() dto: RosterPlayerDto) {
-    return this.roster.updatePlayer(id, dto);
+  updatePlayer(@Param('id') id: string, @Body() dto: RosterPlayerDto, @CurrentUser() user: JwtUser) {
+    return this.roster.updatePlayer(id, dto, user.sub);
   }
 
   @Delete('roster/:id')

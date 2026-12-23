@@ -188,6 +188,14 @@ tr:hover td { background: var(--hover-2); }
 @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 26px rgba(var(--accent-rgb), .22); } 50% { box-shadow: 0 0 44px rgba(var(--accent-rgb), .45); } }
 .glow { animation: pulseGlow 3.2s ease-in-out infinite; }
 
+/* ---- Centre d'aide : question/réponse en accordéon natif (<details>), sans JS dédié. ---- */
+.faq-item { border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(180deg, var(--surface), var(--surface-2)); padding: 2px 16px; }
+.faq-item summary { cursor: pointer; padding: 13px 0; font-weight: 650; font-size: 14.5px; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.faq-item summary::after { content: "+"; flex: none; font-size: 18px; color: var(--text-faint); transition: transform .2s ease; }
+.faq-item[open] summary::after { transform: rotate(45deg); color: var(--accent); }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item p { margin: 0 0 14px; color: var(--text-muted); font-size: 13.5px; line-height: 1.65; }
+
 /* ---- Confettis : une seule fois à l'arrivée d'un champion (voir maybeCelebrate dans Spa.tsx), posés
    hors de l'arbre re-rendu comme la neige, puis retirés du DOM une fois retombés. ---- */
 .confetti-burst { position: fixed; inset: 0; z-index: 500; overflow: hidden; pointer-events: none; }

@@ -255,7 +255,7 @@ type State = {
 
 const NAV = ["Accueil", "Tournois", "Classements", "Galerie", "Boutique", "Profil"];
 // Pages simples (sans paramètre) dont le hash d'URL correspond directement à la clé de page.
-const SIMPLE_PAGES = ["accueil", "tournois", "evenements", "classements", "galerie", "boutique", "profil", "mentions-legales", "confidentialite"];
+const SIMPLE_PAGES = ["accueil", "tournois", "evenements", "classements", "galerie", "boutique", "profil", "mentions-legales", "confidentialite", "aide"];
 
 const SLIDES = [
   { tag: "Grand tournoi", title: "SURVIVAL CUP LOMÉ 2026", sub: "32 joueurs, mode Survival — le vainqueur reste sur le terrain. Cagnotte 160 points.", cta: "S'inscrire" },
@@ -752,7 +752,7 @@ function siteFooter(S?: State): string {
           ${cta}
         </div>
         <nav class="foot-explore" aria-label="Pied de page : explorer"><h4 class="foot-h">Explorer</h4><div class="foot-links foot-links-two">${nav}</div></nav>
-        <nav aria-label="Pied de page : informations"><h4 class="foot-h">Informations</h4><div class="foot-links">${legal("mentions-legales", "Mentions légales")}${legal("confidentialite", "Politique de confidentialité")}</div></nav>
+        <nav aria-label="Pied de page : informations"><h4 class="foot-h">Informations</h4><div class="foot-links">${legal("aide", "Aide & FAQ")}${legal("mentions-legales", "Mentions légales")}${legal("confidentialite", "Politique de confidentialité")}</div></nav>
         ${footerContact(S?.site?.contact)}
       </div>
       <div class="foot-bottom">
@@ -1621,6 +1621,90 @@ function wizInfosStep(S: State) {
 const WIZ_CREATE_GUIDE = `Seul le nom est obligatoire. Le tournoi est créé en brouillon (invisible) : tu peux l'essayer tel quel, puis le publier. Le format, les poules, la phase finale et le barème se règlent ensuite sur la page du tournoi, tant qu'il n'est pas lancé.`;
 const WIZ_EDIT_GUIDE = `Tout reste modifiable tant que le tournoi n'est pas lancé. Ensuite, seuls les réglages sans effet sur le déroulé le restent (nom, lieu, frais…).`;
 
+/** Modèles de règlement, un point de départ par format — à adapter, pas à copier tel quel. Évite de
+ * repartir d'une page blanche à chaque tournoi (voir le bouton "Insérer un modèle" sur le champ
+ * Règlement). Clés : format réel piloté par le moteur (t.mainFormat), pas l'étiquette DB stockée. */
+const RULE_TEMPLATES: Record<string, string> = {
+  survival: `FORMAT
+- Poules Survival : le vainqueur d'un duel reste sur le terrain et enchaîne l'adversaire suivant.
+- Les perdants sont repêchés ; les meilleurs se qualifient pour la phase finale.
+
+MATCHS
+- Un match se joue en [1 / Bo3 / Bo5] — à préciser.
+- Retard de plus de [5] minutes sans prévenir : match perdu par forfait.
+
+MATÉRIEL & FAIR-PLAY
+- Chaque joueur vient avec sa propre manette/son propre compte, sauf matériel fourni sur place.
+- Triche, sabotage ou comportement toxique : disqualification immédiate, sans remboursement.
+
+LITIGE
+- En cas de désaccord sur un score, l'organisateur tranche après visionnage d'une preuve (replay, capture).`,
+  single: `FORMAT
+- Élimination directe : une défaite élimine.
+
+MATCHS
+- Un match se joue en [1 / Bo3 / Bo5] — à préciser.
+- Retard de plus de [5] minutes sans prévenir : match perdu par forfait.
+
+MATÉRIEL & FAIR-PLAY
+- Chaque joueur vient avec sa propre manette/son propre compte, sauf matériel fourni sur place.
+- Triche, sabotage ou comportement toxique : disqualification immédiate, sans remboursement.
+
+LITIGE
+- En cas de désaccord sur un score, l'organisateur tranche après visionnage d'une preuve (replay, capture).`,
+  double: `FORMAT
+- Double élimination : une première défaite fait basculer dans le bracket des perdants, une deuxième élimine.
+
+MATCHS
+- Un match se joue en [1 / Bo3 / Bo5] — à préciser.
+- Retard de plus de [5] minutes sans prévenir : match perdu par forfait.
+
+MATÉRIEL & FAIR-PLAY
+- Chaque joueur vient avec sa propre manette/son propre compte, sauf matériel fourni sur place.
+- Triche, sabotage ou comportement toxique : disqualification immédiate, sans remboursement.
+
+LITIGE
+- En cas de désaccord sur un score, l'organisateur tranche après visionnage d'une preuve (replay, capture).`,
+  roundrobin: `FORMAT
+- Round Robin : chaque participant affronte tous les autres une fois.
+- Classement : 3 points par victoire, 1 par match nul, 0 par défaite.
+
+MATCHS
+- Un match se joue en [1 / Bo3] — à préciser.
+- Retard de plus de [5] minutes sans prévenir : match perdu par forfait (score par défaut à préciser).
+
+MATÉRIEL & FAIR-PLAY
+- Chaque joueur vient avec sa propre manette/son propre compte, sauf matériel fourni sur place.
+- Triche, sabotage ou comportement toxique : disqualification immédiate, sans remboursement.
+
+LITIGE
+- En cas de désaccord sur un score, l'organisateur tranche après visionnage d'une preuve (replay, capture).`,
+  swiss: `FORMAT
+- Système suisse : à chaque ronde, les joueurs sont réappariés selon leur classement du moment. Pas d'élimination.
+
+MATCHS
+- Un match se joue en [1 / Bo3] — à préciser.
+- Retard de plus de [5] minutes sans prévenir : match perdu par forfait.
+
+MATÉRIEL & FAIR-PLAY
+- Chaque joueur vient avec sa propre manette/son propre compte, sauf matériel fourni sur place.
+- Triche, sabotage ou comportement toxique : disqualification immédiate, sans remboursement.
+
+LITIGE
+- En cas de désaccord sur un score, l'organisateur tranche après visionnage d'une preuve (replay, capture).`,
+  battle_royale: `FORMAT
+- [Nombre] parties, classement du 1er au dernier à chaque partie. Points cumulés sur l'ensemble des parties.
+
+RÈGLES DE PARTIE
+- [Mode solo / duo / escouade] — à préciser.
+- Triche, tir ami volontaire ou abandon de partie sans raison valable : avertissement puis disqualification.
+
+MATÉRIEL
+- Chaque joueur vient avec sa propre manette/son propre compte, sauf matériel fourni sur place.
+
+LITIGE
+- En cas de désaccord sur un classement ou un score, l'organisateur tranche après visionnage d'une preuve (replay, capture).`,
+};
 const WIZ_FORMAT_EXPLAIN: Record<string, string> = {
   SURVIVAL: `<b style="color:var(--text)">Cagnotte</b> = participants × points en jeu.<br>Chaque victoire distribue une part de cette cagnotte selon le barème que tu définiras à l'étape 4.<br><br><b style="color:var(--text)">Déroulé</b> : dans chaque poule, le vainqueur reste sur le terrain et enchaîne les adversaires. Les perdants ont une seconde chance (repêchage), puis les meilleurs se rejoignent en phase finale.`,
   SINGLE_ELIM: `<b style="color:var(--text)">Bracket simple</b> : élimination directe — une défaite élimine. Chaque victoire vaut les points en jeu ; un bonus couronne le champion.<br><br>Par défaut tous les participants entrent directement dans le bracket. Une phase de groupes en amont reste possible (réglable à l'étape suivante) si tu préfères répartir en poules avant l'élimination directe.`,
@@ -6285,7 +6369,9 @@ function pTournoi(S: State) {
       ${t.status === "setup" ? `<label style="font-size:12px;color:var(--text-muted);font-weight:600">Nombre de poules<input id="e-pools" type="number" min="1" value="${t.nbPools || 2}" style="${inpE}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Points / joueur (cagnotte)<input id="e-pts" type="number" min="1" value="${t.pointsPerPlayer || 5}" style="${inpE}" /></label>` : ""}
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Lot / récompense<input id="e-prize" value="${escAttr(t.prize)}" maxlength="400" placeholder="Ex. 50 000 F + trophée" style="${inpE}" /></label>
-      <label style="font-size:12px;color:var(--text-muted);font-weight:600;grid-column:1/-1">Règlement<textarea id="e-rules" rows="5" maxlength="4000" placeholder="Format des matchs, retards, fair-play, matériel autorisé…" style="${inpE};resize:vertical;font-family:inherit">${escHtml(t.rules)}</textarea></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600;grid-column:1/-1">Règlement
+        ${RULE_TEMPLATES[t.mainFormat] ? `<button type="button" data-ruletemplate="${t.mainFormat}" title="Remplace le texte ci-dessous par un modèle de départ pour ce format — à adapter ensuite" style="margin-left:8px;font-size:11px;font-weight:700;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:7px;padding:3px 9px;cursor:pointer;vertical-align:middle">Insérer un modèle</button>` : ""}
+        <textarea id="e-rules" rows="5" maxlength="4000" placeholder="Format des matchs, retards, fair-play, matériel autorisé…" style="${inpE};resize:vertical;font-family:inherit">${escHtml(t.rules)}</textarea></label>
       <div><div style="font-size:12px;color:var(--text-muted);font-weight:600">Affiche (portrait — cartes, liste)</div>${filePicker("e-img", "Remplacer l'affiche", "image/*", t.imageUrl)}</div>
       <div><div style="font-size:12px;color:var(--text-muted);font-weight:600">Couverture (paysage — fond de la page)</div>${filePicker("e-banner", "Remplacer la couverture", "image/*", t.bannerUrl)}</div>
     </div>
@@ -6684,6 +6770,58 @@ function renderLegalBody(body: string): string {
 }
 
 /** Page légale publique (mentions légales / politique de confidentialité). */
+/** Centre d'aide : réponses aux questions qui reviennent côté support (inscription, points fidélité,
+ * clubs/associations, paiement direct) — pour que ces mécanismes, jusqu'ici tacites dans le code,
+ * soient écrits une fois pour les utilisateurs eux-mêmes plutôt que réexpliqués au cas par cas. */
+const FAQ_SECTIONS: { title: string; icon: string; items: [string, string][] }[] = [
+  { title: "Compte & inscription", icon: I.user, items: [
+    ["Comment créer un compte ?", "Clique sur « Rejoindre la communauté » (ou « Créer mon compte »), choisis le type de compte — Joueur, Organisateur ou Association — et renseigne les quelques informations demandées. Un compte Organisateur doit ensuite être validé par l'équipe avant de pouvoir créer un tournoi."],
+    ["Pourquoi dois-je donner mon numéro WhatsApp à l'inscription d'un tournoi ?", "C'est le seul moyen fiable pour l'organisateur de te recontacter (horaires, litige, paiement) — l'adresse e-mail du compte reste volontairement facultative. Cette question est réglable par chaque organisateur depuis l'onglet Organisation de son tournoi."],
+  ] },
+  { title: "Tournois", icon: I.flame, items: [
+    ["Comment m'inscrire à un tournoi ?", "Ouvre la fiche du tournoi et clique sur « S'inscrire ». S'il y a des frais, choisis un moyen de paiement ; l'organisateur confirme ton inscription dès réception."],
+    ["Pourquoi je ne vois pas le nombre d'inscrits sur certains tournois ?", "Avant le lancement, ce nombre reste volontairement caché au public — seuls l'organisateur et ses co-administrateurs le voient. Ça évite de pousser à s'inscrire (ou pas) par simple effet de mimétisme. Il redevient visible dès que le tournoi démarre."],
+    ["J'ai raté le délai d'inscription, que faire ?", "Contacte directement l'organisateur (ses coordonnées sont sur la fiche du tournoi ou de son club) : lui seul peut rouvrir les inscriptions avant le lancement."],
+  ] },
+  { title: "Points fidélité", icon: I.medal, items: [
+    ["Comment je gagne des points ?", "+1 point à chaque tournoi joué (une fois ton inscription confirmée), si l'organisateur a laissé cette option activée pour ce tournoi."],
+    ["Comment je les utilise ?", "Au panier de la boutique (sur les produits marqués « Éligible aux points ») ou à l'inscription payante d'un tournoi : un sélecteur te permet de réduire le montant à payer, dans la limite de ton solde et d'un plafond en % fixé par l'équipe."],
+    ["Mes points ont disparu après ma désinscription, normal ?", "Oui : si tu te désinscris, le point gagné pour ce tournoi est retiré, et les points que tu avais dépensés pour réduire tes frais te sont remboursés."],
+  ] },
+  { title: "Clubs & associations", icon: I.users, items: [
+    ["Quelle différence entre un club et une association ?", "Un club est l'équipe elle-même (nom, joueurs, page publique). Une association est un type de compte qui peut créer et gérer un club — un Organisateur ou un Admin peuvent aussi se voir confier la gestion d'un club existant."],
+    ["Comment rejoindre un club ?", "Depuis ta page Profil, rubrique « Mon club », choisis un club dans la liste et envoie ta demande : c'est son responsable qui l'accepte ou la refuse."],
+    ["Le club que je cherche n'existe pas encore sur le site ?", "Indique son nom à ton inscription : tu seras prévenu par e-mail dès qu'il rejoindra la plateforme, et tu pourras alors envoyer ta demande d'adhésion."],
+  ] },
+  { title: "Paiement", icon: I.cart, items: [
+    ["Comment payer une inscription ou une commande ?", "Par Flooz, Mixx by Yas ou en ligne par carte, selon ce que propose l'organisateur (ou la boutique)."],
+    ["Le paiement en ligne est indisponible, comment faire ?", "Un mode « paiement direct » prend le relais automatiquement : envoie le montant par Flooz ou Yas au numéro indiqué, puis la capture de la transaction sur WhatsApp — ou paie sur place si l'option est proposée. L'équipe confirme dès réception."],
+  ] },
+];
+function pAide(S: State): string {
+  const q = (S.q || "").trim().toLowerCase();
+  const sections = FAQ_SECTIONS.map((sec) => ({
+    ...sec,
+    items: q ? sec.items.filter(([question, answer]) => question.toLowerCase().includes(q) || answer.toLowerCase().includes(q)) : sec.items,
+  })).filter((sec) => sec.items.length);
+  const body = sections.length ? sections.map((sec) => `<section style="margin-bottom:30px">
+      <h2 style="display:flex;align-items:center;gap:10px;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin:0 0 14px">${ic(sec.icon, 19)}${escHtml(sec.title)}</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">${sec.items.map(([question, answer]) => `<details class="faq-item">
+          <summary>${escHtml(question)}</summary>
+          <p>${escHtml(answer)}</p>
+        </details>`).join("")}</div>
+    </section>`).join("")
+    : emptyState(I.search, "Aucun résultat", `Rien ne correspond à « ${escHtml(S.q)} ». Essaie un autre mot, ou écris-nous directement.`, "", "40px 10px");
+  return `<main class="rise" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">
+    <div style="max-width:760px;margin:0 auto">
+      <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,4.5vw,52px);letter-spacing:1.5px;margin:0 0 8px;line-height:.95">Aide & questions fréquentes</h1>
+      <p style="color:var(--text-muted);font-size:14px;line-height:1.6;margin:0 0 24px">Les réponses aux questions qui reviennent le plus souvent. Pour le reste, l'équipe reste joignable depuis le pied de page.</p>
+      <div style="position:relative;max-width:420px;margin-bottom:30px"><span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-faint)">${ic(I.search, 15)}</span><input id="hsearch" value="${escAttr(S.q)}" placeholder="Rechercher une question…" aria-label="Rechercher dans l'aide" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:12px 14px 12px 38px" /></div>
+      ${body}
+      <div style="margin-top:10px"><button data-go="accueil" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:13.5px;cursor:pointer">Retour à l'accueil</button></div>
+    </div></main>`;
+}
+
 function pLegal(S: State, key: "legal" | "privacy"): string {
   const doc = (S.site?.[key] ?? {}) as { title?: string; body?: string };
   const title = doc.title || (key === "legal" ? "Mentions légales" : "Politique de confidentialité");
@@ -8011,6 +8149,7 @@ function renderPageBody(S: State) {
   const body = S.page === "auth" ? pAuth(S)
     : S.page === "mentions-legales" ? pLegal(S, "legal")
     : S.page === "confidentialite" ? pLegal(S, "privacy")
+    : S.page === "aide" ? pAide(S)
     : pAccueil(S);
   const footer = siteFooter(S);
   return header(S) + partnersMarquee(S) + body + footer + cartDrawer(S) + confirmModal(S) + matchCorrectModal(S) + poolFinalModal(S) + previewModal(S);
@@ -11441,6 +11580,14 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       } else {
         setS((s) => ({ ...s, editing: true }));
       }
+    }
+    else if (d.ruletemplate) {
+      // Écrit directement dans le champ (non contrôlé, comme tout ce formulaire) sans passer par setS :
+      // un re-rendu ici reconstruirait le formulaire et perdrait ce que l'organisateur tape dans les
+      // AUTRES champs du même encart (voir le commentaire général sur dangerouslySetInnerHTML) — rien
+      // n'est perdu tant qu'il n'a pas cliqué "Enregistrer", donc pas besoin non plus de confirmation.
+      const ta = document.getElementById("e-rules") as HTMLTextAreaElement | null;
+      if (ta) ta.value = RULE_TEMPLATES[d.ruletemplate] || "";
     }
     else if (d.editcancel !== undefined) { setS((s) => ({ ...s, editing: false })); }
     else if (d.editsave) {

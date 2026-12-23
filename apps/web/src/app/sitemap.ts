@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { ROUTES, SITE_URL, fetchPublicEvents, fetchPublicTournaments, type RouteKey } from "./seo";
+import { ROUTES, SITE_URL, fetchPublicClubs, fetchPublicEvents, fetchPublicTournaments, type RouteKey } from "./seo";
 
 // Régénéré toutes les heures : les nouveaux tournois y apparaissent sans redéployer le site.
 export const revalidate = 3600;
@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: ROUTES[k].changeFrequency,
     priority: ROUTES[k].priority,
   }));
-  const [tournaments, events] = await Promise.all([fetchPublicTournaments(), fetchPublicEvents()]);
+  const [tournaments, events, clubs] = await Promise.all([fetchPublicTournaments(), fetchPublicEvents(), fetchPublicClubs()]);
   const eventPages: MetadataRoute.Sitemap = events.map((e) => ({
     url: `${SITE_URL}/evenements/${e.id}`,
     lastModified: now,
@@ -30,5 +30,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: t.status === "Terminé" ? "monthly" : "daily",
     priority: t.status === "Terminé" ? 0.4 : 0.7,
   }));
-  return [...pages, ...eventPages, ...tournamentPages];
+  const clubPages: MetadataRoute.Sitemap = clubs.filter((c) => c.slug).map((c) => ({
+    url: `${SITE_URL}/clubs/${c.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.5,
+  }));
+  return [...pages, ...eventPages, ...tournamentPages, ...clubPages];
 }

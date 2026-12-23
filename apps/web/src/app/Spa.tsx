@@ -8157,7 +8157,7 @@ function renderPageBody(S: State) {
 
 /* ================= Composant ================= */
 /** Application (page unique) : chaque route publique (/, /tournois, /tournois/[id]…) la monte avec sa page de départ. */
-export default function Spa({ initialPage = "accueil", initialOpenId, initialEventId }: { initialPage?: string; initialOpenId?: string; initialEventId?: string } = {}) {
+export default function Spa({ initialPage = "accueil", initialOpenId, initialEventId, initialClubSlug }: { initialPage?: string; initialOpenId?: string; initialEventId?: string; initialClubSlug?: string } = {}) {
   const [S, setS] = useState<State>({
     page: initialPage, slide: 0, fmt: "Tous", scope: "Togo", game: "Tous", cat: "Tous", tournStatus: "Tous",
     tourns: null, creating: false, busy: false, leaderboard: null,
@@ -10255,6 +10255,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // Route /tournois/[id] : ouvre directement ce tournoi (un éventuel #hash explicite garde la priorité).
     if (initialOpenId && !h) openDetail(initialOpenId);
     if (initialEventId && !h) openEvent(initialEventId);
+    if (initialClubSlug && !h) void openClubPage(initialClubSlug);
     applyHash(h);
   }, []);
 
@@ -10428,13 +10429,13 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     if (S.page === "tournoi" && S.openId) { route = "/tournois/[id]"; path = `/tournois/${S.openId}`; }
     else if (S.page === "evenement" && S.openEventId) { route = "/evenements/[id]"; path = `/evenements/${S.openEventId}`; }
     else if (S.page === "joueur") { route = "/joueur"; path = "/joueur"; }
-    else if (S.page === "club") { route = "/club"; path = "/club"; }
+    else if (S.page === "club" && S.openClubSlug) { route = "/clubs/[slug]"; path = `/clubs/${S.openClubSlug}`; }
     else if (S.page !== "profil" && SIMPLE_PAGES.includes(S.page)) { path = S.page === "accueil" ? "/" : `/${S.page}`; route = path; }
     if (!trackInit.current) { trackInit.current = true; lastVirtualPage.current = path; return; }
     if (!path || path === lastVirtualPage.current) return;
     lastVirtualPage.current = path;
     try { pageview({ route, path }); } catch { /* statistiques indisponibles : sans effet sur le site */ }
-  }, [S.page, S.openId, S.openEventId]);
+  }, [S.page, S.openId, S.openEventId, S.openClubSlug]);
 
   const hashSynced = useRef(false);
   useEffect(() => {

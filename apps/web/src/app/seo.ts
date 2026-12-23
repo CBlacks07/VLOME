@@ -182,3 +182,29 @@ export function playerCount(t?: { players?: number | unknown[] } | null): number
   if (!t) return undefined;
   return Array.isArray(t.players) ? t.players.length : typeof t.players === "number" ? t.players : undefined;
 }
+
+export type PublicClub = { name: string; slug: string; city: string | null; logoUrl: string | null; website: string | null; description: string | null; disciplines: string[] };
+export type PublicClubData = { club: PublicClub; stats: { members: number; organized: number } };
+
+/** Liste publique des clubs validés (côté serveur, pour le sitemap). Silencieux si l'API est injoignable. */
+export async function fetchPublicClubs(): Promise<{ slug: string | null }[]> {
+  try {
+    const r = await fetch(`${API_URL}/api/public/clubs`, { next: { revalidate: 3600 } });
+    if (!r.ok) return [];
+    const list = await r.json();
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchPublicClub(slug: string): Promise<{ found: boolean; data?: PublicClubData }> {
+  try {
+    const r = await fetch(`${API_URL}/api/public/clubs/${encodeURIComponent(slug)}`, { next: { revalidate: 600 } });
+    if (r.status === 404) return { found: false };
+    if (!r.ok) return { found: true };
+    return { found: true, data: await r.json() };
+  } catch {
+    return { found: true };
+  }
+}

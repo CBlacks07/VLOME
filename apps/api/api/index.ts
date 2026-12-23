@@ -16,6 +16,8 @@ let cachedHandler: any;
 async function getHandler() {
   if (!cachedHandler) {
     const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] });
+    // Derrière le proxy Vercel : sans ça, req.ip renvoie l'IP du proxy pour tout le monde (throttling par IP inopérant).
+    app.set('trust proxy', 1);
     // maxAge : le navigateur mémorise l'autorisation au lieu de la redemander avant chaque appel (2 h au plus).
     app.enableCors({ origin: true, credentials: true, maxAge: 7200 });
     app.use(noStore);

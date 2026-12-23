@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { PublicCacheInterceptor } from './common/public-cache.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -23,8 +24,16 @@ import { VisitsModule } from './visits/visits.module';
 import { AssociationsModule } from './associations/associations.module';
 
 @Module({
-  imports: [PrismaModule, MailModule, AuthModule, TournamentsModule, ShopModule, AdminModule, UsersModule, NewsModule, UploadsModule, GalleryModule, RosterModule, LoyaltyModule, CreditsModule, PaymentsModule, EventsModule, VisitsModule, AssociationsModule],
+  imports: [
+    // Garde-fou global contre le bourrinage (brute force login, spam d'inscriptions…) : 60 requêtes/minute par IP par défaut, resserré par route sensible via @Throttle.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
+    PrismaModule, MailModule, AuthModule, TournamentsModule, ShopModule, AdminModule, UsersModule, NewsModule, UploadsModule, GalleryModule, RosterModule, LoyaltyModule, CreditsModule, PaymentsModule, EventsModule, VisitsModule, AssociationsModule,
+  ],
   controllers: [AppController, HealthController],
-  providers: [AppService, { provide: APP_INTERCEPTOR, useClass: PublicCacheInterceptor }],
+  providers: [
+    AppService,
+    { provide: APP_INTERCEPTOR, useClass: PublicCacheInterceptor },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

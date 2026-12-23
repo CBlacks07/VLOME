@@ -1,4 +1,5 @@
 import { Body, Controller, Get, NotFoundException, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { isProvider, providerEnabled } from './oauth';
 import { AuthService } from './auth.service';
@@ -8,22 +9,27 @@ import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './au
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  // Limite resserrée (par rapport aux 60/min globales) : ces routes touchent des mots de passe ou peuvent servir à bourriner/spammer.
   @Post('register')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
 
   @Post('login')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
   }
 
   @Post('forgot-password')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.auth.forgotPassword(dto.email);
   }
 
   @Post('reset-password')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto.token, dto.password);
   }

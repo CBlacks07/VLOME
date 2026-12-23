@@ -1063,24 +1063,37 @@ export class TournamentsService {
 
   /** Confirmation d'une inscription par la passerelle de paiement en ligne (aucun droit de gestion requis :
    * l'appelant a déjà vérifié la transaction auprès du prestataire). Idempotente : un second appel
-   * (retour navigateur + webhook) ne réinscrit pas le joueur. */
+   * (retour navigateur + webhook, qui peuvent arriver en même temps) ne réinscrit pas le joueur — et un
+   * verrou consultatif sur le tournoi évite aussi que DEUX joueurs qui paient au même instant ne
+   * s'écrasent l'un l'autre dans engineState (lecture-modification-écriture non atomique sinon : le
+   * second à écrire regagnerait une version de l'état déjà périmée, perdant silencieusement le premier
+   * joueur ajouté — payé, marqué "paid" en base, mais absent du tournoi). */
   async confirmRegistrationPaidOnline(registrationId: string) {
-    const reg = await this.prisma.registration.findUnique({ where: { id: registrationId } });
-    if (!reg) throw new NotFoundException('Inscription introuvable');
-    if (reg.paymentStatus === 'paid') return { confirmed: true, already: true };
-    const r = await this.prisma.tournament.findUnique({ where: { id: reg.tournamentId } });
-    if (!r) throw new NotFoundException('Tournoi introuvable');
-    if (r.status !== 'DRAFT') throw new ConflictException('Le tournoi a déjà démarré.');
-    const t = (r.engineState ?? Engine.newTournament({ name: r.name })) as Engine.Tournament;
-    t.players.push({ id: Engine.uid(), name: reg.playerName, club: '' });
-    await this.prisma.$transaction([
-      this.prisma.registration.update({ where: { id: reg.id }, data: { paymentStatus: 'paid' } }),
-      this.prisma.tournament.update({ where: { id: r.id }, data: { engineState: JSON.parse(JSON.stringify(t)) } }),
-    ]);
-    if (r.givesLoyaltyPoint) {
-      await this.loyalty.award(reg.userId, 1, LoyaltyReason.PARTICIPATION, { registrationId: reg.id, note: r.name });
-    }
-    return { confirmed: true, already: false };
+    const reg0 = await this.prisma.registration.findUnique({ where: { id: registrationId }, select: { tournamentId: true } });
+    if (!reg0) throw new NotFoundException('Inscription introuvable');
+    // Le point fidélité (sa propre transaction, via LoyaltyService) s'accorde APRÈS que celle-ci ait
+    // validé : jamais pendant qu'elle est ouverte, pour ne pas la garder plus longtemps que nécessaire.
+    // Renvoyé PAR la transaction (plutôt qu'une variable fermée par le callback ci-dessous) : TypeScript
+    // ne suit pas les affectations faites dans une closure async pour le contrôle de flux du code appelant.
+    const out = await this.prisma.$transaction(async (tx) => {
+      // Verrou relâché à la fin de la transaction (COMMIT ou ROLLBACK) : un appel concurrent pour le
+      // MÊME tournoi (même une autre inscription) attend ici plutôt que de lire un état déjà périmé.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${reg0.tournamentId})::bigint)`;
+      const reg = await tx.registration.findUnique({ where: { id: registrationId } });
+      if (!reg) throw new NotFoundException('Inscription introuvable');
+      if (reg.paymentStatus === 'paid') return { confirmed: true, already: true, award: null };
+      const r = await tx.tournament.findUnique({ where: { id: reg.tournamentId } });
+      if (!r) throw new NotFoundException('Tournoi introuvable');
+      if (r.status !== 'DRAFT') throw new ConflictException('Le tournoi a déjà démarré.');
+      const t = (r.engineState ?? Engine.newTournament({ name: r.name })) as Engine.Tournament;
+      t.players.push({ id: Engine.uid(), name: reg.playerName, club: '' });
+      await tx.registration.update({ where: { id: reg.id }, data: { paymentStatus: 'paid' } });
+      await tx.tournament.update({ where: { id: r.id }, data: { engineState: JSON.parse(JSON.stringify(t)) } });
+      const award = r.givesLoyaltyPoint ? { userId: reg.userId, tournamentName: r.name, registrationId: reg.id } : null;
+      return { confirmed: true, already: false, award };
+    });
+    if (out.award) await this.loyalty.award(out.award.userId, 1, LoyaltyReason.PARTICIPATION, { registrationId: out.award.registrationId, note: out.award.tournamentName });
+    return { confirmed: out.confirmed, already: out.already };
   }
 
   /** Liste des inscriptions (payées + en attente) — organisateur/admin, pour le cockpit. */

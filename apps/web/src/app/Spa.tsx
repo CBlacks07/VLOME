@@ -780,6 +780,79 @@ function avatar(name: string | null | undefined, url: string | null | undefined,
 }
 
 /* ================= Composants ================= */
+/** Dernière valeur affichée par clé de compteur animé (voir countUp/runCountUps) — en dehors de l'état
+ * React exprès : toute la page est redessinée à chaque setS (voir le commentaire sur
+ * dangerouslySetInnerHTML plus bas), donc un composant ne "sait" jamais ce qu'il affichait avant. Cette
+ * table-là survit aux re-rendus et permet de ne (ré)animer un nombre QUE si sa valeur a vraiment changé —
+ * sinon il recompterait depuis zéro toutes les 6s au simple passage du carrousel, comme les bandeaux
+ * défilants avant leur correctif. */
+const countUpSeen = new Map<string, number>();
+/** Habille un nombre (ou une chaîne du genre "2 400+") pour qu'il s'anime de 0 (ou de son ancienne valeur)
+ * jusqu'à sa valeur réelle — purement cosmétique : le texte initial déjà correct s'affiche même sans JS. */
+function countUp(value: string | number, key: string): string {
+  const str = String(value);
+  const m = str.match(/^(\d[\d\s.,]*)(.*)$/);
+  if (!m) return escHtml(str);
+  const num = parseFloat(m[1].replace(/[\s,]/g, ""));
+  if (!Number.isFinite(num)) return escHtml(str);
+  const decimals = m[1].includes(".") ? (m[1].split(".")[1]?.length ?? 0) : 0;
+  return `<span data-countup-key="${escAttr(key)}" data-countup="${num}" data-decimals="${decimals}" data-suffix="${escAttr(m[2])}">${escHtml(str)}</span>`;
+}
+/** Anime chaque [data-countup-key] du conteneur dont la valeur a changé depuis le dernier passage —
+ * appelé après CHAQUE rendu (voir son useLayoutEffect), mais ne fait quoi que ce soit que pour les clés
+ * réellement nouvelles ou modifiées. */
+function runCountUps(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>("[data-countup-key]").forEach((el) => {
+    const key = el.dataset.countupKey!;
+    const target = Number(el.dataset.countup);
+    const decimals = Number(el.dataset.decimals || 0);
+    const suffix = el.dataset.suffix || "";
+    if (!Number.isFinite(target)) return;
+    const prev = countUpSeen.get(key);
+    if (prev === target) return;
+    const from = prev ?? 0;
+    const start = performance.now();
+    const dur = 900;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = (from + (target - from) * eased).toFixed(decimals) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
+      else { el.textContent = target.toFixed(decimals) + suffix; countUpSeen.set(key, target); }
+    };
+    requestAnimationFrame(tick);
+  });
+}
+/** Clés de célébration déjà jouées cette session (voir maybeCelebrate) — un confetti par arrivée de
+ * champion, jamais rejoué au simple re-rendu (même logique que countUpSeen ci-dessus). */
+const celebrated = new Set<string>();
+/** Fait tomber des confettis une seule fois par clé (ex. "finish-<idTournoi>") la première fois qu'un
+ * élément [data-confetti-key] portant cette clé apparaît dans le DOM — typiquement le bandeau
+ * "Résultats finaux" dès qu'un tournoi se termine. Posé hors de l'arbre React (document.body), comme la
+ * neige de fin d'année, et se retire tout seul une fois les confettis retombés. */
+function maybeCelebrate(root: HTMLElement) {
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  root.querySelectorAll<HTMLElement>("[data-confetti-key]").forEach((el) => {
+    const key = el.dataset.confettiKey!;
+    if (celebrated.has(key)) return;
+    celebrated.add(key);
+    const colors = ["var(--accent)", "var(--accent-2)", "var(--accent-3)", "#fff"];
+    const layer = document.createElement("div");
+    layer.className = "confetti-burst";
+    layer.setAttribute("aria-hidden", "true");
+    const n = 70;
+    layer.innerHTML = Array.from({ length: n }).map(() => {
+      const left = (Math.random() * 100).toFixed(1);
+      const dur = (2.6 + Math.random() * 1.6).toFixed(2);
+      const delay = (Math.random() * 0.5).toFixed(2);
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const round = Math.random() > 0.5;
+      return `<span class="confetti-piece" style="left:${left}%;background:${color};animation-duration:${dur}s;animation-delay:${delay}s;${round ? "border-radius:50%" : ""}"></span>`;
+    }).join("");
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 4800);
+  });
+}
 /** Jaquettes issues de la boutique (un produit par jeu : « TEKKEN 8 », « EA FC 26 »…), alimentées au chargement des produits.
  * Un tournoi sans image propre emprunte celle du produit dont le nom contient son jeu — aucune saisie en plus. */
 let GAME_COVERS: { key: string; img: string }[] = [];
@@ -964,7 +1037,7 @@ function pAccueil(S: State) {
         <button data-go="tournois" class="glow btn-primary" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:13px;padding:17px 30px;font-weight:800;font-size:16.5px;cursor:pointer">Voir les tournois ${ic(I.arrow)}</button>
         ${S.user ? `<button data-go="profil" class="btn-ghost" style="background:transparent;border:1.5px solid ${heroBg ? "rgba(255,255,255,.4)" : "var(--border-strong)"};color:${heroTextColor};border-radius:13px;padding:15px 22px;font-weight:700;font-size:14.5px;cursor:pointer">Mon espace</button>` : `<button data-auth-open="1" class="btn-ghost" style="background:transparent;border:1.5px solid ${heroBg ? "rgba(255,255,255,.4)" : "var(--border-strong)"};color:${heroTextColor};border-radius:13px;padding:15px 22px;font-weight:700;font-size:14.5px;cursor:pointer">Rejoindre la communauté</button>`}</div>
       <div class="enter-up" style="animation-delay:.34s;display:flex;gap:30px;margin-top:26px;flex-wrap:wrap;padding-top:18px;border-top:1px solid ${heroBg ? "rgba(255,255,255,.14)" : "var(--border)"}">
-        ${heroStats.map((st, i) => `<div><div class="hero-stat-v" style="font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;color:${i === 0 ? "var(--accent)" : heroTextColor}">${escHtml(st.v)}</div><div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:${heroStatColor};font-weight:700;margin-top:4px">${escHtml(st.k)}</div></div>`).join("")}</div>
+        ${heroStats.map((st, i) => `<div><div class="hero-stat-v" style="font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;color:${i === 0 ? "var(--accent)" : heroTextColor}">${countUp(st.v, `hero-${i}`)}</div><div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:${heroStatColor};font-weight:700;margin-top:4px">${escHtml(st.k)}</div></div>`).join("")}</div>
       </div>
       ${heroLiveCard}
     </div>
@@ -2190,7 +2263,7 @@ function pPlayerProfile(S: State) {
   </div>`;
   const bestElo = Math.max(...((p.byGame || []) as Detail[]).map((g) => g.elo ?? 1000));
   const bandItems: [string, string][] = [["Meilleur ELO", String((p.byGame || []).length ? bestElo : "—")], ["Winrate", `${t.winrate ?? 0}%`], ["Tournois", String(t.tournamentsPlayed ?? 0)], ["Titres", String(t.championships ?? 0)], ["Matchs", String((t.wins ?? 0) + (t.losses ?? 0))]];
-  const stats = `<div class="page-hpad" style="padding:0 44px"><div class="infoband">${bandItems.map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${escHtml(v)}</span></div>`).join("")}</div></div>`;
+  const stats = `<div class="page-hpad" style="padding:0 44px"><div class="infoband">${bandItems.map(([k, v], i) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${countUp(v, `player-${p.name}-${i}`)}</span></div>`).join("")}</div></div>`;
   const byGame: Detail[] = p.byGame || [];
   const gameRows = byGame.length ? card(`${cardTitle(I.tv, byGame.length > 1 ? "Par jeu" : "Jeu")}
     <table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr><th style="text-align:left;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Jeu</th><th style="text-align:right;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">V-D</th><th style="text-align:right;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Titres</th><th style="text-align:right;padding:8px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">ELO</th></tr>
@@ -3520,7 +3593,7 @@ function pClub(S: State): string {
       <span style="width:26px;text-align:right;font-family:'Bebas Neue',sans-serif;font-size:17px;color:${m.rank <= 3 ? "#FBBF24" : "var(--text-faint)"}">${m.rank}</span>${avatar(m.name, m.avatarUrl, "width:30px;height:30px;border-radius:50%;background:var(--surface-4);border:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text-muted);flex:none")}<span style="flex:1;min-width:0;font-weight:650">${escHtml(m.name)}</span><span style="font-size:12px;color:var(--text-faint)">${m.matches} match${m.matches > 1 ? "s" : ""}</span><span style="min-width:62px;text-align:right;font-weight:800;color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:13px">${m.points} pts</span></div>`).join("") : `<div style="color:var(--text-faint);font-size:13px">Pas encore de membre.</div>`}`);
   const tourCard = card(`${secTitle(`Tournois (${tourns.length})`)}${tourns.length ? tourns.map((t: Detail) => `<div data-open="${t.id}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--surface-4);cursor:pointer"><div style="flex:1;min-width:0"><div style="font-weight:700">${escHtml(t.name)}</div>${subLine([t.game, t.place, t.date ? dayFr(t.date) : "", t.organizedByClub ? "organisé par le club" : ""].filter(Boolean).map((v) => escHtml(String(v))).join(" · "))}</div><span style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:${t.status === "LIVE" ? "var(--accent)" : t.status === "FINISHED" ? "#34D399" : "var(--text-muted)"}">${t.status === "LIVE" ? "En direct" : t.status === "FINISHED" ? "Terminé" : "À venir"}</span></div>`).join("") : `<div style="color:var(--text-faint);font-size:13px">Aucun tournoi pour l'instant.</div>`}`);
   const ib: [string, string][] = ([["Membres", String(d.stats.members)], ["Tournois organisés", String(d.stats.organized)], ["Disciplines", (club.disciplines || []).join(", ")], ["Ville", club.city || ""]] as [string, string][]).filter(([, v]) => v);
-  const band = `<div class="infoband">${ib.map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${escHtml(v)}</span></div>`).join("")}</div>`;
+  const band = `<div class="infoband">${ib.map(([k, v], i) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${countUp(v, `club-${club.slug || club.name}-${i}`)}</span></div>`).join("")}</div>`;
   const cTabs: [string, string][] = [["membres", `Membres (${members.length})`], ["tournois", `Tournois (${tourns.length})`]];
   const ct = cTabs.some(([k]) => k === S.pTab) ? (S.pTab as string) : "membres";
   const tabBar = `<div class="ttabs" role="tablist">${cTabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${ct === k}" data-ptab="${k}" class="ttab${ct === k ? " on" : ""}">${l}</button>`).join("")}</div>`;
@@ -5738,7 +5811,7 @@ function finalResultsBlock(t: Detail, pad = "0"): string {
     </div>`;
   };
   const table = rows.map((r) => `<div style="display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid var(--surface-4);font-size:13.5px"><span style="width:38px;flex:none;font-weight:800;color:${PLACE_COLORS[r.place - 1] ?? "var(--text-faint)"}">${placeLabel(r.place)}</span><span style="flex:1;min-width:0;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.name)}${r.disqualified ? ` <span style="color:#FB7185;font-size:11px">disqualifié</span>` : ""}</span><span style="flex:none;color:var(--text-muted);font-size:12.5px">${recordText(r, t)}</span></div>`).join("");
-  return `<section style="margin:${pad};margin-bottom:20px">
+  return `<section data-confetti-key="finish-${t.id}" style="margin:${pad};margin-bottom:20px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:12px;display:flex;align-items:center;gap:9px">${ic(I.crown, 19)}Résultats finaux</div>
     <div style="display:flex;gap:12px;flex-wrap:wrap">${podium.map(card).join("")}</div>
     <details style="margin-top:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px 16px"><summary style="cursor:pointer;font-weight:750;font-size:13.5px">Classement complet (${rows.length})</summary><div style="margin-top:8px">${table}</div></details>
@@ -6053,7 +6126,7 @@ function infoBand(t: Detail): string {
     ["Inscription", t.entryFeeXof ? money(t.entryFeeXof) : "Gratuite"],
     ["Lot", t.prize || ""],
   ] as [string, string][]).filter(([, v]) => v);
-  return `<div class="infoband">${items.map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${escHtml(v)}</span></div>`).join("")}</div>`;
+  return `<div class="infoband">${items.map(([k, v], i) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${countUp(v, `tourn-${t.id}-${i}`)}</span></div>`).join("")}</div>`;
 }
 
 type MatchRow = { scope: string; scopeId: string; a: string; b: string; sa: number | null; sb: number | null; winnerId: string | null; aId?: string; bId?: string; ts?: number };
@@ -7657,7 +7730,7 @@ function pEvenement(S: State) {
   const games = new Set(tournaments.map((t) => t.game).filter(Boolean));
   const band = `<div class="infoband">${([
     ["Dates", fmtEventDates(ev) || ""], ["Lieu", ev.place || ""], ["Tournois", String(tournaments.length)], ["Jeux", games.size ? String(games.size) : ""], ["Joueurs", eventPlayers ? String(eventPlayers) : ""],
-  ] as [string, string][]).filter(([, v]) => v).map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${escHtml(v)}</span></div>`).join("")}</div>`;
+  ] as [string, string][]).filter(([, v]) => v).map(([k, v], i) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${countUp(v, `event-${ev.id}-${i}`)}</span></div>`).join("")}</div>`;
   const tabList: [string, string][] = [["apercu", "Aperçu"], ["tournois", `Tournois`]];
   if (programme) tabList.push(["programme", "Programme"]);
   if (circGames.length) tabList.push(["classement", "Classement"]);
@@ -8033,6 +8106,13 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   const restoreScrollRef = useRef(restoreScroll);
   restoreScrollRef.current = restoreScroll;
   useLayoutEffect(() => { restoreScrollRef.current(); }, [html]);
+  // Compteurs animés (stats du héros, fiche joueur…) et célébration de fin de tournoi : revérifiés à
+  // chaque rendu, mais chacun ignore lui-même ce qu'il a déjà traité — voir leurs commentaires.
+  useLayoutEffect(() => {
+    if (!rootRef.current) return;
+    runCountUps(rootRef.current);
+    maybeCelebrate(rootRef.current);
+  }, [html]);
   // Menu « Plus » : sous son bouton ; aligné à gauche ou ouvert vers le haut quand il sortirait de l'écran.
   useLayoutEffect(() => {
     const menu = document.querySelector<HTMLElement>(".more-menu");

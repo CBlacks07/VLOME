@@ -149,8 +149,12 @@ a:hover { color: var(--accent-2); }
 .scorenum { -moz-appearance: textfield; }
 
 /* ---- Boutons & puces ---- */
-button { transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease; }
-button:active { transform: scale(.97); }
+button { transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease, filter .15s ease; }
+/* Un filtre plutôt qu'une couleur figée : marche pareil quel que soit le fond du bouton (des
+   centaines de styles inline différents dans Spa.tsx), sans avoir à toucher chacun un par un. */
+button:not(:disabled):hover { filter: brightness(1.1); }
+button:active { transform: scale(.97); filter: brightness(.96); }
+button:disabled { cursor: default; }
 .chip:hover { border-color: var(--border-strong) !important; color: var(--text) !important; }
 .hbtn:hover span { color: var(--text) !important; }
 
@@ -183,6 +187,15 @@ tr:hover td { background: var(--hover-2); }
 
 @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 26px rgba(34, 211, 238, .22); } 50% { box-shadow: 0 0 44px rgba(34, 211, 238, .45); } }
 .glow { animation: pulseGlow 3.2s ease-in-out infinite; }
+
+/* ---- Confettis : une seule fois à l'arrivée d'un champion (voir maybeCelebrate dans Spa.tsx), posés
+   hors de l'arbre re-rendu comme la neige, puis retirés du DOM une fois retombés. ---- */
+.confetti-burst { position: fixed; inset: 0; z-index: 500; overflow: hidden; pointer-events: none; }
+.confetti-piece { position: absolute; top: -12px; width: 9px; height: 14px; opacity: .95; animation: confettiFall linear forwards; }
+@keyframes confettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(600deg); opacity: .4; }
+}
 
 /* ---- Fête de fin d'année : neige (couche persistante ajoutée directement à <body> par Spa.tsx,
    hors de l'arbre re-rendu — voir l'effet de montage) et lueur dorée du bandeau de vœux. ---- */

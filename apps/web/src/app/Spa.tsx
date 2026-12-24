@@ -8254,7 +8254,11 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     el.classList.add("play");
     const clear = () => el.classList.remove("play");
     el.addEventListener("animationend", clear, { once: true });
-    return () => el.removeEventListener("animationend", clear);
+    // Filet de sécurité : si "animationend" ne se déclenche jamais (page qui change encore pendant le
+    // balayage, onglet repassé au premier plan, bug du navigateur…), le bandeau ne doit jamais rester
+    // affiché plus d'un instant — sans ça, un enchaînement rapide de pages pouvait le bloquer à l'écran indéfiniment.
+    const timeout = window.setTimeout(clear, 700);
+    return () => { el.removeEventListener("animationend", clear); window.clearTimeout(timeout); };
   }, [S.page]);
 
   // Le HTML injecté est entièrement recréé à chaque rendu : les zones défilantes internes (bracket,

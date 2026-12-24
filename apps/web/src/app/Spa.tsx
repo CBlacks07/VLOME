@@ -7735,7 +7735,7 @@ function eventPayTimer(ev: Detail, end: number): string {
 function eventStateBadge(ev: Detail, big = false): string {
   const [label, color] = EVENT_STATE[ev.state] || EVENT_STATE.upcoming;
   const live = ev.state === "live";
-  return `<span style="display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-size:${big ? 12 : 10.5}px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:${live ? "#04222a" : color};background:${live ? color : "rgba(11,11,17,.72)"};border:1px solid ${live ? color : color + "66"};border-radius:99px;padding:${big ? "6px 12px" : "4px 9px"};backdrop-filter:blur(6px)">${live ? `<span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>` : ""}${label}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-size:${big ? 12 : 10.5}px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:${live ? "#04222a" : color};background:${live ? color : "rgba(11,11,17,.72)"};border:1px solid ${live ? color : color + "66"};border-radius:99px;padding:${big ? "6px 12px" : "4px 9px"};backdrop-filter:blur(6px)">${live ? `<span style="display:inline-flex;animation:blink 1.2s infinite">${kic(I.directKit, big ? 12 : 10)}</span>` : ""}${label}</span>`;
 }
 
 function eventCard(ev: Detail, deadline = 0): string {
@@ -7854,7 +7854,7 @@ function pEvenements(S: State) {
 /** Page d'un événement : bannière animée, affiche, infos et tournois (plusieurs peuvent être en direct en même temps). */
 function pEvenement(S: State) {
   const ev = S.eventDetail;
-  if (!ev) return `<div style="color:var(--text-muted);text-align:center;padding:80px 0">Chargement de l'événement…</div>`;
+  if (!ev) return `<div style="color:var(--text-muted);text-align:center;padding:80px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement de l'événement…</span></div>`;
   const accent = evAccent(ev);
   const isOwner = !!S.user && canEvents(S) && (S.user.role === "ADMIN" || ev.createdById === (S.me?.id ?? S.user?.id));
   // Événement terminé : un tournoi jamais lancé n'est plus « à venir ».
@@ -7866,7 +7866,7 @@ function pEvenement(S: State) {
   const shareEvBtn = `<button data-share="evenement|${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.share, 15)}Partager</button>`;
   const actions = isOwner
     ? `<div class="ev-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${shareEvBtn}${showBtn}
-        <button data-evpending="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.5);color:#FBBF24;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.user, 15)}Inscriptions en attente</button>
+        <button data-evpending="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.5);color:#FBBF24;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${kic(I.joueurKit, 15)}Inscriptions en attente</button>
         <button data-evedit="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.edit, 15)}Gérer l'événement</button>
         <button data-act="create-open" data-evid="${ev.id}" style="display:inline-flex;align-items:center;gap:8px;background:${accent};color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Créer un tournoi ici</button>
         ${ev.status !== "PUBLISHED" ? `<span style="align-self:center;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FBBF24">Brouillon — non visible du public</span>` : ""}
@@ -7893,7 +7893,7 @@ function pEvenement(S: State) {
   const desc = ev.description
     ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:22px 24px;margin-bottom:26px"><div style="font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-muted);font-weight:800;margin-bottom:10px">À propos</div><div style="color:#C9CBDC;font-size:14.5px;line-height:1.75;white-space:pre-line">${escHtml(ev.description)}</div></div>` : "";
   const liveBox = live.length > 1
-    ? `<div style="display:flex;align-items:center;gap:12px;border:1px solid ${accent}55;background:${accent}12;border-radius:12px;padding:12px 16px;margin-bottom:22px"><span style="width:8px;height:8px;border-radius:50%;background:${accent};animation:blink 1.2s infinite"></span><span style="font-size:13.5px;color:#E8E9F4"><b>${live.length} tournois se jouent en ce moment</b> — ${live.map((t) => escHtml(t.name)).join(" · ")}</span></div>` : "";
+    ? `<div style="display:flex;align-items:center;gap:12px;border:1px solid ${accent}55;background:${accent}12;border-radius:12px;padding:12px 16px;margin-bottom:22px"><span style="display:inline-flex;color:${accent};animation:blink 1.2s infinite">${kic(I.directKit, 16)}</span><span style="font-size:13.5px;color:#E8E9F4"><b>${live.length} tournois se jouent en ce moment</b> — ${live.map((t) => escHtml(t.name)).join(" · ")}</span></div>` : "";
   // Le calendrier vient du programme saisi par l'organisateur (heures précises, points hors tournoi
   // compris : accueil, remise des prix…) — pas des seules dates de tournois, trop grossières et
   // incomplètes pour représenter le déroulé réel d'un événement.

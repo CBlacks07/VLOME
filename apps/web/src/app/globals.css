@@ -206,9 +206,10 @@ tr:hover td { background: var(--hover-2); }
    de diffusion ou une vignette de score. Pas de bordure sur ces panneaux (une bordure rectangulaire
    déborderait de la découpe) : le contraste vient du fond, pas d'un trait. Sur petit écran, le coin coupé
    est retiré (texte qui frôlerait la découpe, gain visuel minime vu la largeur réduite). */
-.cut-br { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 32px), calc(100% - 32px) 100%, 0 100%); }
-.cut-tr { clip-path: polygon(0 0, calc(100% - 32px) 0, 100% 32px, 100% 100%, 0 100%); }
-.cut-bl { clip-path: polygon(32px 0, 100% 0, 100% 100%, 0 100%, 0 32px); }
+.cut-br, .cut-tr, .cut-bl { --cut: 32px; }
+.cut-br { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+.cut-tr { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.cut-bl { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--cut))); }
 @media (max-width: 760px) { .cut-br, .cut-tr, .cut-bl { clip-path: none; } }
 /* Étiquette de section : un ruban de couleur pleine (coin coupé) portant le titre en clair sur fond vif,
    plutôt qu'une simple barre + texte en couleur neutre — le même traitement que sur un bouton principal. */

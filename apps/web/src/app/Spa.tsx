@@ -800,7 +800,7 @@ function siteFooter(S?: State): string {
 /** Pastille d'icône du kit devant le titre d'une page (voir RAIL_NAV) — identifie la section d'un coup d'œil,
  * cohérente avec la barre de navigation plutôt qu'un simple texte nu. */
 function pageIconBadge(icon: string): string {
-  return `<span style="display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);flex:none">${kic(icon, 22)}</span>`;
+  return `<span class="cut-tr" style="--cut:11px;display:grid;place-items:center;width:44px;height:44px;background:rgba(var(--accent-rgb),.14);color:var(--accent);flex:none">${kic(icon, 22)}</span>`;
 }
 function railPageHead(title: string, sub: string, actions = "", icon?: string): string {
   return `<div class="rise page-hpad" style="display:flex;align-items:flex-end;gap:20px;padding:32px 44px 20px;flex-wrap:wrap">
@@ -2191,7 +2191,7 @@ function pTournois(S: State) {
   const liveT = source.find((t) => t.live && !isDraftCard(t));
   const heroStat = (label: string, val: string) => `<div style="background:rgba(11,11,17,.5);padding:12px 18px;min-width:112px"><div style="font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;color:#7FA9B2;font-weight:700">${label}</div><div style="font-size:14.5px;font-weight:700;color:#fff;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px">${escHtml(val)}</div></div>`;
   const eyebrow = liveT?.event?.name || liveT?.game || "Tournoi";
-  const featured = liveT ? `<div class="rise d2 page-hpad" style="padding:26px 44px 0"><div data-open="${liveT.id}" class="hcard glow" style="position:relative;border:1px solid rgba(var(--accent-rgb),.4);border-radius:14px;overflow:hidden;background:linear-gradient(100deg,rgba(var(--accent-rgb),.2) 5%,var(--surface) 55%,rgba(var(--accent-2-rgb),.12));padding:26px 30px;cursor:pointer;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center">
+  const featured = liveT ? `<div class="rise d2 page-hpad" style="padding:26px 44px 0"><div data-open="${liveT.id}" class="hcard glow cut-br" style="--cut:24px;position:relative;overflow:hidden;background:linear-gradient(100deg,rgba(var(--accent-rgb),.2) 5%,var(--surface) 55%,rgba(var(--accent-2-rgb),.12));padding:26px 44px 26px 30px;cursor:pointer;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center">
     <div style="min-width:0;flex:1 1 280px">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 10px"><span style="display:inline-flex;animation:blink 1.2s infinite">${kic(I.directKit, 13)}</span>En direct</span><span style="font-size:11.5px;color:#63C6DA;font-weight:700;letter-spacing:.5px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(eyebrow)}</span></div>
       <h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,4.4vw,44px);letter-spacing:1.2px;margin:12px 0 0;line-height:.95;color:#fff;overflow-wrap:break-word">${escHtml(liveT.name)}</h3>
@@ -6372,7 +6372,7 @@ function pTournoi(S: State) {
   const heroLayers = heroCover
     ? `<span aria-hidden="true" style="position:absolute;inset:-24px;background:url('${mediaUrl(heroCover)}') center/cover;filter:blur(22px) brightness(.6) saturate(1.2)"></span><span aria-hidden="true" style="position:absolute;inset:0;background-image:linear-gradient(180deg,rgba(11,11,17,.2) 30%,rgba(11,11,17,.92)),url('${mediaUrl(heroCover)}');background-size:100% 100%,contain;background-position:center,center;background-repeat:no-repeat"></span>`
     : "";
-  const cover = `<div style="border-radius:20px;border:1px solid var(--border);overflow:hidden;position:relative;margin-bottom:14px;${coverBg}">${heroLayers}
+  const cover = `<div class="cut-br" style="overflow:hidden;position:relative;margin-bottom:14px;${coverBg}">${heroLayers}
     <div style="position:relative;display:flex;align-items:center;justify-content:space-between;padding:16px 18px 0;flex-wrap:wrap;gap:10px">
       <button data-back="1" style="display:inline-flex;align-items:center;gap:7px;background:rgba(20,20,29,.72);backdrop-filter:blur(6px);border:1px solid var(--border-strong);color:#F4F5FB;border-radius:11px;padding:10px 14px;font-weight:700;font-size:13.5px;cursor:pointer">← Tournois</button>
       <div style="display:flex;align-items:center;gap:8px">

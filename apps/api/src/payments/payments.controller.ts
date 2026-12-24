@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Post, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { CheckoutDto, VerifyDto } from './payments.dto';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
@@ -34,5 +34,19 @@ export class PaymentsController {
   @HttpCode(200)
   fedapayWebhook(@Body() body: any) {
     return this.payments.fedapayWebhook(body);
+  }
+
+  /**
+   * Rapprochement périodique (voir vercel.json → crons) : avant, reconcile() n'était déclenché que par un
+   * webhook ou par un admin qui ouvre la liste des commandes — si ni l'un ni l'autre n'arrive, un paiement
+   * approuvé chez FedaPay pouvait rester « en attente » indéfiniment côté site. Protégé par CRON_SECRET,
+   * que Vercel Cron envoie automatiquement en en-tête Authorization quand la variable est définie.
+   */
+  @Get('reconcile-cron')
+  @HttpCode(200)
+  reconcileCron(@Headers('authorization') auth?: string) {
+    const secret = process.env.CRON_SECRET;
+    if (!secret || auth !== `Bearer ${secret}`) throw new UnauthorizedException();
+    return this.payments.reconcile();
   }
 }

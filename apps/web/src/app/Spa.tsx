@@ -968,7 +968,7 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
   const openAttr = t.id ? `data-open="${t.id}"` : `data-go="tournois"`;
   const meta = (icon: string, text: string, color = "var(--text-muted)", tip = "") => `<span ${tip ? `title="${tip}"` : ""} style="display:inline-flex;align-items:center;gap:4px;color:${color};font-size:12px;font-weight:700;white-space:nowrap">${ic(icon, 13)}${text}</span>`;
   const pill = (text: string, color: string, bg = "var(--surface-3)") => `<span style="font-size:10.5px;font-weight:800;color:${color};background:${bg};border-radius:99px;padding:3px 8px;white-space:nowrap">${text}</span>`;
-  return `<div ${openAttr} class="hcard tposter" title="${escAttr(t.name)}" style="border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;background:var(--surface);display:flex;flex-direction:column">
+  return `<div ${openAttr} class="hcard tposter cut-br" style="--cut:18px;overflow:hidden;cursor:pointer;background:var(--surface);display:flex;flex-direction:column" title="${escAttr(t.name)}">
     <div class="zoom" style="position:relative;min-height:150px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;${art}">
       ${mark}${coverLayers}
       <div style="position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;${menu ? "padding-right:38px" : ""}">${statusChip}${elite}</div>
@@ -978,7 +978,7 @@ function tournPoster(t: TournCard, showPlace = false, menu = false): string {
       </div>
       <span class="tp-go${finished || isFull ? " tp-go-ghost" : ""}" role="img" aria-label="${goLabel}" title="${goLabel}">${ic(live ? I.bolt : I.arrow, 17)}</span>
     </div>
-    <div style="position:relative;padding:11px 12px 13px;display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
+    <div style="position:relative;padding:11px 24px 13px 12px;display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
       ${t.date ? meta(I.calendar, escHtml(t.date), "var(--text)") : ""}
       ${finished && hidden ? "" : hidden ? meta(I.users, dlPassed(t.registrationDeadline) ? "Inscriptions closes" : "Inscriptions ouvertes", "var(--text-muted)", "Nombre d'inscrits masqué avant le lancement") : meta(I.users, cap ? `${t.players}/${cap}` : String(t.players), isFull ? "#FB7185" : "var(--text-muted)", cap ? "Places prises" : "Inscrits")}
       ${showPlace && t.place ? meta(I.pin, escHtml(t.place)) : ""}
@@ -7759,7 +7759,10 @@ function eventCard(ev: Detail, deadline = 0): string {
   const dates = fmtEventDates(ev);
   const chip = (icon: string, text: string) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--text-muted)">${ic(icon, 14)}${escHtml(text)}</span>`;
   const count = `${ev.tournamentCount} tournoi${ev.tournamentCount > 1 ? "s" : ""}${ev.liveCount ? ` · ${ev.liveCount} en direct` : ""}`;
-  return `<div data-openevent="${ev.id}" class="hcard evcard" style="--acc:${accent}">
+  // Coin coupé façon diffusion esport (voir .cut-tr) : en haut à droite, car en bas à droite vivent déjà
+  // le bouton "Découvrir" (mode ligne, bureau) et l'affiche qui déborde (voir plus bas) — les deux
+  // seraient rognés par une découpe à cet endroit.
+  return `<div data-openevent="${ev.id}" class="hcard evcard cut-tr" style="--acc:${accent};--cut:20px">
     <div class="evcard-media zoom">${eventMedia(ev, ev.name, "card")}
       <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,17,.05) 30%,rgba(11,11,17,.75))"></div>
       <div style="position:absolute;left:14px;top:13px">${eventStateBadge(ev)}</div>

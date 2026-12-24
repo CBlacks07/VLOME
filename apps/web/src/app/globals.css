@@ -748,6 +748,9 @@ h4.tcard-title { -webkit-line-clamp: 3; }
 /* ===== Refonte : cartes d'événement larges + tuiles KPI de la console (2026-10-12) ===== */
 .evcard { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; cursor: pointer; background: linear-gradient(180deg, var(--surface), var(--surface-2)); }
 .evcard:hover { border-color: color-mix(in srgb, var(--acc) 60%, transparent) !important; }
+/* Coin coupé (voir .cut-tr) : pas de bordure rectangulaire, elle déborderait de la découpe — le survol
+   garde quand même un signal (voir .hcard:hover, lift + ombre, déjà partagé par toutes les cartes). */
+.evcard.cut-tr { border: none; }
 .evcard-media { position: relative; height: 190px; overflow: hidden; background: var(--surface-2); }
 .evcard-body { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 22px; flex: 1; min-width: 0; }
 .evcard-cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 750; color: var(--acc); border: 1px solid color-mix(in srgb, var(--acc) 50%, transparent); border-radius: 10px; padding: 10px 16px; transition: background .2s ease, color .2s ease; }

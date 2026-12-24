@@ -574,9 +574,16 @@ function normPartners(S: State): { name: string; logoUrl: string | null; display
   return raw.map((p: Detail) => (typeof p === "string" ? { name: p, logoUrl: null, display: "both" } : { name: p.name, logoUrl: p.logoUrl ?? null, display: p.display || "both" }));
 }
 
-/** Logo du site : image envoyée depuis l'admin, sinon l'éclair par défaut. */
+const BRAND_LOGO_CACHE_KEY = "vlome_brand_logo";
+/** Dernier logo connu, mémorisé au navigateur : évite de montrer l'éclair par défaut à chaque chargement
+ * le temps que les réglages reviennent de l'API, pour qui a déjà visité le site avec un logo déjà envoyé. */
+function cachedBrandLogo(): string | null {
+  try { return localStorage.getItem(BRAND_LOGO_CACHE_KEY); } catch { return null; }
+}
+/** Logo du site : image envoyée depuis l'admin, sinon la dernière connue en cache tant que les réglages
+ * ne sont pas encore chargés, sinon l'éclair par défaut. */
 function brandLogo(S: State, size = 34, iconSize = 20) {
-  const url = S.site?.brand?.logoUrl;
+  const url = S.site?.brand?.logoUrl ?? (!S.site ? cachedBrandLogo() : null);
   if (url) return `<img src="${mediaUrl(url)}" alt="logo" style="width:${size}px;height:${size}px;object-fit:contain;flex:none" />`; // entier, sans cadre : le logo peut être un symbole détouré
   return `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.3)}px;background:linear-gradient(140deg,var(--accent),var(--accent-2));color:#04222a;box-shadow:0 0 30px rgba(var(--accent-rgb),.35)">${ic(I.bolt, iconSize)}</span>`;
 }
@@ -8708,7 +8715,14 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   async function loadSettings() {
     try {
       const r = await fetch(`${API}/api/settings`);
-      if (r.ok) { const site = await r.json(); setS((s) => ({ ...s, site })); }
+      if (r.ok) {
+        const site = await r.json();
+        setS((s) => ({ ...s, site }));
+        try {
+          if (site?.brand?.logoUrl) localStorage.setItem(BRAND_LOGO_CACHE_KEY, site.brand.logoUrl);
+          else localStorage.removeItem(BRAND_LOGO_CACHE_KEY);
+        } catch { /* stockage indisponible (navigation privée…) : tant pis, pas bloquant */ }
+      }
     } catch { /* repli statique */ }
   }
 

@@ -486,6 +486,9 @@ const I = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c2 .6 3.2 2.4 3.5 5.2"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  gamepad: '<rect x="2" y="8" width="20" height="10" rx="5"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="11.3" r=".9" fill="currentColor"/><circle cx="18.3" cy="13.6" r=".9" fill="currentColor"/>',
+  bracket: '<path d="M3 5h6M3 10h6M9 5v5M9 7.5h5M3 14h6M3 19h6M9 14v5M9 16.5h5M14 7.5v9M14 12h6"/>',
+  podium: '<rect x="3" y="13" width="5" height="7" rx="1"/><rect x="9.5" y="8" width="5" height="12" rx="1"/><rect x="16" y="11" width="5" height="9" rx="1"/>',
 };
 const money = (n: number) => n.toLocaleString("fr-FR") + " F";
 
@@ -591,10 +594,10 @@ function header(S: State) {
 
 /* ================= Shell rail (module Tournois/Classements/Galerie/Boutique) ================= */
 const RAIL_NAV: [string, string, string][] = [
-  ["accueil", "Accueil", I.bolt],
-  ["tournois", "Tournois", I.flame],
-  ["evenements", "Événements", I.crown],
-  ["classements", "Classements", I.medal],
+  ["accueil", "Accueil", I.gamepad],
+  ["tournois", "Tournois", I.bracket],
+  ["evenements", "Événements", I.calendar],
+  ["classements", "Classements", I.podium],
   ["galerie", "Galerie", I.image],
   ["boutique", "Boutique", I.bag],
 ];

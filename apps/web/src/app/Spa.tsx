@@ -1007,8 +1007,8 @@ function filePicker(id: string, label = "Choisir une image", accept = "image/*",
 }
 
 /** État vide illustré : icône (ou affiche du kit si `img` est fourni), titre, explication et (optionnel) boutons d'action — pour ne jamais laisser le visiteur sans piste. */
-function emptyState(icon: string, title: string, text: string, actions = "", pad = "40px 24px", img?: string): string {
-  const badge = img ? `<img src="${img}" alt="" style="width:108px;height:auto;margin-bottom:4px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.3))" />` : `<span class="empty-ico">${ic(icon, 26)}</span>`;
+function emptyState(icon: string, title: string, text: string, actions = "", pad = "40px 24px", img?: string, vb = 24): string {
+  const badge = img ? `<img src="${img}" alt="" style="width:108px;height:auto;margin-bottom:4px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.3))" />` : `<span class="empty-ico">${ic(icon, 26, vb)}</span>`;
   return `<div class="empty-state" style="padding:${pad}">${badge}<div style="font-weight:750;font-size:16px;color:var(--text)">${title}</div><p style="margin:0;max-width:420px;color:var(--text-muted);font-size:13.5px;line-height:1.55">${text}</p>${actions ? `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px">${actions}</div>` : ""}</div>`;
 }
 const BTN_PRIMARY = "display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer";
@@ -2652,6 +2652,7 @@ function galleryLightbox(S: State, items: Detail[]) {
 }
 
 function pBoutique(S: State) {
+  if (S.products === null) return `<div style="color:var(--text-muted);text-align:center;padding:80px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement de la boutique…</span></div>`;
   const source = S.products ?? [];
   let list = S.cat === "Tous" ? source : source.filter((p) => p.cat === S.cat);
   if (S.boutiqueInStock) list = list.filter((p) => (p.stock ?? 0) > 0);
@@ -2676,7 +2677,9 @@ function pBoutique(S: State) {
   };
   const grid = list.length
     ? `<div class="rise d2 shop-grid">${list.map(productCard).join("")}</div>`
-    : `<div class="rise d2" style="margin:0 40px 40px;border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:48px 24px;text-align:center;color:var(--text-muted)">${source.length === 0 ? "Aucun produit pour l'instant." : "Aucun produit ne correspond à ces filtres."}</div>`;
+    : `<div class="rise d2" style="margin:0 40px 40px">${source.length === 0
+        ? emptyState(I.boutiqueKit, "Boutique vide pour l'instant", "Les premiers articles arrivent bientôt — maillots, goodies et billets.", "", "48px 24px", undefined, 48)
+        : emptyState(I.search, "Aucun produit ne correspond à ces filtres", "Essaie une autre catégorie ou réinitialise les filtres.", `<button data-cat="Tous" class="btn-ghost" style="${BTN_GHOST}">Réinitialiser les filtres</button>`, "48px 24px")}</div>`;
 
   // Filtres en haut de page : sélecteur de catégorie + disponibilité (plus de rail latéral).
   const availChip = (v: boolean, label: string) => {

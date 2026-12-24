@@ -2749,7 +2749,7 @@ function pDashboard(S: State) {
   const wrap = (inner: string) => `<main class="rise" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">${inner}</main>`;
   if (!S.user) {
     return wrap(`<div style="border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:56px 24px;text-align:center">
-      <div style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent);margin:0 auto 16px">${ic(I.user, 28)}</div>
+      <img src="/kit/mascotte/miabot-salut.svg" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px" />
       <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1px;margin-bottom:8px">Espace membre</div>
       <p style="color:var(--text-muted);font-size:14px;max-width:420px;margin:0 auto 22px">Connecte-toi ou crée un compte pour accéder à ton tableau de bord.</p>
       <button data-auth-open="1" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:13px 24px;font-weight:750;font-size:15px;cursor:pointer;box-shadow:0 0 30px rgba(var(--accent-rgb),.22)">Se connecter / S'inscrire</button></div>`);
@@ -2772,7 +2772,7 @@ function pDashboard(S: State) {
     <button data-profileedit="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.edit, 15)}Modifier le profil</button>
     <button data-logout="1" style="display:inline-flex;align-items:center;gap:7px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${ic(I.logout, 15)}Déconnexion</button>
   </div>`;
-  if (!me) return wrap(header + card(`<div style="color:var(--text-muted);text-align:center;padding:22px">Chargement du profil…</div>`));
+  if (!me) return wrap(header + card(`<div style="color:var(--text-muted);text-align:center;padding:22px"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement du profil…</span></div>`));
   const statTiles = memberStats(S);
   const editor = S.profileEdit ? profileEditor(S) : "";
   // ADMIN/ORGANIZER passent par la console (sidebar) — voir renderPage(). Cette page ne sert plus qu'aux PLAYER.
@@ -2789,7 +2789,7 @@ function statsByGameCard(me: Detail) {
       <div style="min-width:0;flex:1;font-weight:650;font-size:14px">${escHtml(g.game)}</div>
       <span style="font-size:12px;color:var(--text-muted)">${g.tournamentsPlayed} tournoi${g.tournamentsPlayed > 1 ? "s" : ""}</span>
       <span style="font-size:12px;color:var(--text-muted)">${g.wins} V</span>
-      ${g.championships ? `<span style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:11px;font-weight:800;color:#FBBF24">${ic(I.crown, 11)} ${g.championships}</span>` : ""}
+      ${g.championships ? `<span style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:11px;font-weight:800;color:#FBBF24">${kic(I.trophee, 13)} ${g.championships}</span>` : ""}
       <span style="font-size:12px;color:var(--text-muted)" title="ELO sur ce jeu — 1000 au départ">ELO <b style="color:var(--text)">${g.elo ?? 1000}</b></span>
       <span style="font-weight:800;color:var(--accent);font-size:14px;font-family:'JetBrains Mono',monospace">${g.points} pts</span>
     </div>`).join("");

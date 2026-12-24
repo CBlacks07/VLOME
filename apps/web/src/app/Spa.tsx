@@ -6336,7 +6336,7 @@ function tournamentMatchesTab(S: State, t: Detail): string {
 
 function pTournoi(S: State) {
   const t = S.detail;
-  if (!t) return `<main style="max-width:1220px;margin:0 auto;padding:40px 22px;text-align:center;color:var(--text-muted)">Chargement du tournoi…</main>`;
+  if (!t) return `<main style="max-width:1220px;margin:0 auto;padding:40px 22px;text-align:center;color:var(--text-muted)"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement du tournoi…</span></main>`;
   const manage = canManage(S); // seuls organisateur/admin voient les contrôles de pilotage
   const bandMode = !manage && t.status !== "setup"; // public d'un tournoi lancé : bloc d'infos + onglets
   const statusMap: Record<string, [string, string]> = { setup: ["À lancer", "var(--text-muted)"], live: ["En direct", "var(--accent)"], finished: ["Terminé", "#FBBF24"] };
@@ -6362,7 +6362,7 @@ function pTournoi(S: State) {
       <button data-back="1" style="display:inline-flex;align-items:center;gap:7px;background:rgba(20,20,29,.72);backdrop-filter:blur(6px);border:1px solid var(--border-strong);color:#F4F5FB;border-radius:11px;padding:10px 14px;font-weight:700;font-size:13.5px;cursor:pointer">← Tournois</button>
       <div style="display:flex;align-items:center;gap:8px">
         ${t.tier === "ELITE" ? `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#04222a;background:linear-gradient(135deg,#FBBF24,#F59E0B);border-radius:99px;padding:6px 12px">${ic(I.crown, 12)}Élite</span>` : ""}
-        <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${scolor};background:rgba(20,20,29,.72);backdrop-filter:blur(6px);border:1px solid ${scolor}55;border-radius:99px;padding:6px 12px">${slabel}</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${scolor};background:rgba(20,20,29,.72);backdrop-filter:blur(6px);border:1px solid ${scolor}55;border-radius:99px;padding:6px 12px">${t.status === "live" ? `<span style="display:inline-flex;animation:blink 1.2s infinite">${kic(I.directKit, 12)}</span>` : ""}${slabel}</span>
       </div>
     </div>
     <div style="position:relative;padding:${heroCover ? "84px" : "64px"} 24px 26px">
@@ -6382,13 +6382,13 @@ function pTournoi(S: State) {
       return `<span ${active ? "" : `data-open="${s.id}"`} style="cursor:${active ? "default" : "pointer"};white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:${active ? 750 : 600};color:${active ? "#04222a" : "var(--text-muted)"};background:${active ? acc : "var(--surface)"};border:1px solid ${active ? acc : "var(--border)"};border-radius:99px;padding:7px 13px">${s.live ? `<span style="width:6px;height:6px;border-radius:50%;background:${active ? "#04222a" : "var(--accent)"};animation:blink 1.2s infinite"></span>` : ""}${escHtml(s.name)}</span>`;
     };
     return `<div style="margin-bottom:14px">
-      <div style="font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:${acc};display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${ic(I.crown, 13)}${escHtml(t.event.name)}</div>
+      <div style="font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:${acc};display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${kic(I.evenementKit, 13)}${escHtml(t.event.name)}</div>
       <div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;margin:0 -2px;padding-left:2px;padding-right:2px">${t.event.tournaments.map(pill).join("")}</div>
     </div>`;
   })() : "";
   const infoCard = t.prize || t.rules
     ? `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:18px 20px;margin-bottom:18px">
-        ${t.prize ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;${t.rules ? "margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--surface-4)" : ""}"><span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#FBBF24">${ic(I.crown, 16)}</span><div><div style="font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800">À gagner</div><div style="font-size:16px;font-weight:700">${escHtml(t.prize)}</div></div></div>` : ""}
+        ${t.prize ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;${t.rules ? "margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--surface-4)" : ""}"><span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#FBBF24">${kic(I.trophee, 18)}</span><div><div style="font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);font-weight:800">À gagner</div><div style="font-size:16px;font-weight:700">${escHtml(t.prize)}</div></div></div>` : ""}
         ${t.rules ? `<details ${t.prize ? "" : "open"}><summary style="cursor:pointer;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-muted);font-weight:750">Règlement</summary><div style="margin-top:10px;color:var(--text);font-size:14px;line-height:1.7;white-space:pre-line">${escHtml(t.rules)}</div></details>` : ""}
       </div>`
     : "";

@@ -174,6 +174,14 @@ a:hover { color: var(--accent-2); }
   opacity: 0;
 }
 .page-stinger.play { opacity: 1; animation: stingerSweep .5s cubic-bezier(.65, 0, .35, 1) both; }
+/* Miabot traverse l'écran avec le bandeau : skewX inverse pour rester droit malgré l'inclinaison du parent. */
+@keyframes mbBounce { to { transform: translate(-50%, -50%) skewX(9deg) translateY(-12px); } }
+.page-stinger-mascot {
+  position: absolute; left: 50%; top: 50%; width: 92px; height: auto;
+  transform: translate(-50%, -50%) skewX(9deg);
+  animation: mbBounce .3s ease-in-out infinite alternate;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35));
+}
 
 /* ---- Boutons & puces ---- */
 button { transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease, filter .15s ease; }
@@ -231,6 +239,20 @@ tr:hover td { background: var(--hover-2); }
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(105vh) rotate(600deg); opacity: .4; }
 }
+/* Miabot (pose victoire) apparaît un court instant au milieu des confettis, sans gêner la lecture du bandeau "Résultats finaux". */
+@keyframes confettiMascotPop {
+  0% { transform: translate(-50%, -40%) scale(.4); opacity: 0; }
+  18% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+  28% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  78% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -62%) scale(.85); opacity: 0; }
+}
+.confetti-mascot {
+  position: fixed; left: 50%; top: 42%; width: min(180px, 32vw); height: auto;
+  animation: confettiMascotPop 4.5s cubic-bezier(.22, 1, .36, 1) both;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .45));
+}
+@media (prefers-reduced-motion: reduce) { .confetti-mascot { display: none; } }
 
 /* ---- Fête de fin d'année : neige (couche persistante ajoutée directement à <body> par Spa.tsx,
    hors de l'arbre re-rendu — voir l'effet de montage) et lueur dorée du bandeau de vœux. ---- */
@@ -412,7 +434,7 @@ tr:hover td { background: var(--hover-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .slidein, .hcard, button, .kb, .hero-flag-art span, .marquee-track, .glow, .shine-sweep::after, .festive-banner, .page-stinger { animation: none !important; transition: none !important; }
+  .rise, .slidein, .hcard, button, .kb, .hero-flag-art span, .marquee-track, .glow, .shine-sweep::after, .festive-banner, .page-stinger, .page-stinger-mascot { animation: none !important; transition: none !important; }
   /* Sans ça, la classe .play (si jamais posée malgré le contrôle fait côté JS) laisserait le bandeau
      plein écran affiché en continu une fois l'animation neutralisée ci-dessus. */
   .page-stinger.play { opacity: 0 !important; }
@@ -1183,6 +1205,9 @@ button.pick:hover { background: var(--surface-3); }
 .form-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: end; }
 /* Formulaire long : le texte d'accroche reste en haut et suit le défilement */
 .auth-pitch { align-self: start; position: sticky; top: 24px; }
+@keyframes mbFloat { to { transform: translateY(-10px) rotate(-2deg); } }
+.auth-mascot { position: absolute; right: 4px; top: -18px; width: 86px; height: auto; opacity: .92; animation: mbFloat 3.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .auth-mascot { animation: none; } }
 /* Rappel « Complète ton profil » */
 .profile-reminder { position: fixed; z-index: 230; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; max-width: min(460px, calc(100vw - 24px)); padding: 12px 14px; border: 1px solid rgba(var(--accent-2-rgb), .45); border-radius: 14px; background: var(--surface-2); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
 .profile-reminder div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

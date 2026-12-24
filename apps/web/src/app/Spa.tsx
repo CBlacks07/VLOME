@@ -449,10 +449,16 @@ const ENGINE_TO_DB_FORMAT: Record<string, string> = {
   survival: "SURVIVAL", single: "SINGLE_ELIM", double: "DOUBLE_ELIM", roundrobin: "ROUND_ROBIN", swiss: "SWISS", battle_royale: "BATTLE_ROYALE",
 };
 const GAMES = ["Tous", "EA FC 26", "Tekken 8", "Free Fire", "Valorant"];
+/** Icône du kit par type de jeu (classements, filtres) — pas d'entrée pour un jeu non reconnu : aucune icône plutôt qu'une mauvaise devinette. */
+const GAME_ICON: Record<string, string> = { "EA FC 26": "football", "Tekken 8": "combat", "Free Fire": "battleRoyale" };
+function gameIconFor(game: string): string {
+  const key = GAME_ICON[game];
+  return key ? kic(I[key as keyof typeof I], 15) : "";
+}
 const CATS = ["Tous", "Vêtements", "Goodies", "Billets", "Cartes cadeaux"];
 
 /* ================= Icônes SVG (aucun emoji) ================= */
-function ic(p: string, s = 18) { return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; }
+function ic(p: string, s = 18, vb = 24) { return `<svg width="${s}" height="${s}" viewBox="0 0 ${vb} ${vb}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; }
 /** Anneau de chargement (bouton en cours d'envoi) — remplace le simple texte « … » sur les actions clés. */
 function spinner(s = 16) {
   return `<svg class="spin" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.6" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
@@ -486,10 +492,22 @@ const I = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c2 .6 3.2 2.4 3.5 5.2"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
-  gamepad: '<rect x="2" y="8" width="20" height="10" rx="5"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="11.3" r=".9" fill="currentColor"/><circle cx="18.3" cy="13.6" r=".9" fill="currentColor"/>',
-  bracket: '<path d="M3 5h6M3 10h6M9 5v5M9 7.5h5M3 14h6M3 19h6M9 14v5M9 16.5h5M14 7.5v9M14 12h6"/>',
-  podium: '<rect x="3" y="13" width="5" height="7" rx="1"/><rect x="9.5" y="8" width="5" height="12" rx="1"/><rect x="16" y="11" width="5" height="9" rx="1"/>',
+  // ---- Kit Miabe Esport (voir Kit/icones/*.svg, dessinées pour un viewBox 48 — passer 48 à ic() pour celles-ci) ----
+  manette: '<path d="M15 14h18c7 0 11 8 11 17 0 9-7 9-12 1H16c-5 8-12 8-12-1 0-9 4-17 11-17zM13 23h8M17 19v8M31 21h.1M36 25h.1" stroke-width="3"/>',
+  trophee: '<path d="M14 8h20v10a10 10 0 01-20 0zM14 12H7v3a8 8 0 008 8M34 12h7v3a8 8 0 01-8 8M24 28v8M16 40h16M19 36h10" stroke-width="3"/>',
+  evenementKit: '<path d="M8 11h32v30H8zM8 20h32M16 6v10M32 6v10M24 25l2 4 5 1-3.5 3 1 5-4.5-2.5-4.5 2.5 1-5-3.5-3 5-1z" stroke-width="3"/>',
+  classementKit: '<path d="M6 42V26h11v16M18.5 42V14h11v28M31 42V30h11v12M4 42h40M24 4v4" stroke-width="3"/>',
+  galerieKit: '<path d="M6 9h36v30H6zM16 19h.1M6 34l12-10 9 8 6-5 9 8" stroke-width="3"/>',
+  boutiqueKit: '<path d="M10 16h28l3 26H7zM17 20v-7a7 7 0 0114 0v7" stroke-width="3"/>',
+  club: '<path d="M24 5l16 6v12c0 10-7 17-16 20-9-3-16-10-16-20V11Z M16 24l6 6 11-12" stroke-width="3"/>',
+  joueurKit: '<path d="M24 6a9 9 0 100 18 9 9 0 000-18zM8 42c0-9 7-14 16-14s16 5 16 14" stroke-width="3"/>',
+  directKit: '<path d="M24 20a4 4 0 100 8 4 4 0 000-8zM15 15a13 13 0 000 18M33 15a13 13 0 010 18M9 9a21 21 0 000 30M39 9a21 21 0 010 30" stroke-width="3"/>',
+  combat: '<path d="M8 8l22 22M8 8v8l20 18M8 8h8l18 20M40 8L18 30M40 8v8L20 34M40 8h-8L14 28M10 34l4 4M34 38l4-4M8 40l4-4M40 40l-4-4" stroke-width="3"/>',
+  battleRoyale: '<path d="M24 8a16 16 0 100 32 16 16 0 000-32zM24 3v12M24 33v12M3 24h12M33 24h12" stroke-width="3"/>',
+  football: '<path d="M24 5a19 19 0 100 38 19 19 0 000-38zM24 16l8 6-3 9H19l-3-9zM24 16V5M32 22l10-4M29 31l6 8M19 31l-6 8M16 22L6 18" stroke-width="3"/>',
 };
+/** Icônes du kit (viewBox 48) : raccourci qui évite de répéter le 3e argument de ic() à chaque appel. */
+function kic(p: string, s = 18) { return ic(p, s, 48); }
 const money = (n: number) => n.toLocaleString("fr-FR") + " F";
 
 /** Aperçu (pur, non autoritaire) de la répartition en poules — même formule que le moteur. */
@@ -593,13 +611,14 @@ function header(S: State) {
 }
 
 /* ================= Shell rail (module Tournois/Classements/Galerie/Boutique) ================= */
+// Icônes du kit Miabe Esport (chemins viewBox 48 : toujours rendues via kic(), pas ic(), voir les 3 lectures de RAIL_NAV ci-dessous).
 const RAIL_NAV: [string, string, string][] = [
-  ["accueil", "Accueil", I.gamepad],
-  ["tournois", "Tournois", I.bracket],
-  ["evenements", "Événements", I.calendar],
-  ["classements", "Classements", I.podium],
-  ["galerie", "Galerie", I.image],
-  ["boutique", "Boutique", I.bag],
+  ["accueil", "Accueil", I.manette],
+  ["tournois", "Tournois", I.trophee],
+  ["evenements", "Événements", I.evenementKit],
+  ["classements", "Classements", I.classementKit],
+  ["galerie", "Galerie", I.galerieKit],
+  ["boutique", "Boutique", I.boutiqueKit],
 ];
 
 /** Délai négatif calé sur l'horloge murale : un marquee qui redémarre (tout l'arbre HTML est
@@ -643,7 +662,7 @@ function railNav(S: State, activeKey: string): string {
   const items = RAIL_NAV.map(([key, label, icon]) => {
     const on = key === activeKey;
     return `<button data-go="${key}" class="hbtn" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;padding:9px 0;border:0;border-left:2px solid ${on ? "var(--accent)" : "transparent"};background:${on ? "linear-gradient(90deg,rgba(var(--accent-rgb),.12),transparent)" : "transparent"};cursor:pointer">
-      <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${ic(icon, 22)}</span>
+      <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${kic(icon, 22)}</span>
       <span style="font-size:10.5px;font-weight:${on ? 800 : 700};letter-spacing:.4px;color:${on ? "var(--accent)" : "var(--text-muted)"};text-transform:uppercase">${label}</span>
     </button>`;
   }).join("");
@@ -681,7 +700,7 @@ function railMobileBars(S: State, activeKey: string): string {
   const tabs = RAIL_NAV.map(([key, label, icon]) => {
     const on = key === activeKey;
     return `<button data-go="${key}" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1 1 0;min-width:0;height:100%;border:0;background:transparent;cursor:pointer;padding:0">
-      <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${ic(icon, 19)}</span>
+      <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${kic(icon, 19)}</span>
       <span style="font-size:10px;font-weight:${on ? 800 : 600};letter-spacing:-.3px;color:${on ? "var(--accent)" : "var(--text-muted)"};max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap">${label}</span>
     </button>`;
   }).join("");
@@ -740,7 +759,7 @@ function footerContact(c: Detail | undefined): string {
 
 function siteFooter(S?: State): string {
   const nav = RAIL_NAV.filter(([k]) => k !== "accueil").map(([key, label, icon]) =>
-    `<button data-go="${key}" class="foot-link"><span style="color:var(--accent);display:inline-flex">${ic(icon, 15)}</span>${label}</button>`).join("");
+    `<button data-go="${key}" class="foot-link"><span style="color:var(--accent);display:inline-flex">${kic(icon, 15)}</span>${label}</button>`).join("");
   const legal = (page: string, label: string) => `<button data-go="${page}" class="foot-link">${label}</button>`;
   const name1 = escHtml(S?.site?.brand?.name1 ?? "Miabe");
   const name2 = escHtml(S?.site?.brand?.name2 ?? "ESPORT");
@@ -856,6 +875,11 @@ function maybeCelebrate(root: HTMLElement) {
       const round = Math.random() > 0.5;
       return `<span class="confetti-piece" style="left:${left}%;background:${color};animation-duration:${dur}s;animation-delay:${delay}s;${round ? "border-radius:50%" : ""}"></span>`;
     }).join("");
+    const mascot = document.createElement("img");
+    mascot.src = "/kit/mascotte/miabot-victoire.svg";
+    mascot.alt = "";
+    mascot.className = "confetti-mascot";
+    layer.appendChild(mascot);
     document.body.appendChild(layer);
     setTimeout(() => layer.remove(), 4800);
   });
@@ -970,9 +994,10 @@ function filePicker(id: string, label = "Choisir une image", accept = "image/*",
   </div>`;
 }
 
-/** État vide illustré : icône, titre, explication et (optionnel) boutons d'action — pour ne jamais laisser le visiteur sans piste. */
-function emptyState(icon: string, title: string, text: string, actions = "", pad = "40px 24px"): string {
-  return `<div class="empty-state" style="padding:${pad}"><span class="empty-ico">${ic(icon, 26)}</span><div style="font-weight:750;font-size:16px;color:var(--text)">${title}</div><p style="margin:0;max-width:420px;color:var(--text-muted);font-size:13.5px;line-height:1.55">${text}</p>${actions ? `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px">${actions}</div>` : ""}</div>`;
+/** État vide illustré : icône (ou affiche du kit si `img` est fourni), titre, explication et (optionnel) boutons d'action — pour ne jamais laisser le visiteur sans piste. */
+function emptyState(icon: string, title: string, text: string, actions = "", pad = "40px 24px", img?: string): string {
+  const badge = img ? `<img src="${img}" alt="" style="width:108px;height:auto;margin-bottom:4px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.3))" />` : `<span class="empty-ico">${ic(icon, 26)}</span>`;
+  return `<div class="empty-state" style="padding:${pad}">${badge}<div style="font-weight:750;font-size:16px;color:var(--text)">${title}</div><p style="margin:0;max-width:420px;color:var(--text-muted);font-size:13.5px;line-height:1.55">${text}</p>${actions ? `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px">${actions}</div>` : ""}</div>`;
 }
 const BTN_PRIMARY = "display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer";
 const BTN_GHOST = "display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--border-strong);color:var(--text);border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer";
@@ -2138,7 +2163,7 @@ function pTournois(S: State) {
   const eyebrow = liveT?.event?.name || liveT?.game || "Tournoi";
   const featured = liveT ? `<div class="rise d2 page-hpad" style="padding:26px 44px 0"><div data-open="${liveT.id}" class="hcard glow" style="position:relative;border:1px solid rgba(var(--accent-rgb),.4);border-radius:14px;overflow:hidden;background:linear-gradient(100deg,rgba(var(--accent-rgb),.2) 5%,var(--surface) 55%,rgba(var(--accent-2-rgb),.12));padding:26px 30px;cursor:pointer;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center">
     <div style="min-width:0;flex:1 1 280px">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 10px"><span style="width:6px;height:6px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>En direct</span><span style="font-size:11.5px;color:#63C6DA;font-weight:700;letter-spacing:.5px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(eyebrow)}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 10px"><span style="display:inline-flex;animation:blink 1.2s infinite">${kic(I.directKit, 13)}</span>En direct</span><span style="font-size:11.5px;color:#63C6DA;font-weight:700;letter-spacing:.5px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(eyebrow)}</span></div>
       <h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,4.4vw,44px);letter-spacing:1.2px;margin:12px 0 0;line-height:.95;color:#fff;overflow-wrap:break-word">${escHtml(liveT.name)}</h3>
       <div style="display:flex;align-items:center;gap:14px;margin-top:20px;flex-wrap:wrap">
         <span style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#04222a;border-radius:10px;padding:11px 17px;font-weight:750;font-size:13.5px">${manage ? "Ouvrir la régie" : "Suivre le direct"} ${ic(I.arrow, 15)}</span>
@@ -2150,7 +2175,7 @@ function pTournois(S: State) {
 
   const emptyMsg = source.length === 0 ? "Aucun tournoi pour l'instant." : `Aucun tournoi ne correspond${q ? ` à « ${S.q} »` : ""}.`;
   const empty = `<div style="border:1px solid var(--border);border-radius:16px;background:var(--surface)">${source.length === 0
-    ? emptyState(I.flame, "Aucun tournoi pour l'instant", "Le prochain tournoi sera annoncé très bientôt. Crée ton compte pour être prêt le jour de l'ouverture des inscriptions.", `${S.user ? "" : `<button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY}">Créer mon compte</button>`}<button data-go="evenements" class="btn-ghost" style="${BTN_GHOST}">Voir les événements</button>`, "52px 24px")
+    ? emptyState(I.flame, "Aucun tournoi pour l'instant", "Le prochain tournoi sera annoncé très bientôt. Crée ton compte pour être prêt le jour de l'ouverture des inscriptions.", `${S.user ? "" : `<button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY}">Créer mon compte</button>`}<button data-go="evenements" class="btn-ghost" style="${BTN_GHOST}">Voir les événements</button>`, "52px 24px", "/kit/affiches/affiche-tournoi.png")
     : emptyState(I.search, emptyMsg, "Essaie un autre mot-clé ou réinitialise les filtres.", `<button data-act="tstatus" data-v="Tous" class="btn-ghost" style="${BTN_GHOST}">Réinitialiser les filtres</button>`, "44px 24px")}</div>`;
   const rest = list.filter((t) => !liveT || t.id !== liveT.id);
 
@@ -2306,7 +2331,7 @@ function pClassements(S: State) {
 
   const tabs = `<div class="rise d1 page-hpad" style="display:flex;gap:0;padding:0 44px;border-bottom:1px solid var(--surface-3);overflow-x:auto">${gamesPresent.map((g) => {
     const on = g === activeGame;
-    return `<span data-game="${g}" style="padding:14px 22px 13px;border-bottom:2px solid ${on ? "var(--accent)" : "transparent"};display:flex;align-items:baseline;gap:9px;cursor:pointer;flex:none;transition:border-color .2s ease"><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;color:${on ? "var(--text)" : "var(--text-muted)"};transition:color .2s ease">${escHtml(g)}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:${on ? "var(--accent)" : "var(--text-faint)"}">${(byGame.get(g) ?? []).length}</span></span>`;
+    return `<span data-game="${g}" style="padding:14px 22px 13px;border-bottom:2px solid ${on ? "var(--accent)" : "transparent"};display:flex;align-items:center;gap:9px;cursor:pointer;flex:none;transition:border-color .2s ease"><span style="color:${on ? "var(--accent)" : "var(--text-faint)"}">${gameIconFor(g)}</span><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;color:${on ? "var(--text)" : "var(--text-muted)"};transition:color .2s ease">${escHtml(g)}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:${on ? "var(--accent)" : "var(--text-faint)"}">${(byGame.get(g) ?? []).length}</span></span>`;
   }).join("")}</div>`;
 
   const rows = byGame.get(activeGame) ?? [];
@@ -2346,7 +2371,8 @@ function pPlayerProfile(S: State) {
   const t = p.totals || {};
   const head = `<div class="rise page-hpad" style="display:flex;align-items:center;gap:18px;padding:32px 44px 20px;flex-wrap:wrap">
     <button data-back="1" style="display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);flex:none;cursor:pointer">${icBack(14)}</button>
-    ${avatar(p.name, p.avatarUrl, "width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent-2));font-family:'Bebas Neue',sans-serif;font-size:30px;color:#04222a;flex:none")}
+    <div style="position:relative;flex:none">${avatar(p.name, p.avatarUrl, "width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent-2));font-family:'Bebas Neue',sans-serif;font-size:30px;color:#04222a")}
+      <span title="Joueur" style="position:absolute;right:-6px;bottom:-6px;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--surface);border:2px solid var(--bg);color:var(--accent)">${kic(I.joueurKit, 14)}</span></div>
     <div style="min-width:0">
       <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,4vw,40px);letter-spacing:1px;margin:0;line-height:1">${escHtml(p.name)}</h1>
       <div style="font-size:12.5px;color:var(--text-muted);margin-top:5px">${[p.club ? clubLink(p.club) : "", p.city ? escHtml(p.city) : ""].filter(Boolean).join(" · ") || "Aucune info de club ou de ville"}</div>
@@ -3676,7 +3702,7 @@ function pClub(S: State): string {
   const state = listed && !listed.joined ? `<span style="font-size:12.5px;color:var(--text-faint);max-width:260px;line-height:1.5">Ce club n'a pas encore rejoint la plateforme : les demandes d'adhésion ouvriront quand il aura un gestionnaire.</span>` : !listed || !mine ? "" : mine.current?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:#34D399">Tu es membre de ce club</span>` : mine.request?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:var(--accent)">Demande envoyée</span>` : "";
   const head = `<button data-back="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:18px">← Retour</button>
     <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px">${clubLogo(club, 76)}
-      <div style="flex:1;min-width:220px"><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,5vw,52px);letter-spacing:1px;margin:0;line-height:1;overflow-wrap:break-word">${escHtml(club.name)}</h1>
+      <div style="flex:1;min-width:220px"><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,5vw,52px);letter-spacing:1px;margin:0;line-height:1;overflow-wrap:break-word;display:flex;align-items:center;gap:12px">${escHtml(club.name)}<span title="Club validé par Miabe Esport" style="display:inline-flex;color:var(--accent);flex:none">${kic(I.club, 22)}</span></h1>
       <div style="color:var(--text-muted);font-size:13.5px;margin-top:6px">${club.website ? `<a href="${escAttr(club.website)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700">Site web</a>` : ""}</div></div>
       ${canJoin ? primaryBtn(`data-myclubjoin="${escAttr(listed.id)}"`, "Demander à rejoindre") : state}</div>
     ${club.description ? `<p style="color:var(--text-muted);font-size:14px;line-height:1.65;max-width:760px;margin:0 0 20px">${escHtml(club.description)}</p>` : ""}`;
@@ -6941,7 +6967,8 @@ function pAuth(S: State) {
 
   return `<main class="rise" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">
     <div class="grid2" style="display:grid;grid-template-columns:1fr 1.1fr;gap:28px;max-width:1180px;margin:0 auto;align-items:center;min-height:70vh">
-      <div class="rise d1 auth-pitch" style="padding:10px 6px">
+      <div class="rise d1 auth-pitch" style="padding:10px 6px;position:relative">
+        <img src="/kit/mascotte/miabot-salut.svg" alt="" class="auth-mascot" aria-hidden="true" />
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">${brandLogo(S, 44, 24)}<span style="font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1.6px">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
         <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(32px,3.6vw,50px);letter-spacing:1.2px;line-height:.95;margin:0 0 12px">Rejoins la communauté<br>esport du Togo</h1>
         <p style="color:var(--text-muted);font-size:14.5px;line-height:1.6;max-width:460px;margin:0 0 26px">Un seul compte pour t'inscrire aux tournois, suivre tes résultats, commander à la boutique et vibrer avec la scène.</p>
@@ -12389,7 +12416,10 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
 
   return (
     <>
-      <div ref={stingerRef} className="page-stinger" aria-hidden="true" />
+      <div ref={stingerRef} className="page-stinger" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/kit/mascotte/miabot-gamer.svg" alt="" className="page-stinger-mascot" />
+      </div>
       <div
         ref={rootRef}
         style={{

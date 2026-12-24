@@ -2817,7 +2817,7 @@ function loyaltyCard(S: State) {
 /** Onglet Crédits de l'espace organisateur : quota gratuit, solde, achat, historique. */
 function organizerCredits(S: State) {
   const c = S.creditsMe;
-  if (!c) return card(`<div style="color:var(--text-muted);text-align:center;padding:30px 0">Chargement…</div>`);
+  if (!c) return card(`<div style="color:var(--text-muted);text-align:center;padding:30px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>`);
   const freeLeft = Math.max(0, c.freeTournaments - c.freeTournamentsUsed);
   const canHostFree = freeLeft > 0;
   const summary = card(`
@@ -3072,9 +3072,10 @@ const ASSOC_TABS: [string, string][] = [["club", "Mon club"], ["tournois", "Tour
 const CLUB_TABS: [string, string][] = [["club", "Mon club"], ["integration", "Intégration"]];
 const ORG_TABS: [string, string][] = [["apercu", "Tableau de bord"], ["events", "Événements"], ["credits", "Crédits"], ["compte", "Mon compte"]];
 /** Icônes de la sidebar console par clé d'onglet — réutilise l'objet I déjà défini (aucune nouvelle icône). */
-const CONSOLE_TAB_ICON: Record<string, string> = {
-  apercu: I.bolt, events: I.crown, site: I.edit, users: I.user, organisateurs: I.crown, joueurs: I.crown, jeux: I.bolt, news: I.flame, galerie: I.image,
-  produits: I.cart, fidelite: I.medal, credits: I.cart, paiements: I.warn, commandes: I.cart, legal: I.edit, compte: I.user, club: I.crown, integration: I.extlink, clubs: I.crown, tournois: I.flame,
+// [chemin de l'icône, viewBox] — les icônes du kit (manette, joueurKit…) sont dessinées pour un viewBox 48, les autres pour 24 (voir ic()).
+const CONSOLE_TAB_ICON: Record<string, [string, number]> = {
+  apercu: [I.bolt, 24], events: [I.evenementKit, 48], site: [I.edit, 24], users: [I.user, 24], organisateurs: [I.crown, 24], joueurs: [I.joueurKit, 48], jeux: [I.manette, 48], news: [I.flame, 24], galerie: [I.galerieKit, 48],
+  produits: [I.boutiqueKit, 48], fidelite: [I.medal, 24], credits: [I.cart, 24], paiements: [I.warn, 24], commandes: [I.cart, 24], legal: [I.edit, 24], compte: [I.user, 24], club: [I.club, 48], integration: [I.extlink, 24], clubs: [I.club, 48], tournois: [I.trophee, 48],
 };
 
 /** Tuiles KPI + table des tournois + « à traiter » (onglet "apercu") — données déjà chargées, aucune requête supplémentaire.
@@ -3314,11 +3315,11 @@ function adminDashboard(S: State): string {
 function consoleOverview(S: State) {
   const isAdmin = S.user?.role === "ADMIN";
   const tourns: TournCard[] = ((isAdmin ? S.tourns : S.myTourns) ?? []) as TournCard[];
-  const kpiStat = (v: number | string, k: string, color = "var(--text)", icon = I.bolt, tab = "") => `<div${tab ? ` data-admintab="${tab}" role="button" tabindex="0"` : ""} class="kpi" style="--kc:${color === "var(--text)" ? "var(--accent-2)" : color}"><span class="kpi-ico">${ic(icon, 18)}</span><div style="min-width:0"><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div></div></div>`;
+  const kpiStat = (v: number | string, k: string, color = "var(--text)", icon = I.bolt, tab = "", vb = 24) => `<div${tab ? ` data-admintab="${tab}" role="button" tabindex="0"` : ""} class="kpi" style="--kc:${color === "var(--text)" ? "var(--accent-2)" : color}"><span class="kpi-ico">${ic(icon, 18, vb)}</span><div style="min-width:0"><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div></div></div>`;
   const ov = S.admin?.overview;
   const kpis = isAdmin
-    ? (ov ? `<div class="kpi-grid">${kpiStat(ov.tournaments, "Tournois", "var(--accent)", I.flame, "events")}${kpiStat(ov.users, "Utilisateurs", "var(--accent-2)", I.user, "users")}${kpiStat(ov.pendingPayments ?? 0, "Paiements en attente", (ov.pendingPayments ?? 0) > 0 ? "#FBBF24" : "var(--text)", I.warn, "paiements")}${kpiStat(ov.orders, "Commandes", "var(--accent-3)", I.cart, "commandes")}${kpiStat(ov.products, "Produits", "#34D399", I.image, "produits")}</div>` : "")
-    : `<div class="kpi-grid">${kpiStat(tourns.length, "Mes tournois", "var(--accent)", I.flame)}${kpiStat((S.myRegs ?? []).length, "Mes inscriptions", "var(--accent-2)", I.user)}${kpiStat((S.myOrders ?? []).length, "Commandes", "var(--accent-3)", I.cart)}${kpiStat(tourns.filter((t) => t.live).length, "En direct", "#FBBF24", I.bolt)}</div>`;
+    ? (ov ? `<div class="kpi-grid">${kpiStat(ov.tournaments, "Tournois", "var(--accent)", I.trophee, "events", 48)}${kpiStat(ov.users, "Utilisateurs", "var(--accent-2)", I.user, "users")}${kpiStat(ov.pendingPayments ?? 0, "Paiements en attente", (ov.pendingPayments ?? 0) > 0 ? "#FBBF24" : "var(--text)", I.warn, "paiements")}${kpiStat(ov.orders, "Commandes", "var(--accent-3)", I.cart, "commandes")}${kpiStat(ov.products, "Produits", "#34D399", I.boutiqueKit, "produits", 48)}</div>` : "")
+    : `<div class="kpi-grid">${kpiStat(tourns.length, "Mes tournois", "var(--accent)", I.trophee, "", 48)}${kpiStat((S.myRegs ?? []).length, "Mes inscriptions", "var(--accent-2)", I.user)}${kpiStat((S.myOrders ?? []).length, "Commandes", "var(--accent-3)", I.cart)}${kpiStat(tourns.filter((t) => t.live).length, "En direct", "#FBBF24", I.directKit, "", 48)}</div>`;
 
   const tableRows = tourns.length ? tourns.map((t) => `
     <tr data-open="${t.id}" style="border-top:1px solid var(--surface-3);cursor:pointer">
@@ -3384,7 +3385,8 @@ function consoleShell(S: State, tabs: [string, string][], title: string, body: s
   const rc = ROLE_COLOR[u.role] || "var(--accent)";
   const nav = tabs.map(([k, label]) => {
     const on = S.adminTab === k;
-    return `<button data-admintab="${k}" style="display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 16px;margin:0 8px;border-radius:9px;border:0;background:${on ? "rgba(var(--accent-rgb),.1)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-weight:${on ? 700 : 600};font-size:13.5px;cursor:pointer">${ic(CONSOLE_TAB_ICON[k] || I.bolt, 17)}${label}</button>`;
+    const [iconPath, iconVb] = CONSOLE_TAB_ICON[k] || [I.bolt, 24];
+    return `<button data-admintab="${k}" style="display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 16px;margin:0 8px;border-radius:9px;border:0;background:${on ? "rgba(var(--accent-rgb),.1)" : "transparent"};color:${on ? "var(--text)" : "var(--text-muted)"};font-weight:${on ? 700 : 600};font-size:13.5px;cursor:pointer">${ic(iconPath, 17, iconVb)}${label}</button>`;
   }).join("");
   return `<div style="min-height:100vh;display:flex" class="console-shell">
     <div class="console-backdrop${S.consoleMenuOpen ? " console-backdrop-open" : ""}" data-consolemenu=""></div>
@@ -3451,7 +3453,7 @@ function consolePage(S: State): string {
     const a = S.admin;
     body = S.adminTab === "compte" ? accountBody() :
       S.adminTab === "events" ? consoleEvents(S) :
-      !a ? `<div style="color:var(--text-muted);text-align:center;padding:40px 0">Chargement…</div>` :
+      !a ? `<div style="color:var(--text-muted);text-align:center;padding:40px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>` :
       S.adminTab === "site" ? adminSite(S) :
       S.adminTab === "users" ? adminUsers(S) :
       S.adminTab === "organisateurs" ? adminOrganizers(S) :
@@ -3654,7 +3656,7 @@ function myClubCard(S: State): string {
 
 function assocClub(S: State): string {
   const a = S.assoc;
-  if (!a) return `<div style="color:var(--text-muted);text-align:center;padding:40px 0">Chargement…</div>`;
+  if (!a) return `<div style="color:var(--text-muted);text-align:center;padding:40px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>`;
   if (a.error) return card(`<div style="color:#FB7185;font-size:14px;line-height:1.6">${escHtml(a.error)}</div>`);
   const club: Detail = a.club;
   const requests: Detail[] = a.requests ?? [];
@@ -3743,7 +3745,7 @@ function pClub(S: State): string {
 /** Espace association — onglet « Intégration » : liens et codes pour afficher le club (tournois, classement, membres) sur son propre site. */
 function assocEmbed(S: State): string {
   const a = S.assoc;
-  if (!a) return `<div style="color:var(--text-muted);text-align:center;padding:40px 0">Chargement…</div>`;
+  if (!a) return `<div style="color:var(--text-muted);text-align:center;padding:40px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>`;
   if (a.error) return card(`<div style="color:#FB7185;font-size:14px">${escHtml(a.error)}</div>`);
   const club: Detail = a.club;
   if (club.status !== "APPROVED" || !club.slug) return card(`<div style="color:var(--text-muted);font-size:14px;line-height:1.6">Les codes d'intégration seront disponibles dès que ton association aura été validée par l'équipe Miabe.</div>`);
@@ -3883,7 +3885,7 @@ function adminPeople(S: State): string {
   const tabBtn = (k: string, label: string, count: number, alert = false) => `<button type="button" data-peopletab="${k}" class="people-tab${tab === k ? " people-tab-on" : ""}">${label}<span class="people-count${alert && count ? " people-count-alert" : ""}">${count}</span></button>`;
   const tabs = `<div class="people-tabs">${tabBtn("todo", "À traiter", todo, true)}${tabBtn("players", "Joueurs", roster.length)}${tabBtn("clubs", "Clubs", clubs.length)}</div>`;
 
-  if (!o) return tabs + `<div style="color:var(--text-muted);text-align:center;padding:40px 0">Chargement…</div>`;
+  if (!o) return tabs + `<div style="color:var(--text-muted);text-align:center;padding:40px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>`;
   if (o.error) return tabs + card(`<div style="color:#FB7185;font-size:14px">${escHtml(o.error)}</div>`);
 
   const chips = (options: [string, string][]) => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 4px">${options.map(([k, label]) => `<button type="button" data-peoplefilter="${k}" class="people-chip${filter === k ? " people-chip-on" : ""}">${label}</button>`).join("")}</div>`;
@@ -3979,7 +3981,7 @@ function clubSheet(S: State): string {
   const head: [string, string] = [clubLogo(c, 44), [c.city, `${c.members} membre${c.members > 1 ? "s" : ""}`, (c.disciplines || []).join(", ")].filter(Boolean).map(escHtml).join(" · ")];
   if (S.clubEdit) return sheetFrame(head[0], c.name, head[1], clubForm(S.clubEdit));
   const d = S.clubDetail?.data;
-  if (!d) return sheetFrame(head[0], c.name, head[1], `<div style="color:var(--text-muted);text-align:center;padding:30px 0">Chargement…</div>`);
+  if (!d) return sheetFrame(head[0], c.name, head[1], `<div style="color:var(--text-muted);text-align:center;padding:30px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>`);
   const requests: Detail[] = d.requests ?? [], members: Detail[] = d.members ?? [], invites: Detail[] = d.invites ?? [], history: Detail[] = d.history ?? [];
   const inClub = new Set(members.map((m: Detail) => m.id));
   // Club avec gestionnaire : l'équipe n'ajoute que les fiches sans compte (les autres sont admis par le gestionnaire).
@@ -7021,7 +7023,7 @@ function pAuth(S: State) {
 function playerDetailModal(S: State) {
   const p = S.playerDetail;
   if (!p && !S.playerDetailBusy) return "";
-  const body = !p ? `<div style="color:var(--text-muted);text-align:center;padding:30px 0">Chargement…</div>` : (() => {
+  const body = !p ? `<div style="color:var(--text-muted);text-align:center;padding:30px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>` : (() => {
     const acc = p.account;
     const infoRow = (label: string, value: string) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--surface-4)"><span style="color:var(--text-muted);font-size:12.5px">${label}</span><span style="font-weight:650;font-size:13px">${value}</span></div>`;
     const roster = `<div style="border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:16px">

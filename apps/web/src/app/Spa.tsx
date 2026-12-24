@@ -453,6 +453,10 @@ const CATS = ["Tous", "Vêtements", "Goodies", "Billets", "Cartes cadeaux"];
 
 /* ================= Icônes SVG (aucun emoji) ================= */
 function ic(p: string, s = 18) { return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; }
+/** Anneau de chargement (bouton en cours d'envoi) — remplace le simple texte « … » sur les actions clés. */
+function spinner(s = 16) {
+  return `<svg class="spin" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.6" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+}
 /** I.arrow pointe à droite (utilisé partout pour "suivant/continuer") — retourné horizontalement pour les actions "retour/précédent/annuler". */
 function icBack(s = 18) { return `<span style="display:inline-flex;transform:scaleX(-1)">${ic(I.arrow, s)}</span>`; }
 const I = {
@@ -2792,7 +2796,7 @@ function organizerCredits(S: State) {
     </div>
     ${onlinePaused(S, { attr: "creditbuypay", value: S.creditBuyPay }, "credit")}${onlinePayOn(S, total) || S.payConfig?.paused ? "" : `<div style="color:var(--text-muted);font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Moyen de paiement</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px">${payChips}</div>`}
-    <button ${onlinePayOn(S, total) ? `data-payopen="credit"` : `data-creditbuy="1"`} ${canBuy ? "" : "disabled"} style="background:${canBuy ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${canBuy ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:${canBuy ? "pointer" : "default"}">${S.creditBuyBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Demander"}</button>
+    <button ${onlinePayOn(S, total) ? `data-payopen="credit"` : `data-creditbuy="1"`} ${canBuy ? "" : "disabled"} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:${canBuy ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${canBuy ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14px;cursor:${canBuy ? "pointer" : "default"}">${S.creditBuyBusy ? spinner(16) + "Envoi…" : onlinePayOn(S) ? "Payer" : "Demander"}</button>
     <p style="color:var(--text-faint);font-size:12px;margin:12px 0 0">${onlinePayOn(S, total) ? "Tes crédits sont ajoutés dès que le paiement est confirmé." : "Pas de paiement en ligne : l'équipe Miabe te contacte pour confirmer, puis crédite ton compte."}</p>
   `);
   const pendingPurchases = (c.purchases ?? []).filter((p: Detail) => p.status === "pending");
@@ -4062,7 +4066,7 @@ function adminGallery(S: State) {
     </div>
     <div style="margin-top:14px"><div style="font-size:12px;color:var(--text-muted);font-weight:600">Photos ou vidéos — les photos sont optimisées automatiquement, les vidéos restent limitées à ${MAX_UPLOAD_MB} Mo</div>${filePicker("ga-file", "Choisir les fichiers", "image/*,video/mp4,video/webm", null, true)}</div>
     <div style="display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
-      <button data-gallerysave="1" ${S.galleryBusy ? "disabled" : ""} style="background:${S.galleryBusy ? "var(--surface-4)" : "linear-gradient(135deg,var(--accent-3),var(--accent-3-dark))"};color:${S.galleryBusy ? "var(--text-faint)" : "#fff"};border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:${S.galleryBusy ? "default" : "pointer"}">${S.galleryBusy ? `Envoi… ${S.galleryBusy}` : "Ajouter"}</button>
+      <button data-gallerysave="1" ${S.galleryBusy ? "disabled" : ""} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:${S.galleryBusy ? "var(--surface-4)" : "linear-gradient(135deg,var(--accent-3),var(--accent-3-dark))"};color:${S.galleryBusy ? "var(--text-faint)" : "#fff"};border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:${S.galleryBusy ? "default" : "pointer"}">${S.galleryBusy ? spinner(16) + `Envoi… ${S.galleryBusy}` : "Ajouter"}</button>
       <button data-gallerycancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button>
     </div>
   </div>` : "";
@@ -6946,7 +6950,7 @@ function pAuth(S: State) {
         ${isForgot ? forgotForm : isReset ? resetForm : isLogin ? loginForm : registerForm}
         ${S.authNotice ? `<div style="display:flex;align-items:flex-start;gap:8px;color:#34D399;font-size:12.5px;margin-top:14px;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.3);border-radius:10px;padding:10px 12px">${ic(I.plus, 15)}<span>${escHtml(S.authNotice)}</span></div>` : ""}
         ${S.authError ? `<div style="display:flex;align-items:center;gap:8px;color:#FB7185;font-size:12.5px;margin-top:14px;background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:10px 12px">${ic(I.warn, 15)}${escHtml(S.authError)}</div>` : ""}
-        <button ${!isLogin && !isForgot && !isReset && step === 1 ? 'data-authstep="2"' : 'data-auth-submit="1"'} ${S.authBusy ? "disabled" : ""} style="width:100%;margin-top:18px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px;font-weight:750;font-size:15px;cursor:${S.authBusy ? "default" : "pointer"};opacity:${S.authBusy ? ".6" : "1"};box-shadow:0 0 30px rgba(var(--accent-rgb),.2)">${S.authBusy ? "…" : isForgot ? "Envoyer le lien" : isReset ? "Enregistrer le mot de passe" : isLogin ? "Se connecter" : step === 1 ? "Continuer" : "Créer mon compte"}</button>
+        <button ${!isLogin && !isForgot && !isReset && step === 1 ? 'data-authstep="2"' : 'data-auth-submit="1"'} ${S.authBusy ? "disabled" : ""} style="width:100%;margin-top:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:14px;font-weight:750;font-size:15px;cursor:${S.authBusy ? "default" : "pointer"};opacity:${S.authBusy ? ".6" : "1"};box-shadow:0 0 30px rgba(var(--accent-rgb),.2)">${S.authBusy ? spinner(16) : ""}${isForgot ? "Envoyer le lien" : isReset ? "Enregistrer le mot de passe" : isLogin ? "Se connecter" : step === 1 ? "Continuer" : "Créer mon compte"}</button>
         <p style="color:var(--text-faint);font-size:12px;text-align:center;margin:14px 0 0">${isForgot || isReset
           ? `<button data-auth-tab="login" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Retour à la connexion</button>`
           : isLogin ? `Pas encore de compte ? <button data-auth-tab="register" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Inscris-toi</button>` : `Déjà membre ? <button data-auth-tab="login" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;font-family:inherit">Connecte-toi</button>`}</p>
@@ -7035,7 +7039,7 @@ function attachModal(S: State): string {
       ${m.error ? `<div style="display:flex;align-items:flex-start;gap:8px;text-align:left;color:#FB7185;font-size:12.5px;line-height:1.5;margin-top:12px;background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:10px 12px"><span style="flex:none;margin-top:1px">${ic(I.warn, 14)}</span><span>${escHtml(m.error)}</span></div>` : ""}
       <div style="display:flex;gap:10px;margin-top:20px">
         <button data-attachclose="1" style="flex:1;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:12px;padding:12px 18px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">Annuler</button>
-        <button data-attachgo="1" ${m.busy ? "disabled" : ""} style="flex:1;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:${m.busy ? "default" : "pointer"};opacity:${m.busy ? ".6" : "1"};font-family:inherit">${m.busy ? "…" : "Rattacher"}</button>
+        <button data-attachgo="1" ${m.busy ? "disabled" : ""} style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:12px;padding:12px 18px;font-weight:750;font-size:14px;cursor:${m.busy ? "default" : "pointer"};opacity:${m.busy ? ".6" : "1"};font-family:inherit">${m.busy ? spinner(16) : "Rattacher"}</button>
       </div>`;
   return `<div data-attachclose="1" style="position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgba(6,6,10,.72);backdrop-filter:blur(6px)">
     <div data-stop="1" style="width:100%;max-width:440px;background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--border-strong);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;animation:fadeUp .18s ease both">${body}</div></div>`;
@@ -7161,7 +7165,7 @@ function cartDrawer(S: State) {
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="color:var(--text-muted);font-size:14px">Total</span><span style="text-align:right">${discount > 0 ? `<div style="font-size:13px;color:var(--text-faint);text-decoration:line-through">${money(total)}</div>` : ""}<span style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--accent)">${money(netTotal)}</span></span></div>
         ${loyaltyBox}
         ${payChips}
-        <button ${canOrder ? "" : "disabled"} ${onlinePayOn(S, total) ? `data-payopen="cart"` : `data-checkout="1"`} style="width:100%;background:${canOrder ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${canOrder ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:13px;font-weight:750;font-size:15px;cursor:${canOrder ? "pointer" : "default"};opacity:${S.cartItems.length ? "1" : ".5"}">${S.cartBusy ? "Envoi…" : onlinePayOn(S) ? "Payer" : "Commander"}</button>
+        <button ${canOrder ? "" : "disabled"} ${onlinePayOn(S, total) ? `data-payopen="cart"` : `data-checkout="1"`} style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:${canOrder ? "linear-gradient(135deg,var(--accent),var(--accent-dark))" : "var(--surface-4)"};color:${canOrder ? "#04222a" : "var(--text-faint)"};border:0;border-radius:12px;padding:13px;font-weight:750;font-size:15px;cursor:${canOrder ? "pointer" : "default"};opacity:${S.cartItems.length ? "1" : ".5"}">${S.cartBusy ? spinner(16) + "Envoi…" : onlinePayOn(S) ? "Payer" : "Commander"}</button>
         ${S.cartItems.length ? `<button data-cart-clear="1" style="width:100%;margin-top:8px;background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:12px;padding:11px;font-weight:600;font-size:13px;cursor:pointer">Vider le panier</button>` : ""}
       </div>
     </div></div>`;
@@ -8032,7 +8036,7 @@ function consoleEvents(S: State) {
       <label style="${lbl}">Visibilité<select id="ev-status" style="${inp}"><option value="DRAFT" ${ed.status !== "PUBLISHED" ? "selected" : ""}>Brouillon (invisible du public)</option><option value="PUBLISHED" ${ed.status === "PUBLISHED" ? "selected" : ""}>Publié</option></select></label>
     </div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap">
-      <button data-evsave="1" ${S.busy ? "disabled" : ""} style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">${S.busy ? "Enregistrement…" : ed.id ? "Enregistrer" : "Créer l'événement"}</button>
+      <button data-evsave="1" ${S.busy ? "disabled" : ""} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer">${S.busy ? spinner(16) + "Enregistrement…" : ed.id ? "Enregistrer" : "Créer l'événement"}</button>
       <button data-evcancel="1" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:11px;padding:12px 18px;font-weight:700;font-size:14px;cursor:pointer">Fermer</button>
       ${S.eventMsg ? `<span style="font-size:13px;color:#34D399;font-weight:700">${escHtml(S.eventMsg)}</span>` : ""}
     </div></div>`;
@@ -8047,7 +8051,7 @@ function consoleEvents(S: State) {
     const tRows = evTournamentsView(S, ts, ed.id);
     const attach = attachable.length
       ? `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--surface-4)"><select id="ev-attach-sel" style="${inp};margin-top:0;max-width:340px;flex:1">${attachable.map((t: Detail) => `<option value="${t.id}">${escHtml(t.name)}${t.game ? " · " + escHtml(t.game) : ""}</option>`).join("")}</select>
-          <button data-evattach="1" ${S.busy ? "disabled" : ""} style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:11px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${S.busy ? "Rattachement…" : "Rattacher ce tournoi"}</button></div>`
+          <button data-evattach="1" ${S.busy ? "disabled" : ""} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:11px 16px;font-weight:700;font-size:13.5px;cursor:pointer">${S.busy ? spinner(14) + "Rattachement…" : "Rattacher ce tournoi"}</button></div>`
       : "";
     manage = card(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">${secTitle(`Tournois de l'événement (${ts.length})`).replace("margin:0 0 14px", "margin:0")}<span style="flex:1"></span>
         <button data-act="create-open" data-evid="${ed.id}" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Créer un tournoi dans cet événement</button></div>
@@ -8074,7 +8078,7 @@ function scheduleManagerCard(S: State, eventId: string, ts: Detail[]): string {
         <label style="${lbl};grid-column:1/-1">Tournoi rattaché (facultatif)<select id="sc-tourn" style="${inp}"><option value="">— Aucun —</option>${ts.map((t: Detail) => `<option value="${t.id}" ${f.tournamentId === t.id ? "selected" : ""}>${escHtml(t.name)}${t.game ? " · " + escHtml(t.game) : ""}</option>`).join("")}</select></label>
       </div>
       <div style="display:flex;gap:10px;margin-top:14px">
-        <button data-schedsave="${eventId}" ${S.busy ? "disabled" : ""} style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13.5px;cursor:pointer">${S.busy ? "Enregistrement…" : "Enregistrer"}</button>
+        <button data-schedsave="${eventId}" ${S.busy ? "disabled" : ""} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:10px;padding:10px 18px;font-weight:750;font-size:13.5px;cursor:pointer">${S.busy ? spinner(14) + "Enregistrement…" : "Enregistrer"}</button>
         <button data-schedcancel="1" style="background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer">Annuler</button>
       </div>
     </div>` : "";
@@ -8198,6 +8202,22 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   const siteJustLoaded = !prevSiteLoaded.current && !!S.site;
   const pageChanged = prevPage.current !== S.page || siteJustLoaded;
   useEffect(() => { prevPage.current = S.page; if (S.site) prevSiteLoaded.current = true; });
+
+  // Transition « stinger » (voir .page-stinger dans globals.css) : un balayage aux couleurs du Togo au
+  // moment d'un vrai changement de page — jamais sur un simple changement de filtre/onglet (S.page stable).
+  const stingerRef = useRef<HTMLDivElement>(null);
+  const stingerInit = useRef(false);
+  useEffect(() => {
+    if (!stingerInit.current) { stingerInit.current = true; return; }
+    const el = stingerRef.current;
+    if (!el || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    el.classList.remove("play");
+    void el.offsetWidth; // force le navigateur à "oublier" l'animation précédente avant de la relancer
+    el.classList.add("play");
+    const clear = () => el.classList.remove("play");
+    el.addEventListener("animationend", clear, { once: true });
+    return () => el.removeEventListener("animationend", clear);
+  }, [S.page]);
 
   // Le HTML injecté est entièrement recréé à chaque rendu : les zones défilantes internes (bracket,
   // centre de la régie, listes) retomberaient en haut. On mémorise donc leur dernière position (écoute
@@ -12365,17 +12385,20 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   }
 
   return (
-    <div
-      ref={rootRef}
-      style={{
-        minHeight: "100vh",
-        background:
-          "radial-gradient(1200px 620px at 82% -12%,rgba(var(--accent-rgb),.10),transparent 62%),radial-gradient(1000px 520px at -6% 108%,rgba(var(--accent-3-rgb),.09),transparent 60%),var(--bg)",
-        ...(pageChanged ? {} : ({ "--rise-anim": "none" } as React.CSSProperties)),
-      }}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      <div ref={stingerRef} className="page-stinger" aria-hidden="true" />
+      <div
+        ref={rootRef}
+        style={{
+          minHeight: "100vh",
+          background:
+            "radial-gradient(1200px 620px at 82% -12%,rgba(var(--accent-rgb),.10),transparent 62%),radial-gradient(1000px 520px at -6% 108%,rgba(var(--accent-3-rgb),.09),transparent 60%),var(--bg)",
+          ...(pageChanged ? {} : ({ "--rise-anim": "none" } as React.CSSProperties)),
+        }}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    </>
   );
 }

@@ -70,7 +70,10 @@ a:hover { color: var(--accent-2); }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+/* Cadence « tally light » de régie (double flash puis maintien) plutôt qu'un fondu régulier : partagée par
+   tous les points « En direct » du site (carte tournoi, héros, bandeau, fiche club…) — un seul réglage ici
+   suffit à tous les faire ressembler à un vrai voyant de direct, sans toucher chaque endroit un par un. */
+@keyframes blink { 0%, 55%, 100% { opacity: 1; } 10%, 35% { opacity: .15; } 22% { opacity: 1; } }
 
 /* ===== Compte à rebours sur les affiches d'événements ===== */
 .cd { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
@@ -147,6 +150,30 @@ a:hover { color: var(--accent-2); }
 /* ---- Saisie de score (chiffre seul, pas de compteur natif encombrant) ---- */
 .scorenum::-webkit-inner-spin-button, .scorenum::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .scorenum { -moz-appearance: textfield; }
+
+/* ---- Anneau de chargement dans un bouton (remplace le simple « … ») ---- */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin .65s linear infinite; flex: none; }
+
+/* ---- Transition « stinger » entre deux pages (clin d'œil aux habillages de diffusion esport) : un
+   bandeau aux couleurs du Togo balaie l'écran au moment du changement de page, en diagonale. La classe
+   .play est posée par Spa.tsx uniquement quand S.page change réellement, jamais pour un simple filtre/onglet. ---- */
+@keyframes stingerSweep {
+  0% { clip-path: inset(0 102% 0 -2%); }
+  30% { clip-path: inset(0 -2% 0 -2%); }
+  58% { clip-path: inset(0 -2% 0 -2%); }
+  100% { clip-path: inset(0 -2% 0 102%); }
+}
+.page-stinger {
+  /* Débord horizontal juste assez large pour couvrir le décalage introduit par skewX (pas plus : un débord trop
+     large étire le dégradé vert/or/rouge au-delà de l'écran et ne laisse plus voir que sa zone centrale). */
+  position: fixed; inset: -2% -10%; z-index: 9999; pointer-events: none;
+  transform: skewX(-9deg);
+  background: linear-gradient(100deg, var(--accent) 0%, var(--accent-2) 48%, var(--accent-3) 100%);
+  clip-path: inset(0 102% 0 -2%);
+  opacity: 0;
+}
+.page-stinger.play { opacity: 1; animation: stingerSweep .5s cubic-bezier(.65, 0, .35, 1) both; }
 
 /* ---- Boutons & puces ---- */
 button { transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease, filter .15s ease; }
@@ -385,7 +412,10 @@ tr:hover td { background: var(--hover-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .slidein, .hcard, button, .kb, .hero-flag-art span, .marquee-track, .glow, .shine-sweep::after, .festive-banner { animation: none !important; transition: none !important; }
+  .rise, .slidein, .hcard, button, .kb, .hero-flag-art span, .marquee-track, .glow, .shine-sweep::after, .festive-banner, .page-stinger { animation: none !important; transition: none !important; }
+  /* Sans ça, la classe .play (si jamais posée malgré le contrôle fait côté JS) laisserait le bandeau
+     plein écran affiché en continu une fois l'animation neutralisée ci-dessus. */
+  .page-stinger.play { opacity: 0 !important; }
 }
 
 /* ---- Affiche imprimable (résultats d'un tournoi) : #print-area injecté au clic, tout le reste masqué à l'impression.

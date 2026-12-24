@@ -790,9 +790,14 @@ function siteFooter(S?: State): string {
 }
 
 /** En-tête de page réutilisé par les pages du shell rail : titre + sous-titre + zone d'actions (recherche, boutons…). */
-function railPageHead(title: string, sub: string, actions = ""): string {
+/** Pastille d'icône du kit devant le titre d'une page (voir RAIL_NAV) — identifie la section d'un coup d'œil,
+ * cohérente avec la barre de navigation plutôt qu'un simple texte nu. */
+function pageIconBadge(icon: string): string {
+  return `<span style="display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);flex:none">${kic(icon, 22)}</span>`;
+}
+function railPageHead(title: string, sub: string, actions = "", icon?: string): string {
   return `<div class="rise page-hpad" style="display:flex;align-items:flex-end;gap:20px;padding:32px 44px 20px;flex-wrap:wrap">
-    <div><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,4.5vw,56px);letter-spacing:1.5px;margin:0;line-height:.92">${title}</h1><p style="color:var(--text-muted);font-size:14px;margin:8px 0 0;max-width:640px">${sub}</p></div>
+    <div style="display:flex;align-items:center;gap:16px">${icon ? pageIconBadge(icon) : ""}<div><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,4.5vw,56px);letter-spacing:1.5px;margin:0;line-height:.92">${title}</h1><p style="color:var(--text-muted);font-size:14px;margin:8px 0 0;max-width:640px">${sub}</p></div></div>
     <span style="flex:1"></span>
     ${actions}
   </div>`;
@@ -2160,7 +2165,7 @@ function pTournois(S: State) {
     ? `<button data-act="create-open" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Créer un tournoi</button>`
     : "";
   const searchBox = `<div class="search-wide" style="position:relative;width:340px"><span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-faint)">${ic(I.search, 15)}</span><input id="hsearch" value="${escAttr(S.q)}" placeholder="Rechercher un tournoi, un jeu, un lieu…" aria-label="Rechercher un tournoi" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:12px 14px 12px 36px" /></div>`;
-  const head = railPageHead("Tournois", source.length === 0 ? "Les prochains tournois seront annoncés ici — inscriptions en ligne, brackets en direct et récompenses." : `${source.length} tournoi${source.length > 1 ? "s" : ""} · ${source.filter((t) => t.live && !isDraftCard(t)).length} en direct · ${source.filter((t) => matchesTournStatus(t, "Ouverts")).length} inscription${source.filter((t) => matchesTournStatus(t, "Ouverts")).length > 1 ? "s" : ""} ouverte${source.filter((t) => matchesTournStatus(t, "Ouverts")).length > 1 ? "s" : ""}`, `${source.length ? searchBox : ""}${createBtn}`);
+  const head = railPageHead("Tournois", source.length === 0 ? "Les prochains tournois seront annoncés ici — inscriptions en ligne, brackets en direct et récompenses." : `${source.length} tournoi${source.length > 1 ? "s" : ""} · ${source.filter((t) => t.live && !isDraftCard(t)).length} en direct · ${source.filter((t) => matchesTournStatus(t, "Ouverts")).length} inscription${source.filter((t) => matchesTournStatus(t, "Ouverts")).length > 1 ? "s" : ""} ouverte${source.filter((t) => matchesTournStatus(t, "Ouverts")).length > 1 ? "s" : ""}`, `${source.length ? searchBox : ""}${createBtn}`, I.trophee);
 
   const form = S.creating && manage ? tournamentWizard(S) : "";
 
@@ -2315,7 +2320,7 @@ function pClassements(S: State) {
   const all: Detail[] = allRows.filter((r) => (teamView ? !!r.team : !r.team));
   const viewToggle = (v: "joueurs" | "clubs" | "equipes" | "pronos", label: string) => `<span data-classview="${v}" style="padding:9px 16px;font-size:12.5px;font-weight:${S.classementView === v ? 750 : 600};cursor:pointer;transition:background .2s ease,color .2s ease;background:${S.classementView === v ? "var(--accent)" : "transparent"};color:${S.classementView === v ? "#04222a" : "var(--text-muted)"}">${label}</span>`;
   const head = railPageHead("Classements", `Classement ELO calculé à partir des matchs réellement joués. <b style="color:var(--text)">Un classement distinct par jeu</b> — rien n'est additionné entre deux jeux.`,
-    `<div class="view-toggle" style="display:flex;border:1px solid var(--border);border-radius:9px;overflow-x:auto;max-width:100%">${viewToggle("joueurs", "Joueurs")}${hasTeams ? viewToggle("equipes", "Équipes") : ""}${viewToggle("pronos", "Pronostics")}${viewToggle("clubs", "Clubs")}</div>`);
+    `<div class="view-toggle" style="display:flex;border:1px solid var(--border);border-radius:9px;overflow-x:auto;max-width:100%">${viewToggle("joueurs", "Joueurs")}${hasTeams ? viewToggle("equipes", "Équipes") : ""}${viewToggle("pronos", "Pronostics")}${viewToggle("clubs", "Clubs")}</div>`, I.classementKit);
   if (S.classementView === "pronos") {
     const list: Detail[] = S.predictors ?? [];
     if (S.predictors === null) return `${head}<div class="page-hpad" style="padding:0 44px;color:var(--text-faint);text-align:center">Chargement…</div>`;
@@ -2526,9 +2531,9 @@ function pGalerie(S: State) {
   );
   const count = all.length;
   if (!count) {
-    const head = railPageHead("Galerie", "Photos et vidéos des tournois, LAN et remises de prix Miabe");
+    const head = railPageHead("Galerie", "Photos et vidéos des tournois, LAN et remises de prix Miabe", "", I.galerieKit);
     return `${head}<div class="rise d1" style="margin:0 44px 40px;border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:64px 24px;text-align:center;color:var(--text-muted)">
-      <div style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent-2);margin:0 auto 16px">${ic(I.image, 28)}</div>
+      <img src="/kit/affiches/affiche-bienvenue.png" alt="" style="width:108px;height:auto;margin:0 auto 16px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.3))" />
       <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;color:var(--text);margin-bottom:6px">Galerie vide pour l'instant</div>
       Reviens après le prochain événement pour revivre les meilleurs moments !</div>`;
   }
@@ -2679,7 +2684,7 @@ function pBoutique(S: State) {
   </div>`;
 
   const head = `<div class="rise shop-head" style="display:flex;align-items:flex-end;gap:20px;padding:32px 40px 22px;flex-wrap:wrap">
-    <div><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,4.5vw,56px);letter-spacing:1.5px;margin:0;line-height:.92">Boutique</h1><p style="color:var(--text-muted);font-size:14px;margin:8px 0 0">Maillots, goodies, billets et cartes cadeaux — paiement mobile money &amp; carte</p></div>
+    <div style="display:flex;align-items:center;gap:16px">${pageIconBadge(I.boutiqueKit)}<div><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,4.5vw,56px);letter-spacing:1.5px;margin:0;line-height:.92">Boutique</h1><p style="color:var(--text-muted);font-size:14px;margin:8px 0 0">Maillots, goodies, billets et cartes cadeaux — paiement mobile money &amp; carte</p></div></div>
     <span style="flex:1"></span>
     <button class="shop-cart-btn" data-cart-open="1" style="display:inline-flex;align-items:center;gap:9px;background:#FBBF24;border:0;color:#0b0b11;border-radius:10px;padding:11px 17px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.cart, 17)}Panier · <span style="font-family:'JetBrains Mono',monospace">${S.cartItems.length}</span></button>
   </div>`;
@@ -5937,7 +5942,10 @@ function finalResultsBlock(t: Detail, pad = "0"): string {
   };
   const table = rows.map((r) => `<div style="display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid var(--surface-4);font-size:13.5px"><span style="width:38px;flex:none;font-weight:800;color:${PLACE_COLORS[r.place - 1] ?? "var(--text-faint)"}">${placeLabel(r.place)}</span><span style="flex:1;min-width:0;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.name)}${r.disqualified ? ` <span style="color:#FB7185;font-size:11px">disqualifié</span>` : ""}</span><span style="flex:none;color:var(--text-muted);font-size:12.5px">${recordText(r, t)}</span></div>`).join("");
   return `<section data-confetti-key="finish-${t.id}" style="margin:${pad};margin-bottom:20px">
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:12px;display:flex;align-items:center;gap:9px">${ic(I.crown, 19)}Résultats finaux</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;display:flex;align-items:center;gap:9px">${ic(I.crown, 19)}Résultats finaux</div>
+      <img src="/kit/mascotte/miabot-victoire.svg" alt="" aria-hidden="true" style="width:46px;height:auto;flex:none" />
+    </div>
     <div style="display:flex;gap:12px;flex-wrap:wrap">${podium.map(card).join("")}</div>
     <details style="margin-top:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px 16px"><summary style="cursor:pointer;font-weight:750;font-size:13.5px">Classement complet (${rows.length})</summary><div style="margin-top:8px">${table}</div></details>
   </section>`;
@@ -7822,7 +7830,7 @@ function pEvenements(S: State) {
   const list = S.events;
   const manage = canEvents(S);
   const head = railPageHead("Événements", "Compétitions, LAN et rendez-vous de la communauté : chaque événement regroupe un ou plusieurs tournois, parfois en même temps.",
-    manage ? `<button data-evlist="1" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Gérer mes événements</button>` : "");
+    manage ? `<button data-evlist="1" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#04222a;border:0;border-radius:10px;padding:12px 18px;font-weight:750;font-size:14px;cursor:pointer">${ic(I.plus, 16)}Gérer mes événements</button>` : "", I.evenementKit);
   if (list === null) return head + `<div style="color:var(--text-muted);text-align:center;padding:60px 0">Chargement des événements…</div>`;
   const past = list.filter((e: Detail) => e.state === "ended");
   const current = list.filter((e: Detail) => e.state !== "ended");

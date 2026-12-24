@@ -7001,6 +7001,7 @@ function pAuth(S: State) {
         <div style="display:flex;flex-direction:column;gap:18px">${perks}</div>
       </div>
       <div class="rise d2" style="border:1px solid var(--border-strong);border-radius:22px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:26px 26px 28px;box-shadow:0 24px 70px rgba(0,0,0,.45)">
+        <img src="/kit/mascotte/miabot-salut.svg" alt="" aria-hidden="true" class="auth-mascot-mobile" />
         <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin-bottom:14px">${isForgot ? "Mot de passe oublié" : isReset ? "Nouveau mot de passe" : isLogin ? "Connexion" : "Créer mon compte"}</div>
         ${isForgot || isReset ? "" : `<div style="display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:4px">${tab("login", "Se connecter")}${tab("register", "Créer un compte")}</div>`}
         ${isForgot ? forgotForm : isReset ? resetForm : isLogin ? loginForm : registerForm}

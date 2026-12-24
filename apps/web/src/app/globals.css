@@ -292,8 +292,9 @@ tr:hover td { background: var(--hover-2); }
      garantie pour la laisser flotter en bas à droite sans recouvrir les stats — elle redevient un bloc
      normal, empilé après elles. */
   .hero-live-card { position: static !important; width: 100% !important; margin-top: 16px; }
-  /* Même colonne unique : plus de coin libre pour Miabot sans risquer de recouvrir le texte empilé. */
-  .hero-mascot { display: none; }
+  /* Même colonne unique : plus de coin libre pour flotter sans recouvrir le texte empilé — redevient un
+     bloc normal, centré, après les stats (même traitement que .hero-live-card juste au-dessus). */
+  .hero-mascot { position: static !important; display: block !important; width: 92px !important; margin: 14px auto 0; }
 }
 
 /* ---- Colonne latérale flex à largeur fixe (page tournoi, état "à lancer") : pleine largeur sous 1024px. ---- */
@@ -1217,6 +1218,13 @@ button.pick:hover { background: var(--surface-3); }
 @keyframes mbFloat { to { transform: translateY(-10px) rotate(-2deg); } }
 .auth-mascot { position: absolute; right: 4px; top: -18px; width: 86px; height: auto; opacity: .92; animation: mbFloat 3.2s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .auth-mascot { animation: none; } }
+/* Doublon mobile : .auth-pitch (où vit .auth-mascot) disparaît sous 640px (voir plus bas) — sans cette
+   version dans la carte elle-même, Miabot ne serait plus visible du tout sur téléphone. */
+.auth-mascot-mobile { display: none; }
+@media (max-width: 640px) {
+  .auth-mascot-mobile { display: block; width: 64px; height: auto; margin: 0 auto 10px; animation: mbFloat 3.2s ease-in-out infinite alternate; }
+  @media (prefers-reduced-motion: reduce) { .auth-mascot-mobile { animation: none; } }
+}
 /* Rappel « Complète ton profil » */
 .profile-reminder { position: fixed; z-index: 230; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; max-width: min(460px, calc(100vw - 24px)); padding: 12px 14px; border: 1px solid rgba(var(--accent-2-rgb), .45); border-radius: 14px; background: var(--surface-2); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
 .profile-reminder div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

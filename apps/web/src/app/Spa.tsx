@@ -2401,7 +2401,7 @@ function pPlayerProfile(S: State) {
   const t = p.totals || {};
   const head = `<div class="rise page-hpad" style="display:flex;align-items:center;gap:18px;padding:32px 44px 20px;flex-wrap:wrap">
     <button data-back="1" style="display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);flex:none;cursor:pointer">${icBack(14)}</button>
-    <div style="position:relative;flex:none">${avatar(p.name, p.avatarUrl, "width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent-2));font-family:'Bebas Neue',sans-serif;font-size:30px;color:#04222a")}
+    <div style="position:relative;flex:none">${avatar(p.name, p.avatarUrl, "width:72px;height:72px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);background:linear-gradient(135deg,var(--accent),var(--accent-2));font-family:'Bebas Neue',sans-serif;font-size:30px;color:#04222a")}
       <span title="Joueur" style="position:absolute;right:-6px;bottom:-6px;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--surface);border:2px solid var(--bg);color:var(--accent)">${kic(I.joueurKit, 14)}</span></div>
     <div style="min-width:0">
       <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,4vw,40px);letter-spacing:1px;margin:0;line-height:1">${escHtml(p.name)}</h1>
@@ -2513,13 +2513,16 @@ function galleryHome(S: State, all: Detail[], albums: Detail[]): string {
   };
 
   const head2 = `<div class="rise d1 page-hpad" style="display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-end;padding:32px 44px 22px">
-    <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
-      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-2)">Médiathèque Miabe</div>
-      <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,5vw,64px);line-height:.9;letter-spacing:.5px;margin:0">Galerie</h1>
-      <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13.5px;color:var(--text-muted)">
-        <span><b style="color:var(--text)">${tiles.length}</b> événement${tiles.length > 1 ? "s" : ""}</span>
-        <span><b style="color:var(--text)">${totalCount}</b> photo${totalCount > 1 ? "s" : ""} &amp; vidéo${totalCount > 1 ? "s" : ""}</span>
-        <span>Tournois, LAN et remises de prix</span>
+    <div style="display:flex;align-items:center;gap:16px;min-width:0">
+      ${pageIconBadge(I.galerieKit)}
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-2)">Médiathèque Miabe</div>
+        <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,5vw,64px);line-height:.9;letter-spacing:.5px;margin:0">Galerie</h1>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13.5px;color:var(--text-muted)">
+          <span><b style="color:var(--text)">${tiles.length}</b> événement${tiles.length > 1 ? "s" : ""}</span>
+          <span><b style="color:var(--text)">${totalCount}</b> photo${totalCount > 1 ? "s" : ""} &amp; vidéo${totalCount > 1 ? "s" : ""}</span>
+          <span>Tournois, LAN et remises de prix</span>
+        </div>
       </div>
     </div>
     <div style="position:relative;width:300px;max-width:100%">
@@ -2672,7 +2675,7 @@ function pBoutique(S: State) {
   const addBtn = (p: typeof source[number], cls = "") => `<button class="shop-add ${cls}" data-add-name="${escAttr(p.name)}" data-add-price="${p.price}" data-add-id="${p.id}" aria-label="Ajouter ${escAttr(p.name)} au panier">${ic(I.cart, 15)}Ajouter</button>`;
   const productCard = (p: typeof source[number]) => {
     const out = (p.stock ?? 0) <= 0;
-    return `<div data-prodopen="${p.id}" class="${out ? "" : "hcard"}" style="cursor:pointer;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;${out ? "opacity:.6" : ""}">
+    return `<div data-prodopen="${p.id}" class="${out ? "" : "hcard"} cut-br" style="--cut:14px;cursor:pointer;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;${out ? "opacity:.6" : ""}">
       <div style="position:relative">${pImg(p, "4/5")}${out ? `<span style="position:absolute;top:8px;left:8px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FB7185;background:rgba(11,11,17,.75);border:1px solid rgba(251,113,133,.4);border-radius:99px;padding:3px 8px">Rupture</span>` : ""}${p.loyaltyEligible ? `<span title="Réduction possible avec les points fidélité" style="position:absolute;top:8px;right:8px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:3px 8px">Points</span>` : ""}</div>
       <div class="shop-body" style="padding:14px 15px 16px;display:flex;flex-direction:column;flex:1;gap:8px">
         <span style="font-size:10.5px;color:var(--accent-2);font-weight:800;letter-spacing:.8px;text-transform:uppercase">${escHtml(p.cat)}</span>
@@ -3736,7 +3739,7 @@ function pClub(S: State): string {
   const canJoin = !!S.user && !!listed?.joined && !!mine && mine.current?.club?.id !== listed.id && mine.request?.club?.id !== listed.id;
   const state = listed && !listed.joined ? `<span style="font-size:12.5px;color:var(--text-faint);max-width:260px;line-height:1.5">Ce club n'a pas encore rejoint la plateforme : les demandes d'adhésion ouvriront quand il aura un gestionnaire.</span>` : !listed || !mine ? "" : mine.current?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:#34D399">Tu es membre de ce club</span>` : mine.request?.club?.id === listed.id ? `<span style="font-size:12.5px;font-weight:750;color:var(--accent)">Demande envoyée</span>` : "";
   const head = `<button data-back="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:18px">← Retour</button>
-    <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px">${clubLogo(club, 76)}
+    <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px"><span style="display:inline-block;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)">${clubLogo(club, 76)}</span>
       <div style="flex:1;min-width:220px"><h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(30px,5vw,52px);letter-spacing:1px;margin:0;line-height:1;overflow-wrap:break-word;display:flex;align-items:center;gap:12px">${escHtml(club.name)}<span title="Club validé par Miabe Esport" style="display:inline-flex;color:var(--accent);flex:none">${kic(I.club, 22)}</span></h1>
       <div style="color:var(--text-muted);font-size:13.5px;margin-top:6px">${club.website ? `<a href="${escAttr(club.website)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700">Site web</a>` : ""}</div></div>
       ${canJoin ? primaryBtn(`data-myclubjoin="${escAttr(listed.id)}"`, "Demander à rejoindre") : state}</div>

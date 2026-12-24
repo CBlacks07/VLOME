@@ -214,6 +214,13 @@ tr:hover td { background: var(--hover-2); }
 .hfa-star { position: absolute; right: 4%; top: 50%; transform: translateY(-50%); width: 260px; height: 260px; opacity: .07; color: var(--text); }
 @keyframes hfaDrift1 { to { transform: translate(-60px, 45px) scale(1.15); } }
 @keyframes hfaDrift2 { to { transform: translate(70px, -50px) scale(1.1); } }
+/* Miabot dans le héros : seulement sans image admin ni tournoi en direct (sinon la carte "En direct"
+   occupe déjà ce coin) — remplit un coin autrement vide plutôt que de concurrencer le texte. */
+.hero-mascot { position: absolute; right: 22px; bottom: 10px; z-index: 1; width: clamp(120px, 14vw, 180px); height: auto; animation: mbFloat 3.6s ease-in-out infinite alternate; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .4)); }
+@media (prefers-reduced-motion: reduce) { .hero-mascot { animation: none; } }
+/* Appel à l'action final de l'accueil (voir joinCta dans Spa.tsx). */
+.cta-mascot { position: relative; z-index: 1; flex: none; width: clamp(150px, 18vw, 230px); height: auto; animation: mbFloat 4s ease-in-out infinite alternate; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .4)); }
+@media (prefers-reduced-motion: reduce) { .cta-mascot { animation: none; } }
 
 .marquee { overflow: hidden; position: relative; }
 .marquee-track { display: inline-flex; align-items: center; white-space: nowrap; animation: marquee 26s linear infinite; }
@@ -285,6 +292,8 @@ tr:hover td { background: var(--hover-2); }
      garantie pour la laisser flotter en bas à droite sans recouvrir les stats — elle redevient un bloc
      normal, empilé après elles. */
   .hero-live-card { position: static !important; width: 100% !important; margin-top: 16px; }
+  /* Même colonne unique : plus de coin libre pour Miabot sans risquer de recouvrir le texte empilé. */
+  .hero-mascot { display: none; }
 }
 
 /* ---- Colonne latérale flex à largeur fixe (page tournoi, état "à lancer") : pleine largeur sous 1024px. ---- */

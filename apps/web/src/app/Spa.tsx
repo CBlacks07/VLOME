@@ -1072,6 +1072,7 @@ function pAccueil(S: State) {
         ${heroStats.map((st, i) => `<div><div class="hero-stat-v" style="font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;color:${i === 0 ? "var(--accent)" : heroTextColor}">${countUp(st.v, `hero-${i}`)}</div><div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:${heroStatColor};font-weight:700;margin-top:4px">${escHtml(st.k)}</div></div>`).join("")}</div>
       </div>
       ${heroLiveCard}
+      ${!heroBg && !liveT.length ? `<img src="/kit/mascotte/miabot-gamer.svg" alt="" aria-hidden="true" class="hero-mascot" />` : ""}
     </div>
     <div style="border-radius:20px;border:1px solid var(--border);background:linear-gradient(180deg,var(--surface),var(--surface-2));display:flex;flex-direction:column;position:relative;overflow:hidden">
       ${s.imageUrl
@@ -1179,10 +1180,17 @@ function pAccueil(S: State) {
       </div>`
     : "";
 
-  // Appel à l'action final pour les visiteurs non connectés (ceux qui ont lu toute la page sont prêts à s'inscrire).
-  const joinCta = S.user ? "" : `<section class="rise d5" style="position:relative;overflow:hidden;border:1px solid rgba(var(--accent-rgb),.3);border-radius:18px;background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),rgba(var(--accent-2-rgb),.1) 60%,var(--surface-2));padding:30px 28px;margin-bottom:40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:space-between">
-    <div style="min-width:240px;flex:1"><h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3.4vw,36px);letter-spacing:1px;margin:0;line-height:1">Prêt à entrer dans l'arène ?</h3><p style="margin:8px 0 0;color:var(--text-muted);font-size:14px;line-height:1.55;max-width:560px">Crée ton compte gratuitement : inscris-toi aux tournois, suis ton classement et gagne des points de fidélité.</p></div>
-    <button data-auth-open="1" class="btn-primary" style="${BTN_PRIMARY};padding:15px 26px;font-size:15.5px">Créer mon compte ${ic(I.arrow)}</button>
+  // Appel à l'action final pour les visiteurs non connectés (ceux qui ont lu toute la page sont prêts à s'inscrire) :
+  // composition façon affiche (voir Kit/affiches) plutôt qu'un simple bandeau texte + bouton, pour finir la page sur
+  // un vrai temps fort — Miabot y a naturellement sa place, c'est le moment "viens jouer avec nous".
+  const joinCta = S.user ? "" : `<section class="rise d5" style="position:relative;overflow:hidden;border:1px solid rgba(var(--accent-rgb),.35);border-radius:22px;background:linear-gradient(115deg,rgba(var(--accent-rgb),.18),rgba(var(--accent-2-rgb),.08) 45%,var(--surface-2) 72%);padding:clamp(30px,4vw,44px) clamp(26px,5vw,56px);margin-bottom:40px;display:flex;align-items:center;gap:30px;flex-wrap:wrap;justify-content:space-between">
+    <div style="min-width:260px;flex:1 1 320px;position:relative;z-index:1">
+      <span style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:800">Rejoins la communauté</span>
+      <h3 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,5vw,54px);letter-spacing:1px;margin:10px 0 0;line-height:.95">Prêt à entrer<br>dans l'arène ?</h3>
+      <p style="margin:14px 0 0;color:var(--text-muted);font-size:14.5px;line-height:1.6;max-width:480px">Crée ton compte gratuitement : inscris-toi aux tournois, suis ton classement et gagne des points de fidélité.</p>
+      <button data-auth-open="1" class="glow btn-primary" style="${BTN_PRIMARY};margin-top:22px;padding:16px 28px;font-size:16px">Créer mon compte ${ic(I.arrow)}</button>
+    </div>
+    <img src="/kit/mascotte/miabot-gamer.svg" alt="" aria-hidden="true" class="cta-mascot" />
   </section>`;
   return `<main class="rise home-main" style="width:100%;padding:28px clamp(22px,3vw,64px) 60px">${festiveBanner}${hero}${ticker}${eventsSec}${tournSec}${mid}${newsGrid}${shopSec}${joinCta}${partners}</main>`;
 }

@@ -6924,6 +6924,29 @@ function pLegal(S: State, key: "legal" | "privacy"): string {
 const AUTH_DRAFT: Record<string, string> = {};
 const clearAuthDraft = () => { for (const k of Object.keys(AUTH_DRAFT)) delete AUTH_DRAFT[k]; };
 
+/** Validation « en direct » des champs du formulaire d'auth — un seul jeu de règles générique lu
+ * depuis data-validate ("required email phone minlen:N match:id"), plutôt qu'un cas par champ :
+ * un nouveau champ obligatoire n'a besoin que de cet attribut, pas d'une branche de code en plus.
+ * Ne remplace pas la validation à la soumission (toujours faite avant l'appel API) : complément
+ * visuel pendant la saisie (au blur, puis mis à jour en direct une fois l'erreur déjà affichée). */
+function authFieldError(el: HTMLInputElement): string {
+  const rules = (el.dataset.validate || "").split(" ").filter(Boolean);
+  const v = el.value;
+  for (const rule of rules) {
+    if (rule === "required" && !v.trim()) return "Champ requis.";
+    if (rule === "email" && v.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) return "Format d'email invalide.";
+    if (rule === "phone" && v.replace(/\D/g, "").length < 8) return "Numéro trop court.";
+    if (rule.startsWith("minlen:")) { const n = Number(rule.slice(7)); if (v.length < n) return `${n} caractères minimum.`; }
+    if (rule.startsWith("match:")) { const other = (document.getElementById(rule.slice(6)) as HTMLInputElement | null)?.value ?? ""; if (v !== other) return "Les deux ne correspondent pas."; }
+  }
+  return "";
+}
+function paintAuthFieldError(el: HTMLInputElement, msg: string) {
+  const slot = document.querySelector(`[data-err-for="${el.id}"]`);
+  if (slot) slot.textContent = msg;
+  el.classList.toggle("field-invalid", !!msg);
+}
+
 function pAuth(S: State) {
   const isLogin = S.authTab === "login";
   const isForgot = S.authTab === "forgot";
@@ -6932,7 +6955,7 @@ function pAuth(S: State) {
   const lbl = "font-size:12px;color:var(--text-muted);font-weight:600;display:block";
   const step = S.authStep === 2 ? 2 : 1;
   const kept = (id: string) => escAttr(AUTH_DRAFT[id]);
-  const pwField = (label: string, autocomplete: string) => `<label style="${lbl};margin-top:14px">${label}<span class="pw-wrap"><input id="a-pass" type="${S.authShowPw ? "text" : "password"}" autocomplete="${autocomplete}" value="${kept("a-pass")}" placeholder="••••••" style="${inp}" /><button type="button" data-pwshow="1" aria-pressed="${!!S.authShowPw}">${S.authShowPw ? "Masquer" : "Afficher"}</button></span></label>`;
+  const pwField = (label: string, autocomplete: string, validate = "") => `<label style="${lbl};margin-top:14px">${label}<span class="pw-wrap"><input id="a-pass" type="${S.authShowPw ? "text" : "password"}" autocomplete="${autocomplete}" value="${kept("a-pass")}" placeholder="••••••" style="${inp}" ${validate ? `data-validate="${validate}"` : ""} /><button type="button" data-pwshow="1" aria-pressed="${!!S.authShowPw}">${S.authShowPw ? "Masquer" : "Afficher"}</button></span><span class="field-err" data-err-for="a-pass"></span></label>`;
 
   // Déjà connecté : pas de formulaire.
   if (S.user) {
@@ -6958,7 +6981,7 @@ function pAuth(S: State) {
   const external = S.oauthMode === "signup" && !!S.oauthTicket;
   const socialBtn = (p: "google" | "discord", label: string) => S.oauth?.[p] ? `<a class="oauth-btn" href="${API}/api/auth/oauth/${p}">${label}</a>` : "";
   const social = (verb: string) => (S.oauth?.google || S.oauth?.discord) && !S.oauthTicket ? `<div class="oauth-row">${socialBtn("google", `${verb} avec Google`)}${socialBtn("discord", `${verb} avec Discord`)}</div><div class="oauth-sep"><span>ou avec ton e-mail</span></div>` : "";
-  const textField = (id: string, label: string, autocomplete: string, placeholder: string) => `<label style="${lbl};margin-top:14px">${label}<input id="${id}" autocomplete="${autocomplete}" value="${kept(id)}" placeholder="${placeholder}" style="${inp}" /></label>`;
+  const textField = (id: string, label: string, autocomplete: string, placeholder: string, validate = "") => `<label style="${lbl};margin-top:14px">${label}<input id="${id}" autocomplete="${autocomplete}" value="${kept(id)}" placeholder="${placeholder}" style="${inp}" ${validate ? `data-validate="${validate}"` : ""} /><span class="field-err" data-err-for="${id}"></span></label>`;
   const loginForm = `
     ${S.oauthMode === "link" && S.oauthTicket ? `<div class="oauth-note">Un compte existe déjà avec <b>${escHtml(S.oauthEmail)}</b>. Entre son mot de passe une fois pour le relier.</div>` : social("Se connecter")}
     <label style="${lbl};margin-top:14px">Email ou pseudo<input id="a-email" type="text" autocapitalize="none" autocomplete="username" value="${kept("a-email")}" placeholder="toi@exemple.com ou ton pseudo" style="${inp}" /></label>
@@ -6967,12 +6990,12 @@ function pAuth(S: State) {
 
   const forgotForm = `
     <p style="color:var(--text-muted);font-size:13px;line-height:1.6;margin:14px 0 0">Indique l'adresse de ton compte : nous t'envoyons un lien pour choisir un nouveau mot de passe. Il est valable une heure.</p>
-    <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>`;
+    <label style="${lbl};margin-top:14px">Email<input id="a-email" type="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" data-validate="required email" /><span class="field-err" data-err-for="a-email"></span></label>`;
 
   const resetForm = `
     <p style="color:var(--text-muted);font-size:13px;line-height:1.6;margin:14px 0 0">Choisis ton nouveau mot de passe.</p>
-    <label style="${lbl};margin-top:14px">Nouveau mot de passe (6 caractères min.)<input id="a-pass" type="password" autocomplete="new-password" value="${kept("a-pass")}" placeholder="••••••" style="${inp}" /></label>
-    <label style="${lbl};margin-top:14px">Confirme le mot de passe<input id="a-pass2" type="password" autocomplete="new-password" value="${kept("a-pass2")}" placeholder="••••••" style="${inp}" /></label>`;
+    <label style="${lbl};margin-top:14px">Nouveau mot de passe (6 caractères min.)<input id="a-pass" type="password" autocomplete="new-password" value="${kept("a-pass")}" placeholder="••••••" style="${inp}" data-validate="required minlen:6" /><span class="field-err" data-err-for="a-pass"></span></label>
+    <label style="${lbl};margin-top:14px">Confirme le mot de passe<input id="a-pass2" type="password" autocomplete="new-password" value="${kept("a-pass2")}" placeholder="••••••" style="${inp}" data-validate="required match:a-pass" /><span class="field-err" data-err-for="a-pass2"></span></label>`;
 
   const section = (title: string) => `<div class="form-section">${title}</div>`;
   const pair = (x: string, y: string) => `<div class="grid2b form-pair">${x}${y}</div>`;
@@ -6985,26 +7008,26 @@ function pAuth(S: State) {
     ${external ? `<div class="oauth-note">Compte vérifié : <b>${escHtml(S.oauthEmail)}</b>. Il reste à compléter ton profil.</div>` : social("Continuer")}
     <div style="margin-top:14px"><div style="${lbl};margin-bottom:8px">Étape 1 sur 2 · Je m'inscris en tant que</div><div style="display:flex;flex-direction:column;gap:10px">${roleBtns}</div></div>` : `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;color:var(--text-muted)"><span>Étape 2 sur 2 · <b style="color:var(--text)">${(roles[S.authRole] ?? roles.PLAYER)[0]}</b></span><button type="button" data-authstep="1" style="background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:12.5px;font-family:inherit">Changer</button></div>
-    ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association${required}<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" /></label>` : ""}
+    ${S.authRole === "ASSOCIATION" ? `<label style="${lbl};margin-top:14px">Nom de l'association${required}<input id="a-assocname" value="${kept("a-assocname")}" placeholder="Gouzepe Gaming Club" style="${inp}" data-validate="required minlen:2" /><span class="field-err" data-err-for="a-assocname"></span></label>` : ""}
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">Les champs marqués <span class="req">*</span> sont obligatoires.</p>
     ${section("Identité")}
-    ${pair(textField("a-first", `Prénom${required}`, "given-name", "Kossi"), textField("a-last", `Nom${required}`, "family-name", "Mensah"))}
-    ${pair(`<label style="${lbl};margin-top:14px">Date de naissance${required}<input id="a-birth" type="date" autocomplete="bday" max="${maxBirthDate()}" value="${kept("a-birth")}" style="${inp}" /></label>`,
+    ${pair(textField("a-first", `Prénom${required}`, "given-name", "Kossi", "required"), textField("a-last", `Nom${required}`, "family-name", "Mensah", "required"))}
+    ${pair(`<label style="${lbl};margin-top:14px">Date de naissance${required}<input id="a-birth" type="date" autocomplete="bday" max="${maxBirthDate()}" value="${kept("a-birth")}" style="${inp}" data-validate="required" /><span class="field-err" data-err-for="a-birth"></span></label>`,
       selectField("a-gender", `Sexe ${optional}`, optionList(GENDERS, AUTH_DRAFT["a-gender"] || "", "—")))}
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:6px">Ton identité n'est pas affichée publiquement. Dès 13 ans ; avant 16 ans, avec l'accord d'un parent.</p>
     ${section("Contact et localisation")}
-    <label style="${lbl};margin-top:14px">Téléphone / WhatsApp${required}<input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" /></label>
+    <label style="${lbl};margin-top:14px">Téléphone / WhatsApp${required}<input id="a-phone" type="tel" autocomplete="tel" value="${kept("a-phone")}" placeholder="+228 90 00 00 00" style="${inp}" data-validate="required phone" /><span class="field-err" data-err-for="a-phone"></span></label>
     ${pair(selectField("a-country", `Pays ${optional}`, optionList(COUNTRIES.map((x): [string, string] => [x, x]), AUTH_DRAFT["a-country"] || "Togo")), textField("a-city", `Ville ${optional}`, "address-level2", "Lomé"))}
     ${textField("a-district", `Quartier ${optional}`, "address-level3", "Bè-Kpota")}
     ${S.authRole === "ASSOCIATION" ? `${section("Disciplines pratiquées")}
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">Les jeux auxquels joue votre club ${optional}</p>
     ${disciplinePicker(S, "a", (AUTH_DRAFT["a-disc"] || "").split("|").filter(Boolean))}
     ${textField("a-discother", "Autres disciplines", "off", "Séparées par des virgules")}` : `${section("Profil gamer")}
-    ${textField("a-name", `Pseudo (nom de gameur)${required}`, "nickname", "Kossi K9")}
+    ${textField("a-name", `Pseudo (nom de gameur)${required}`, "nickname", "Kossi K9", "required")}
     ${pair(selectField("a-game", `Jeu favori ${optional}`, optionList((S.games ?? []).map((g: Detail): [string, string] => [g.name, g.name]), AUTH_DRAFT["a-game"] || "", "—")),
       S.authRole === "PLAYER" ? selectField("a-club", `Club ${optional}`, optionList((S.publicClubs ?? []).filter((x: Detail) => x.joined).map((x: Detail): [string, string] => [x.id, x.city ? `${x.name} · ${x.city}` : x.name]), AUTH_DRAFT["a-club"] || "", "Aucun club")) : "<div></div>")}`}
-    ${external ? "" : `${section("Connexion")}<label style="${lbl};margin-top:14px">Email${required}<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" /></label>
-    ${pwField(`Mot de passe (6 caractères min.)${required}`, "new-password")}`}
+    ${external ? "" : `${section("Connexion")}<label style="${lbl};margin-top:14px">Email${required}<input id="a-email" type="email" autocomplete="email" value="${kept("a-email")}" placeholder="toi@exemple.com" style="${inp}" data-validate="required email" /><span class="field-err" data-err-for="a-email"></span></label>
+    ${pwField(`Mot de passe (6 caractères min.)${required}`, "new-password", "required minlen:6")}`}
     ${S.authRole === "ASSOCIATION" ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${ic(I.warn, 12)} Ton association sera examinée par l'équipe Miabe avant d'apparaître dans la liste des clubs. Tu valideras ensuite toi-même l'adhésion de tes joueurs depuis ton espace « Mon club ».</p>` : ""}
     ${S.authRole === "ORGANIZER" ? `<label style="${lbl};margin-top:14px">Présente ta demande <span style="color:var(--text-faint)">(quels jeux, quelle expérience… — examinée par l'équipe Miabe)</span><textarea id="a-orgnote" rows="3" placeholder="Ex : j'organise des LAN Tekken à Lomé depuis 2 ans…" style="${inp};resize:vertical">${escHtml(AUTH_DRAFT["a-orgnote"])}</textarea></label>
     <p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">${ic(I.warn, 12)} Un compte organisateur doit être validé par l'équipe Miabe avant de pouvoir créer un tournoi.</p>` : ""}`;
@@ -10660,14 +10683,30 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // La recherche filtre à chaque frappe (« change » n'arrive qu'en quittant le champ).
     const onSearch = (e: Event) => {
       const el = e.target as HTMLInputElement | null;
-      if (el?.id?.startsWith("a-")) { AUTH_DRAFT[el.id] = el.value; return; }
+      if (el?.id?.startsWith("a-")) {
+        AUTH_DRAFT[el.id] = el.value;
+        // Pas de nouvelle erreur affichée à la première frappe (uniquement au blur, voir onAuthBlur) —
+        // mais une erreur déjà visible se met à jour en direct, pour ne pas rester affichée une fois corrigée.
+        if (el.dataset.validate && document.querySelector(`[data-err-for="${el.id}"]`)?.textContent) paintAuthFieldError(el, authFieldError(el));
+        // Le mot de passe confirmé (reset) dépend du premier champ : le revalider en direct quand celui-ci change.
+        if (el.id === "a-pass") { const p2 = document.getElementById("a-pass2") as HTMLInputElement | null; if (p2?.dataset.validate) paintAuthFieldError(p2, authFieldError(p2)); }
+        return;
+      }
       if (!el || !["pend-search", "people-search", "cd-search", "pay-search"].includes(el.id)) return;
       REPORT_DRAFT[el.id] = el.value;
       if (el.id === "pend-search") filterPending(el.value);
       else filterRows(el.id === "people-search" ? "people-list" : el.id === "pay-search" ? "pay-list" : "cd-results", el.value);
     };
     document.addEventListener("input", onSearch, true);
-    return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("input", onSearch, true); document.removeEventListener("mouseover", onHover); };
+    // Validation des champs d'auth au blur (voir data-validate / authFieldError) — focusout plutôt que
+    // blur car il remonte (bulle), ce qui permet un seul écouteur délégué au lieu d'un par champ.
+    const onAuthBlur = (e: Event) => {
+      const el = e.target as HTMLInputElement | null;
+      if (!el?.id?.startsWith("a-") || !el.dataset.validate) return;
+      paintAuthFieldError(el, authFieldError(el));
+    };
+    document.addEventListener("focusout", onAuthBlur);
+    return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("input", onSearch, true); document.removeEventListener("mouseover", onHover); document.removeEventListener("focusout", onAuthBlur); };
   }, []);
 
   // Jauge de cagnotte en direct (étape Barème) : écouteurs natifs posés directement sur les champs,

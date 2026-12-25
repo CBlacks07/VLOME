@@ -392,7 +392,13 @@ function shareModal(S: State): string {
  * site de club…), comme le permettent Challonge/start.gg. */
 /** Petite pastille de confirmation en bas d'écran (disparaît seule, voir showToast). */
 function toastHtml(S: State): string {
-  return S.toast ? `<div style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:400;max-width:min(92vw,520px);background:var(--surface-2);border:1px solid var(--border-strong);color:var(--text);border-radius:12px;padding:12px 18px;font-size:13.5px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.5)">${escHtml(S.toast)}</div>` : "";
+  if (!S.toast) return "";
+  // Pas de champ "tone" dans l'état (un seul showToast() pour confirmations et erreurs, voir son usage
+  // partout dans ce fichier) : quelques mots-clés suffisent à distinguer les deux sans retoucher la
+  // trentaine d'appels existants.
+  const isError = /impossible|erreur|échec|échoué|refusé/i.test(S.toast);
+  const accent = isError ? "var(--accent-3)" : "var(--accent)";
+  return `<div class="toast-pop" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:400;max-width:min(92vw,520px);display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--border-strong);border-left:3px solid ${accent};color:var(--text);border-radius:12px;padding:12px 18px;font-size:13.5px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.5)"><span style="display:flex;color:${accent};flex:none">${ic(isError ? I.warn : I.check, 17)}</span>${escHtml(S.toast)}</div>`;
 }
 function embedModal(S: State): string {
   const e = S.embedTarget;
@@ -476,7 +482,7 @@ const I = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
   cart: '<path d="M4 5h2l1.6 10h9L18 8H7"/><circle cx="9" cy="20" r="1.4"/><circle cx="16" cy="20" r="1.4"/>',
-  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M4 12.5 9.5 18 20 6.5"/>',
   tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
   flame: '<path d="M12 3c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-1.2.4-2 1-2.8C8.8 9.8 9 11 10 11c0-2.2 1-4.2 2-8Z"/>',
   medal: '<circle cx="12" cy="9" r="5"/><path d="M8.5 13 6 22l6-3 6 3-2.5-9"/>', crown: '<path d="M4 8l3.5 3L12 5l4.5 6L20 8l-1.5 10h-13L4 8Z"/>',

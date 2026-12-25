@@ -153,6 +153,13 @@ a:hover { color: var(--accent-2); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin .65s linear infinite; flex: none; }
 
+/* ---- Entrée de la pastille de confirmation (toast) : chaque message est un nouvel élément dans le
+   DOM (S.toast passe de null à une chaîne), donc l'animation rejoue à chaque apparition sans logique
+   JS dédiée. ---- */
+@keyframes toastPop { from { opacity: 0; transform: translate(-50%, 10px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.toast-pop { animation: toastPop .32s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .toast-pop { animation: none; } }
+
 /* ---- Transition « stinger » entre deux pages (clin d'œil aux habillages de diffusion esport) : un
    bandeau aux couleurs du Togo balaie l'écran au moment du changement de page, en diagonale. La classe
    .play est posée par Spa.tsx uniquement quand S.page change réellement, jamais pour un simple filtre/onglet. ---- */

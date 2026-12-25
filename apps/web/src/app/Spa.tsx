@@ -710,11 +710,14 @@ function railMobileBars(S: State, activeKey: string): string {
       ? `<button data-go="profil" title="${escAttr(S.user.displayName)}" aria-label="Mon espace" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:14px;border:0;cursor:pointer;flex:none">${S.user.avatarUrl ? avatar(S.user.displayName, S.user.avatarUrl, "width:100%;height:100%;border-radius:inherit") : (S.user.displayName || "?").charAt(0).toUpperCase()}</button>`
       : `<button data-auth-open="1" title="Connexion" aria-label="Connexion" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);cursor:pointer;flex:none">${ic(I.user, 16)}</button>`}
   </div>`;
+  // 6 destinations sur une largeur de téléphone (~360-390px) ne laissent pas la place pour 6 libellés
+  // lisibles : seul l'onglet actif garde le sien (déjà distingué par la couleur et le surlignage du
+  // haut), les autres restent icône seule — avec aria-label pour rester nommés au lecteur d'écran.
   const tabs = RAIL_NAV.map(([key, label, icon]) => {
     const on = key === activeKey;
-    return `<button data-go="${key}" ${on ? 'aria-current="page"' : ""} style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1 1 0;min-width:0;height:100%;border:0;background:transparent;cursor:pointer;padding:0">
+    return `<button data-go="${key}" ${on ? 'aria-current="page"' : ""} aria-label="${escAttr(label)}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1 1 0;min-width:0;height:100%;border:0;background:transparent;cursor:pointer;padding:0">
       <span style="color:${on ? "var(--accent)" : "var(--text-muted)"}">${kic(icon, 19)}</span>
-      <span style="font-size:10px;font-weight:${on ? 800 : 600};letter-spacing:-.3px;color:${on ? "var(--accent)" : "var(--text-muted)"};max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap">${label}</span>
+      ${on ? `<span style="font-size:10px;font-weight:800;letter-spacing:-.2px;color:var(--accent);max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap">${label}</span>` : ""}
     </button>`;
   }).join("");
   const bottom = `<div class="rail-mobile-bottom" style="position:fixed;left:0;right:0;bottom:0;z-index:45;height:64px;border-top:1px solid var(--surface-3);background:var(--bar-bg-3);backdrop-filter:blur(10px);padding-bottom:env(safe-area-inset-bottom)">${tabs}</div>`;

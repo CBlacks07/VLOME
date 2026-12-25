@@ -3328,7 +3328,7 @@ function adminDashboard(S: State): string {
 function consoleOverview(S: State) {
   const isAdmin = S.user?.role === "ADMIN";
   const tourns: TournCard[] = ((isAdmin ? S.tourns : S.myTourns) ?? []) as TournCard[];
-  const kpiStat = (v: number | string, k: string, color = "var(--text)", icon = I.bolt, tab = "", vb = 24) => `<div${tab ? ` data-admintab="${tab}" role="button" tabindex="0"` : ""} class="kpi" style="--kc:${color === "var(--text)" ? "var(--accent-2)" : color}"><span class="kpi-ico">${ic(icon, 18, vb)}</span><div style="min-width:0"><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div></div></div>`;
+  const kpiStat = (v: number | string, k: string, color = "var(--text)", icon = I.bolt, tab = "", vb = 24) => `<div${tab ? ` data-admintab="${tab}" role="button" tabindex="0"` : ""} class="kpi" style="--kc:${color === "var(--text)" ? "var(--accent-2)" : color}"><span class="kpi-ico cut-tr" style="--cut:9px">${ic(icon, 18, vb)}</span><div style="min-width:0"><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div></div></div>`;
   const ov = S.admin?.overview;
   const kpis = isAdmin
     ? (ov ? `<div class="kpi-grid">${kpiStat(ov.tournaments, "Tournois", "var(--accent)", I.trophee, "events", 48)}${kpiStat(ov.users, "Utilisateurs", "var(--accent-2)", I.user, "users")}${kpiStat(ov.pendingPayments ?? 0, "Paiements en attente", (ov.pendingPayments ?? 0) > 0 ? "#FBBF24" : "var(--text)", I.warn, "paiements")}${kpiStat(ov.orders, "Commandes", "var(--accent-3)", I.cart, "commandes")}${kpiStat(ov.products, "Produits", "#34D399", I.boutiqueKit, "produits", 48)}</div>` : "")
@@ -3413,7 +3413,7 @@ function consoleShell(S: State, tabs: [string, string][], title: string, body: s
       ${nav}
       <div style="flex:1"></div>
       <div class="console-account" style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--surface-3);margin-top:12px">
-        ${avatar(u.displayName, S.me?.avatarUrl ?? u.avatarUrl, "width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:14px;flex:none")}
+        ${avatar(u.displayName, S.me?.avatarUrl ?? u.avatarUrl, "width:32px;height:32px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04222a;font-weight:800;font-size:14px;flex:none")}
         <div style="min-width:0;flex:1"><div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(u.displayName)}</div><div style="font-size:10.5px;color:${rc};font-weight:700;letter-spacing:.4px;text-transform:uppercase">${ROLE_LABEL[u.role] || u.role}</div></div>
         <button data-logout="1" title="Déconnexion" style="display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:transparent;border:0;color:var(--text-muted);cursor:pointer;flex:none">${ic(I.logout, 15)}</button>
       </div>

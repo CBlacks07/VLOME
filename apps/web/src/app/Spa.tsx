@@ -2938,7 +2938,7 @@ function profileEditor(S: State) {
   return `<div style="border:1px solid rgba(var(--accent-rgb),.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">Mon profil</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
-      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom affiché<input id="p-name" value="${esc(me.displayName)}" ${nameLocked ? "disabled" : ""} style="${inp};${nameLocked ? "opacity:.55;cursor:not-allowed" : ""}" />${nameHelp}</label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom affiché<input id="p-name" value="${esc(me.displayName)}" ${nameLocked ? "disabled" : 'data-validate="required"'} style="${inp};${nameLocked ? "opacity:.55;cursor:not-allowed" : ""}" />${nameLocked ? "" : `<span class="field-err" data-err-for="p-name"></span>`}${nameHelp}</label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Prénom<input id="p-first" value="${esc(me.firstName)}" autocomplete="given-name" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom (non affiché publiquement)<input id="p-last" value="${esc(me.lastName)}" autocomplete="family-name" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Date de naissance<input id="p-birth" type="date" max="${maxBirthDate()}" value="${String(me.birthDate || "").slice(0, 10)}" style="${inp}" /></label>
@@ -2947,7 +2947,7 @@ function profileEditor(S: State) {
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Quartier<input id="p-district" value="${esc(me.district)}" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Ville<input id="p-city" value="${esc(me.city)}" placeholder="Lomé" style="${inp}" /></label>
       <label style="font-size:12px;color:var(--text-muted);font-weight:600">Jeu favori<input id="p-game" value="${esc(me.favoriteGame)}" placeholder="EA FC 26" style="${inp}" /></label>
-      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Téléphone / WhatsApp<input id="p-phone" type="tel" value="${esc(me.phone)}" placeholder="+228 90 00 00 00" style="${inp}" /></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Téléphone / WhatsApp<input id="p-phone" type="tel" value="${esc(me.phone)}" placeholder="+228 90 00 00 00" style="${inp}" data-validate="phone" /><span class="field-err" data-err-for="p-phone"></span></label>
     </div>
     <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-top:14px">Bio<textarea id="p-bio" rows="2" placeholder="Quelques mots sur toi…" style="${inp};resize:vertical">${(me.bio || "").replace(/</g, "&lt;")}</textarea></label>
     ${S.profileMsg ? `<div style="color:#FB7185;font-size:12.5px;margin-top:10px">${S.profileMsg}</div>` : ""}
@@ -6927,24 +6927,24 @@ function pLegal(S: State, key: "legal" | "privacy"): string {
 const AUTH_DRAFT: Record<string, string> = {};
 const clearAuthDraft = () => { for (const k of Object.keys(AUTH_DRAFT)) delete AUTH_DRAFT[k]; };
 
-/** Validation « en direct » des champs du formulaire d'auth — un seul jeu de règles générique lu
- * depuis data-validate ("required email phone minlen:N match:id"), plutôt qu'un cas par champ :
- * un nouveau champ obligatoire n'a besoin que de cet attribut, pas d'une branche de code en plus.
- * Ne remplace pas la validation à la soumission (toujours faite avant l'appel API) : complément
- * visuel pendant la saisie (au blur, puis mis à jour en direct une fois l'erreur déjà affichée). */
-function authFieldError(el: HTMLInputElement): string {
+/** Validation « en direct » d'un champ de formulaire (auth, édition de profil…) — un seul jeu de
+ * règles générique lu depuis data-validate ("required email phone minlen:N match:id"), plutôt qu'un
+ * cas par champ : un nouveau champ obligatoire n'a besoin que de cet attribut, pas d'une branche de
+ * code en plus. Ne remplace pas la validation à la soumission (toujours faite avant l'appel API) :
+ * complément visuel pendant la saisie (au blur, puis mis à jour en direct une fois l'erreur affichée). */
+function fieldError(el: HTMLInputElement): string {
   const rules = (el.dataset.validate || "").split(" ").filter(Boolean);
   const v = el.value;
   for (const rule of rules) {
     if (rule === "required" && !v.trim()) return "Champ requis.";
     if (rule === "email" && v.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) return "Format d'email invalide.";
-    if (rule === "phone" && v.replace(/\D/g, "").length < 8) return "Numéro trop court.";
+    if (rule === "phone" && v.trim() && v.replace(/\D/g, "").length < 8) return "Numéro trop court.";
     if (rule.startsWith("minlen:")) { const n = Number(rule.slice(7)); if (v.length < n) return `${n} caractères minimum.`; }
     if (rule.startsWith("match:")) { const other = (document.getElementById(rule.slice(6)) as HTMLInputElement | null)?.value ?? ""; if (v !== other) return "Les deux ne correspondent pas."; }
   }
   return "";
 }
-function paintAuthFieldError(el: HTMLInputElement, msg: string) {
+function paintFieldError(el: HTMLInputElement, msg: string) {
   const slot = document.querySelector(`[data-err-for="${el.id}"]`);
   if (slot) slot.textContent = msg;
   el.classList.toggle("field-invalid", !!msg);
@@ -10686,30 +10686,30 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // La recherche filtre à chaque frappe (« change » n'arrive qu'en quittant le champ).
     const onSearch = (e: Event) => {
       const el = e.target as HTMLInputElement | null;
-      if (el?.id?.startsWith("a-")) {
-        AUTH_DRAFT[el.id] = el.value;
-        // Pas de nouvelle erreur affichée à la première frappe (uniquement au blur, voir onAuthBlur) —
-        // mais une erreur déjà visible se met à jour en direct, pour ne pas rester affichée une fois corrigée.
-        if (el.dataset.validate && document.querySelector(`[data-err-for="${el.id}"]`)?.textContent) paintAuthFieldError(el, authFieldError(el));
-        // Le mot de passe confirmé (reset) dépend du premier champ : le revalider en direct quand celui-ci change.
-        if (el.id === "a-pass") { const p2 = document.getElementById("a-pass2") as HTMLInputElement | null; if (p2?.dataset.validate) paintAuthFieldError(p2, authFieldError(p2)); }
-        return;
-      }
-      if (!el || !["pend-search", "people-search", "cd-search", "pay-search"].includes(el.id)) return;
+      if (!el) return;
+      if (el.id?.startsWith("a-")) AUTH_DRAFT[el.id] = el.value;
+      // Pas de nouvelle erreur affichée à la première frappe (uniquement au blur, voir onFieldBlur) —
+      // mais une erreur déjà visible se met à jour en direct, pour ne pas rester affichée une fois corrigée.
+      // Générique (data-validate), pas limité au préfixe "a-" : sert aussi l'édition de profil (p-*).
+      if (el.dataset.validate && document.querySelector(`[data-err-for="${el.id}"]`)?.textContent) paintFieldError(el, fieldError(el));
+      // Le mot de passe confirmé (reset) dépend du premier champ : le revalider en direct quand celui-ci change.
+      if (el.id === "a-pass") { const p2 = document.getElementById("a-pass2") as HTMLInputElement | null; if (p2?.dataset.validate) paintFieldError(p2, fieldError(p2)); }
+      if (el.id?.startsWith("a-")) return;
+      if (!["pend-search", "people-search", "cd-search", "pay-search"].includes(el.id)) return;
       REPORT_DRAFT[el.id] = el.value;
       if (el.id === "pend-search") filterPending(el.value);
       else filterRows(el.id === "people-search" ? "people-list" : el.id === "pay-search" ? "pay-list" : "cd-results", el.value);
     };
     document.addEventListener("input", onSearch, true);
-    // Validation des champs d'auth au blur (voir data-validate / authFieldError) — focusout plutôt que
-    // blur car il remonte (bulle), ce qui permet un seul écouteur délégué au lieu d'un par champ.
-    const onAuthBlur = (e: Event) => {
+    // Validation au blur de tout champ marqué data-validate (auth, édition de profil…) — focusout
+    // plutôt que blur car il remonte (bulle), ce qui permet un seul écouteur délégué au lieu d'un par champ.
+    const onFieldBlur = (e: Event) => {
       const el = e.target as HTMLInputElement | null;
-      if (!el?.id?.startsWith("a-") || !el.dataset.validate) return;
-      paintAuthFieldError(el, authFieldError(el));
+      if (!el?.dataset.validate) return;
+      paintFieldError(el, fieldError(el));
     };
-    document.addEventListener("focusout", onAuthBlur);
-    return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("input", onSearch, true); document.removeEventListener("mouseover", onHover); document.removeEventListener("focusout", onAuthBlur); };
+    document.addEventListener("focusout", onFieldBlur);
+    return () => { document.removeEventListener("change", onNativeChange, true); document.removeEventListener("input", onSearch, true); document.removeEventListener("mouseover", onHover); document.removeEventListener("focusout", onFieldBlur); };
   }, []);
 
   // Jauge de cagnotte en direct (étape Barème) : écouteurs natifs posés directement sur les champs,

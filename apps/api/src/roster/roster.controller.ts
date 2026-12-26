@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { RosterService } from './roster.service';
-import { ClubDto, GameDto, RosterPlayerDto } from './roster.dto';
+import { ClubDto, GameDto, GamingVenueDto, RosterPlayerDto } from './roster.dto';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
 import { CurrentUser } from '../common/current-user.decorator';
@@ -106,5 +106,33 @@ export class RosterController {
   @Roles('ADMIN')
   removeGame(@Param('id') id: string) {
     return this.roster.removeGame(id);
+  }
+
+  /* Annuaire des salles de jeux — lecture publique, écriture réservée à l'admin (voir GamingVenue). */
+
+  @Get('venues')
+  listVenues() {
+    return this.roster.listVenues();
+  }
+
+  @Post('venues')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  createVenue(@Body() dto: GamingVenueDto) {
+    return this.roster.createVenue(dto);
+  }
+
+  @Patch('venues/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  updateVenue(@Param('id') id: string, @Body() dto: GamingVenueDto) {
+    return this.roster.updateVenue(id, dto);
+  }
+
+  @Delete('venues/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  removeVenue(@Param('id') id: string) {
+    return this.roster.removeVenue(id);
   }
 }

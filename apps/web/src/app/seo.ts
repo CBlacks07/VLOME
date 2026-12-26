@@ -25,9 +25,11 @@ export const SEARCH_TERMS = [
   "esport Afrique de l'Ouest",
   "organiser un tournoi esport",
   "inscription tournoi esport Togo",
+  "salle de jeux Lomé",
+  "cybercafé Togo",
 ];
 
-export type RouteKey = "accueil" | "tournois" | "evenements" | "classements" | "galerie" | "boutique" | "mentions-legales" | "confidentialite";
+export type RouteKey = "accueil" | "tournois" | "evenements" | "classements" | "galerie" | "boutique" | "salles" | "mentions-legales" | "confidentialite";
 
 export const ROUTES: Record<RouteKey, { path: string; label: string; title: string; description: string; priority: number; changeFrequency: "daily" | "weekly" | "monthly" | "yearly" }> = {
   accueil: {
@@ -82,6 +84,15 @@ export const ROUTES: Record<RouteKey, { path: string; label: string; title: stri
     description:
       "La boutique officielle Miabe Esport : maillots, casquettes et accessoires gaming, à commander en ligne et à récupérer à Lomé.",
     priority: 0.6,
+    changeFrequency: "weekly",
+  },
+  salles: {
+    path: "/salles",
+    label: "Salles de jeux",
+    title: "Salles de jeux et cybercafés au Togo — annuaire | Miabe Esport",
+    description:
+      "L'annuaire des salles de jeux et cybercafés partenaires au Togo : adresses, contacts et horaires d'ouverture en semaine, le week-end et les jours fériés.",
+    priority: 0.5,
     changeFrequency: "weekly",
   },
   "mentions-legales": {

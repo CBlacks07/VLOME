@@ -269,6 +269,23 @@ model Game {
   createdAt DateTime @default(now())
 }
 
+// Annuaire des salles de jeux / cybercafés partenaires — site-wide, géré depuis l'admin uniquement
+// (comme Game) : aucun compte requis côté salle, pas de workflow de validation. Géolocalisation
+// volontairement légère (adresse texte, pas de lat/lng) : la page publique se contente d'un lien
+// "Voir sur Google Maps" construit depuis l'adresse, sans carte embarquée ni dépendance ajoutée.
+model GamingVenue {
+  id            String   @id @default(cuid())
+  name          String
+  address       String?
+  city          String?
+  phone         String?
+  hoursWeekday  String? // horaires en semaine (lundi-vendredi)
+  hoursWeekend  String? // horaires le week-end
+  hoursHolidays String? // horaires les jours fériés
+  imageUrl      String?
+  createdAt     DateTime @default(now())
+}
+
 model Player {
   id        String   @id @default(cuid())
   name      String

@@ -249,13 +249,15 @@ type State = {
   // Catalogue des jeux (site-wide, géré depuis l'admin) — noms canoniques proposés à la création
   // d'un tournoi pour éviter les doublons de casse/orthographe qui fausseraient classements/stats.
   games: Detail[] | null; gameEdit: Detail | null;
+  // Annuaire des salles de jeux (site-wide, géré depuis l'admin) — page publique "Salles de jeux".
+  venues: Detail[] | null; venueEdit: Detail | null;
   // Fiche complète d'un joueur de la base, ouverte depuis Admin → Joueurs (stats, commandes, inscriptions).
   playerDetail: Detail | null; playerDetailBusy: boolean;
 };
 
 const NAV = ["Accueil", "Tournois", "Classements", "Galerie", "Boutique", "Profil"];
 // Pages simples (sans paramètre) dont le hash d'URL correspond directement à la clé de page.
-const SIMPLE_PAGES = ["accueil", "tournois", "evenements", "classements", "galerie", "boutique", "profil", "mentions-legales", "confidentialite", "aide"];
+const SIMPLE_PAGES = ["accueil", "tournois", "evenements", "classements", "galerie", "boutique", "salles", "profil", "mentions-legales", "confidentialite", "aide"];
 
 const SLIDES = [
   { tag: "Grand tournoi", title: "SURVIVAL CUP LOMÉ 2026", sub: "32 joueurs, mode Survival — le vainqueur reste sur le terrain. Cagnotte 160 points.", cta: "S'inscrire" },
@@ -793,7 +795,7 @@ function siteFooter(S?: State): string {
           <p style="margin:10px 0 0;display:flex;align-items:center;gap:7px;color:var(--text-muted)"><span style="color:var(--accent);display:inline-flex">${ic(I.pin, 15)}</span>Lomé, Togo</p>
           ${cta}
         </div>
-        <nav class="foot-explore" aria-label="Pied de page : explorer"><h4 class="foot-h">Explorer</h4><div class="foot-links foot-links-two">${nav}</div></nav>
+        <nav class="foot-explore" aria-label="Pied de page : explorer"><h4 class="foot-h">Explorer</h4><div class="foot-links foot-links-two">${nav}${legal("salles", "Salles de jeux")}</div></nav>
         <nav aria-label="Pied de page : informations"><h4 class="foot-h">Informations</h4><div class="foot-links">${legal("aide", "Aide & FAQ")}${legal("mentions-legales", "Mentions légales")}${legal("confidentialite", "Politique de confidentialité")}</div></nav>
         ${footerContact(S?.site?.contact)}
       </div>
@@ -2676,6 +2678,43 @@ function galleryLightbox(S: State, items: Detail[]) {
   </div>`;
 }
 
+/** Carte d'une salle de l'annuaire — pas de carte embarquée (voir GamingVenue) : juste un lien externe vers
+ * Google Maps, construit depuis l'adresse/ville saisies en admin (pas de lat/lng à gérer). */
+function venueCard(v: Detail): string {
+  const mapsQuery = encodeURIComponent([v.address, v.city].filter(Boolean).join(", ") || v.name);
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+  const hours: [string, string | null][] = [["Semaine", v.hoursWeekday], ["Week-end", v.hoursWeekend], ["Jours fériés", v.hoursHolidays]];
+  const hoursRows = hours.filter(([, h]) => h);
+  return `<div class="hcard cut-br" style="--cut:16px;background:var(--surface);display:flex;flex-direction:column;overflow:hidden">
+    ${v.imageUrl ? `<div class="zoom" style="aspect-ratio:16/9;background:url('${mediaUrl(v.imageUrl)}') center/cover"></div>` : ""}
+    <div style="padding:18px;display:flex;flex-direction:column;gap:12px;flex:1">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:rgba(var(--accent-rgb),.1);color:var(--accent);flex:none">${ic(I.pin, 18)}</span>
+        <div style="min-width:0"><div style="font-weight:750;font-size:15.5px">${escHtml(v.name)}</div>${v.city ? `<div style="font-size:12px;color:var(--text-faint)">${escHtml(v.city)}</div>` : ""}</div>
+      </div>
+      ${v.address ? `<div style="font-size:13px;color:var(--text-muted)">${escHtml(v.address)}</div>` : ""}
+      ${hoursRows.length ? `<div style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px">${hoursRows.map(([k, h]) => `<div><b style="color:var(--text)">${k}</b> — ${escHtml(h as string)}</div>`).join("")}</div>` : ""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px">
+        ${v.phone ? `<a href="tel:${escAttr(String(v.phone).replace(/\s+/g, ""))}" class="btn-ghost" style="${BTN_GHOST};text-decoration:none;font-size:12.5px;padding:8px 13px">${ic(I.phone, 14)}${escHtml(v.phone)}</a>` : ""}
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-ghost" style="${BTN_GHOST};text-decoration:none;font-size:12.5px;padding:8px 13px">${ic(I.pin, 14)}Voir sur Google Maps</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+/** Annuaire public des salles de jeux (cybercafés, gaming houses) — géré depuis Admin → Salles de jeux
+ * (adminVenuesView). Pas dans la navigation principale (6 destinations déjà pleines sur mobile, voir
+ * railMobileBars) : accessible depuis le pied de page. */
+function pSalles(S: State): string {
+  const head = railPageHead("Salles de jeux", "Cybercafés et salles partenaires où jouer près de chez toi, au Togo.", "", I.pin);
+  if (S.venues === null) return `${head}<div class="page-hpad" style="padding:0 44px;color:var(--text-faint);text-align:center"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement…</span></div>`;
+  const list = S.venues ?? [];
+  if (!list.length) {
+    return `${head}<div class="page-hpad-m" style="margin:0 44px 40px">${emptyState(I.pin, "Aucune salle référencée pour l'instant", "L'équipe Miabe ajoute progressivement les salles partenaires du pays.", "", "56px 24px")}</div>`;
+  }
+  return `${head}<div class="rise d2 page-hpad" style="padding:10px 44px 44px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px">${list.map(venueCard).join("")}</div>`;
+}
+
 function pBoutique(S: State) {
   if (S.products === null) return `<div style="color:var(--text-muted);text-align:center;padding:80px 0"><span style="display:inline-flex;align-items:center;gap:8px">${spinner(16)}Chargement de la boutique…</span></div>`;
   const source = S.products ?? [];
@@ -3065,7 +3104,7 @@ function consoleAccountHeader(S: State) {
 }
 
 const ADMIN_TABS: [string, string][] = [
-  ["apercu", "Pilotage"], ["events", "Événements"], ["site", "Site"], ["users", "Utilisateurs"], ["organisateurs", "Organisateurs"], ["clubs", "Joueurs & clubs"], ["jeux", "Jeux"], ["news", "Actualités"], ["galerie", "Galerie"], ["produits", "Produits"], ["fidelite", "Fidélité"], ["pronostics", "Pronostics"], ["paliers", "Paliers"], ["credits", "Crédits organisateur"], ["paiements", "Paiements"], ["commandes", "Commandes"],
+  ["apercu", "Pilotage"], ["events", "Événements"], ["site", "Site"], ["users", "Utilisateurs"], ["organisateurs", "Organisateurs"], ["clubs", "Joueurs & clubs"], ["jeux", "Jeux"], ["salles", "Salles de jeux"], ["news", "Actualités"], ["galerie", "Galerie"], ["produits", "Produits"], ["fidelite", "Fidélité"], ["pronostics", "Pronostics"], ["paliers", "Paliers"], ["credits", "Crédits organisateur"], ["paiements", "Paiements"], ["commandes", "Commandes"],
   // Un administrateur reste un membre : il doit pouvoir modifier son profil et son mot de passe,
   // ce que seuls les joueurs et organisateurs pouvaient faire jusqu'ici.
   ["legal", "Pages légales"], ["compte", "Mon compte"],
@@ -3099,7 +3138,7 @@ const ORG_TABS: [string, string][] = [["apercu", "Tableau de bord"], ["events", 
 /** Icônes de la sidebar console par clé d'onglet — réutilise l'objet I déjà défini (aucune nouvelle icône). */
 // [chemin de l'icône, viewBox] — les icônes du kit (manette, joueurKit…) sont dessinées pour un viewBox 48, les autres pour 24 (voir ic()).
 const CONSOLE_TAB_ICON: Record<string, [string, number]> = {
-  apercu: [I.bolt, 24], events: [I.evenementKit, 48], site: [I.edit, 24], users: [I.user, 24], organisateurs: [I.crown, 24], joueurs: [I.joueurKit, 48], jeux: [I.manette, 48], news: [I.flame, 24], galerie: [I.galerieKit, 48],
+  apercu: [I.bolt, 24], events: [I.evenementKit, 48], site: [I.edit, 24], users: [I.user, 24], organisateurs: [I.crown, 24], joueurs: [I.joueurKit, 48], jeux: [I.manette, 48], salles: [I.pin, 24], news: [I.flame, 24], galerie: [I.galerieKit, 48],
   produits: [I.boutiqueKit, 48], fidelite: [I.medal, 24], credits: [I.cart, 24], paiements: [I.warn, 24], commandes: [I.cart, 24], legal: [I.edit, 24], compte: [I.user, 24], club: [I.club, 48], integration: [I.extlink, 24], clubs: [I.club, 48], tournois: [I.trophee, 48],
 };
 
@@ -3483,6 +3522,7 @@ function consolePage(S: State): string {
       S.adminTab === "users" ? adminUsers(S) :
       S.adminTab === "organisateurs" ? adminOrganizers(S) :
       S.adminTab === "jeux" ? adminGamesView(S) :
+      S.adminTab === "salles" ? adminVenuesView(S) :
       S.adminTab === "clubs" ? adminPeople(S) :
       S.adminTab === "news" ? adminNews(S) :
       S.adminTab === "galerie" ? adminGallery(S) :
@@ -4068,6 +4108,41 @@ function adminGamesView(S: State) {
     : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${q ? "Aucun jeu trouvé." : "Catalogue vide. Ajoute les jeux au fur et à mesure — ils seront proposés à la création d'un tournoi."}</div>`;
   const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`Jeux (${games.length})`)}<button data-gameedit="new" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#34D399,#1fae7d);color:#04222a;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouveau jeu</button></div>`;
   return editor + `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px">${head}${adminSearchBar(S, "Nom du jeu…")}${scrollBox(rows)}<p style="color:var(--text-faint);font-size:11.5px;margin-top:12px">Ces noms sont proposés (chips cliquables) à l'étape 1 de la création d'un tournoi — cliquer dessus au lieu de ressaisir le nom évite les doublons dans les classements.</p></div>`;
+}
+
+/** Annuaire des salles de jeux / cybercafés partenaires — géré depuis l'admin uniquement (voir GamingVenue),
+ * affiché publiquement sur la page « Salles de jeux » (pSalles). Même schéma que adminGamesView ci-dessus. */
+function adminVenuesView(S: State) {
+  const venues: Detail[] = S.venues ?? [];
+  const e = S.venueEdit;
+  const editor = e ? `<div style="border:1px solid rgba(var(--accent-rgb),.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:16px">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:12px">${e.id ? "Modifier la salle" : "Nouvelle salle"}</div>
+    <div class="grid2b" style="display:grid;grid-template-columns:2fr 1fr;gap:14px">
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Nom<input id="vn-name" value="${escAttr(e.name)}" placeholder="Game Zone Lomé" style="${adminInp}" /></label>
+      <label style="font-size:12px;color:var(--text-muted);font-weight:600">Ville<input id="vn-city" value="${escAttr(e.city)}" placeholder="Lomé" style="${adminInp}" /></label>
+    </div>
+    <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-top:14px">Adresse<input id="vn-address" value="${escAttr(e.address)}" placeholder="Quartier, rue, repère…" style="${adminInp}" /></label>
+    <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-top:14px">Téléphone / WhatsApp<input id="vn-phone" type="tel" value="${escAttr(e.phone)}" placeholder="+228 90 00 00 00" style="${adminInp}" /></label>
+    <div style="margin-top:14px">
+      <div style="font-size:12px;color:var(--text-muted);font-weight:700;margin-bottom:6px">Horaires d'ouverture</div>
+      <div class="grid3b" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <label style="font-size:12px;color:var(--text-muted);font-weight:600">Semaine<input id="vn-hw" value="${escAttr(e.hoursWeekday)}" placeholder="09:00 – 22:00" style="${adminInp}" /></label>
+        <label style="font-size:12px;color:var(--text-muted);font-weight:600">Week-end<input id="vn-hwe" value="${escAttr(e.hoursWeekend)}" placeholder="10:00 – 23:00" style="${adminInp}" /></label>
+        <label style="font-size:12px;color:var(--text-muted);font-weight:600">Jours fériés<input id="vn-hh" value="${escAttr(e.hoursHolidays)}" placeholder="Fermé, ou un horaire" style="${adminInp}" /></label>
+      </div>
+    </div>
+    <div style="margin-top:14px"><div style="font-size:12px;color:var(--text-muted);font-weight:600">Photo (optionnelle)</div>${filePicker("vn-image", e.imageUrl ? "Remplacer l'image" : "Choisir une image", "image/*", e.imageUrl)}${e.imageUrl ? `<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text-muted)"><input id="vn-noimage" type="checkbox" /> Retirer l'image actuelle</label>` : ""}</div>
+    <div style="display:flex;gap:10px;margin-top:14px"><button data-venuesave="${e.id || "new"}" style="background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:11px 18px;font-weight:750;font-size:14px;cursor:pointer">${e.id ? "Enregistrer" : "Ajouter la salle"}</button><button data-venuecancel="1" style="background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer">Annuler</button></div>
+  </div>` : "";
+  const q = S.adminSearch.trim().toLowerCase();
+  const filtered = q ? venues.filter((v: Detail) => `${v.name} ${v.city || ""}`.toLowerCase().includes(q)) : venues;
+  const rows = filtered.length ? filtered.map((v: Detail) => `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--surface-4)">
+      ${v.imageUrl ? `<img src="${escAttr(mediaUrl(v.imageUrl))}" alt="" loading="lazy" style="width:56px;height:36px;border-radius:9px;object-fit:cover;border:1px solid var(--border);flex:none" />` : `<span style="display:grid;place-items:center;width:56px;height:36px;border-radius:9px;background:var(--surface-4);border:1px solid var(--border);color:var(--accent);flex:none">${ic(I.pin, 16)}</span>`}
+      <div style="min-width:0;flex:1"><div style="font-weight:650;font-size:14px">${escHtml(v.name)}</div><div style="font-size:12px;color:var(--text-faint)">${[v.city, v.address].filter(Boolean).map((x: string) => escHtml(x)).join(" · ") || "—"}</div></div>
+      <div style="display:inline-flex;gap:6px">${btnSm(`data-venueedit="${v.id}"`, "Modifier", "var(--accent)", "rgba(var(--accent-rgb),.33)")}${btnSm(`data-venuedel="${v.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></div>`).join("")
+    : `<div style="color:var(--text-faint);font-size:13.5px;padding:16px 0;text-align:center">${q ? "Aucune salle trouvée." : "Aucune salle référencée. Ajoute la première !"}</div>`;
+  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">${secTitle(`Salles de jeux (${venues.length})`)}<button data-venueedit="new" style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#04222a;border:0;border-radius:11px;padding:10px 16px;font-weight:750;font-size:13.5px;cursor:pointer">${ic(I.plus, 15)}Nouvelle salle</button></div>`;
+  return editor + `<div style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px">${head}${adminSearchBar(S, "Nom ou ville…")}${scrollBox(rows)}<p style="color:var(--text-faint);font-size:11.5px;margin-top:12px">Visible publiquement sur la page « Salles de jeux » du site, avec un lien vers Google Maps construit depuis l'adresse.</p></div>`;
 }
 
 function adminNews(S: State) {
@@ -8209,7 +8284,7 @@ function scheduleManagerCard(S: State, eventId: string, ts: Detail[]): string {
       <p style="margin:0 0 6px;font-size:12.5px;color:var(--text-muted);line-height:1.6">Le calendrier affiché aux visiteurs vient de cette liste — dates et heures précises, pas seulement les dates des tournois.</p>${form}${rows}`)}</div>`;
 }
 
-const RAIL_PAGES: Record<string, (s: State) => string> = { accueil: pAccueil, tournois: pTournois, tournoi: pTournoi, evenements: pEvenements, evenement: pEvenement, classements: pClassements, joueur: pPlayerProfile, galerie: pGalerie, boutique: pBoutique, profil: pDashboard, auth: pAuth, club: pClub };
+const RAIL_PAGES: Record<string, (s: State) => string> = { accueil: pAccueil, tournois: pTournois, tournoi: pTournoi, evenements: pEvenements, evenement: pEvenement, classements: pClassements, joueur: pPlayerProfile, galerie: pGalerie, boutique: pBoutique, salles: pSalles, profil: pDashboard, auth: pAuth, club: pClub };
 
 /** Réglages internes d'une page (filtres, onglets) portés par l'adresse : « retour » / « avant » les respectent. */
 function subParams(S: State): string {
@@ -8297,7 +8372,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     wizData: { registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null },
     wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
     roster: null, clubs: null, publicClubs: null, assoc: null, assocMsg: "", assocSearch: null, myClub: null, adminClubs: null, clubDetail: null, openClubSlug: "", clubPage: null, ordersArchived: false, usersFilter: "ALL", roleMenu: null, mailStatus: null, mailTest: null, attachModal: null, rosterEdit: null, clubEdit: null, classementView: "joueurs",
-    games: null, gameEdit: null, playerDetail: null, playerDetailBusy: false,
+    games: null, gameEdit: null, venues: null, venueEdit: null, playerDetail: null, playerDetailBusy: false,
   });
   const html = useMemo(() => renderPage(S), [S]);
 
@@ -8892,6 +8967,14 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       const games = gR.ok ? await gR.json() : [];
       setGameImages(games);
       setS((s) => ({ ...s, roster, clubs, games }));
+    } catch { /* ignore */ }
+  }
+  /** Annuaire des salles de jeux (public) — rechargé après chaque écriture admin, voir rosterAct. */
+  async function loadVenues() {
+    try {
+      const r = await fetch(`${API}/api/venues`);
+      const venues = r.ok ? await r.json() : [];
+      setS((s) => ({ ...s, venues: Array.isArray(venues) ? venues : s.venues }));
     } catch { /* ignore */ }
   }
   async function loadProducts() {
@@ -9911,9 +9994,10 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     try {
       const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...authHeaders() }, body: body ? JSON.stringify(body) : undefined });
       if (!r.ok) { const d = await r.json().catch(() => ({} as Detail)); alert(d.message || "Action impossible."); return; }
-      setS((s) => ({ ...s, rosterEdit: null, clubEdit: null, gameEdit: null }));
+      setS((s) => ({ ...s, rosterEdit: null, clubEdit: null, gameEdit: null, venueEdit: null }));
       await loadRoster();
       if (S.adminTab === "clubs") await loadAdminClubs();
+      if (S.adminTab === "salles") await loadVenues();
     } catch { /* ignore */ }
   }
   function saveRosterPlayer(id: string) {
@@ -9942,6 +10026,21 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const body: Detail = { name, ...(imageUrl ? { imageUrl } : remove ? { imageUrl: "" } : {}) };
     if (id === "new") rosterAct(`${API}/api/games`, "POST", body);
     else rosterAct(`${API}/api/games/${id}`, "PATCH", body);
+  }
+  async function saveVenue(id: string) {
+    const val = (x: string) => (document.getElementById(x) as HTMLInputElement | null)?.value.trim() ?? "";
+    const name = val("vn-name");
+    if (!name) { alert("Le nom de la salle est requis."); return; }
+    const remove = !!(document.getElementById("vn-noimage") as HTMLInputElement | null)?.checked;
+    let imageUrl: string | null = null;
+    try { imageUrl = await uploadOrNotify("vn-image"); } catch { return; }
+    const body: Detail = {
+      name, city: val("vn-city"), address: val("vn-address"), phone: val("vn-phone"),
+      hoursWeekday: val("vn-hw"), hoursWeekend: val("vn-hwe"), hoursHolidays: val("vn-hh"),
+      ...(imageUrl ? { imageUrl } : remove ? { imageUrl: "" } : {}),
+    };
+    if (id === "new") rosterAct(`${API}/api/venues`, "POST", body);
+    else rosterAct(`${API}/api/venues/${id}`, "PATCH", body);
   }
   /** Fiche complète d'un joueur de la base (Admin → Joueurs → Voir le profil). */
   async function loadPlayerDetail(id: string) {
@@ -10341,7 +10440,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     // Chargement initial groupé : une seule mise à jour d'état (pas de rejeu d'animations).
     (async () => {
       const get = async (p: string) => { try { const r = await fetch(`${API}/api/${p}`, p === "tournaments" ? { headers: authHeaders() } : undefined); return r.ok ? await r.json() : null; } catch { return null; } };
-      const [tourns, products, news, site, gallery, albums, leaderboard, loyaltySettings, games, clubs] = await Promise.all([get("tournaments"), get("products"), get("news"), get("settings"), get("gallery"), get("gallery/albums"), get("tournaments/leaderboard"), get("loyalty/settings"), get("games"), get("clubs")]);
+      const [tourns, products, news, site, gallery, albums, leaderboard, loyaltySettings, games, clubs, venues] = await Promise.all([get("tournaments"), get("products"), get("news"), get("settings"), get("gallery"), get("gallery/albums"), get("tournaments/leaderboard"), get("loyalty/settings"), get("games"), get("clubs"), get("venues")]);
       setGameImages(games);
       fetch(`${API}/api/tournaments/recent-results`).then((r) => (r.ok ? r.json() : null)).then((recent) => { if (Array.isArray(recent)) setS((s) => ({ ...s, recent })); }).catch(() => undefined);
       if (Array.isArray(products)) GAME_COVERS = products.filter((p: Detail) => p.imageUrl).map((p: Detail) => ({ key: coverKey(String(p.name || "")), img: p.imageUrl as string }));
@@ -10360,6 +10459,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         // Catalogues jeux/clubs : publics, utiles dès l'inscription (suggestions), pas seulement après connexion.
         games: Array.isArray(games) ? games : s.games,
         clubs: Array.isArray(clubs) ? clubs : s.clubs,
+        venues: Array.isArray(venues) ? venues : s.venues,
       }));
     })();
     try {
@@ -12238,6 +12338,16 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       const g = S.games?.find((x: Detail) => x.id === d.gamedel);
       setS((s) => ({ ...s, confirmBox: { title: "Supprimer le jeu", message: `« ${g?.name || "Ce jeu"} » sera retiré du catalogue — les tournois déjà créés ne sont pas affectés.`, okLabel: "Supprimer", action: `gamedel|${d.gamedel}` } }));
     }
+    else if (d.venueedit) {
+      if (d.venueedit === "new") setS((s) => ({ ...s, venueEdit: { name: "" } }));
+      else { const v = S.venues?.find((x: Detail) => x.id === d.venueedit); if (v) setS((s) => ({ ...s, venueEdit: v })); }
+    }
+    else if (d.venuecancel !== undefined) setS((s) => ({ ...s, venueEdit: null }));
+    else if (d.venuesave) saveVenue(d.venuesave);
+    else if (d.venuedel) {
+      const v = S.venues?.find((x: Detail) => x.id === d.venuedel);
+      setS((s) => ({ ...s, confirmBox: { title: "Supprimer la salle", message: `« ${v?.name || "Cette salle"} » sera retirée de l'annuaire public.`, okLabel: "Supprimer", action: `venuedel|${d.venuedel}` } }));
+    }
     else if (d.playerview) loadPlayerDetail(d.playerview);
     else if (d.playerviewclose !== undefined) setS((s) => ({ ...s, playerDetail: null }));
     else if (d.gallerynew !== undefined) setS((s) => ({ ...s, galleryEdit: { title: "", tournamentId: "", albumId: "" } }));
@@ -12330,6 +12440,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         else if (kind === "treset") { act(`${API}/api/tournaments/${arg}/reset`, undefined, "POST"); setS((s) => ({ ...s, orgData: null, poolFinal: null, preview: null, scoreReports: null })); }
         else if (kind === "rosterdel") rosterAct(`${API}/api/roster/${arg}`, "DELETE");
         else if (kind === "gamedel") rosterAct(`${API}/api/games/${arg}`, "DELETE");
+        else if (kind === "venuedel") rosterAct(`${API}/api/venues/${arg}`, "DELETE");
       }
     }
     else if (d.profileedit !== undefined) setS((s) => ({ ...s, profileEdit: true, profileMsg: "", page: "profil" }));

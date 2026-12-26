@@ -5,7 +5,7 @@ import { UsersService } from '../users/users.service';
 import { MembershipService } from '../associations/membership.service';
 import { AssociationsService } from '../associations/associations.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
-import { ClubDto, GameDto, RosterPlayerDto } from './roster.dto';
+import { ClubDto, GameDto, GamingVenueDto, RosterPlayerDto } from './roster.dto';
 
 /**
  * Base de joueurs (« roster ») et clubs — site-wide, gérée depuis l'admin.
@@ -158,6 +158,55 @@ export class RosterService {
     const g = await this.prisma.game.findUnique({ where: { id } });
     if (!g) throw new NotFoundException('Jeu introuvable.');
     await this.prisma.game.delete({ where: { id } });
+    return { deleted: true };
+  }
+
+  /* ---------- Annuaire des salles de jeux ---------- */
+
+  async listVenues() {
+    return this.prisma.gamingVenue.findMany({ orderBy: { name: 'asc' } });
+  }
+
+  async createVenue(dto: GamingVenueDto) {
+    const name = dto.name.trim();
+    if (!name) throw new BadRequestException('Nom requis.');
+    return this.prisma.gamingVenue.create({
+      data: {
+        name,
+        address: dto.address?.trim() || null,
+        city: dto.city?.trim() || null,
+        phone: dto.phone?.trim() || null,
+        hoursWeekday: dto.hoursWeekday?.trim() || null,
+        hoursWeekend: dto.hoursWeekend?.trim() || null,
+        hoursHolidays: dto.hoursHolidays?.trim() || null,
+        imageUrl: dto.imageUrl || null,
+      },
+    });
+  }
+
+  async updateVenue(id: string, dto: GamingVenueDto) {
+    const v = await this.prisma.gamingVenue.findUnique({ where: { id } });
+    if (!v) throw new NotFoundException('Salle introuvable.');
+    return this.prisma.gamingVenue.update({
+      where: { id },
+      data: {
+        name: dto.name?.trim() || v.name,
+        address: dto.address !== undefined ? dto.address.trim() || null : v.address,
+        city: dto.city !== undefined ? dto.city.trim() || null : v.city,
+        phone: dto.phone !== undefined ? dto.phone.trim() || null : v.phone,
+        hoursWeekday: dto.hoursWeekday !== undefined ? dto.hoursWeekday.trim() || null : v.hoursWeekday,
+        hoursWeekend: dto.hoursWeekend !== undefined ? dto.hoursWeekend.trim() || null : v.hoursWeekend,
+        hoursHolidays: dto.hoursHolidays !== undefined ? dto.hoursHolidays.trim() || null : v.hoursHolidays,
+        // Sans image dans la demande, on garde l'actuelle ; une chaîne vide la retire (voir removeGame/updateGame).
+        imageUrl: dto.imageUrl !== undefined ? dto.imageUrl || null : v.imageUrl,
+      },
+    });
+  }
+
+  async removeVenue(id: string) {
+    const v = await this.prisma.gamingVenue.findUnique({ where: { id } });
+    if (!v) throw new NotFoundException('Salle introuvable.');
+    await this.prisma.gamingVenue.delete({ where: { id } });
     return { deleted: true };
   }
 }

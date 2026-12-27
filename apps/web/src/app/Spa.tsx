@@ -6500,7 +6500,10 @@ function pTournoi(S: State) {
   const org = manage ? `<details style="border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px 16px;margin-bottom:16px" ${S.orgData?.tid === t.id ? "open" : ""}><summary style="cursor:pointer;font-weight:750;font-size:13.5px">Organisation : annonces, co-administrateurs, journal</summary>${orgPanel(S, t)}</details>` : "";
   const myMatches = !manage ? (S.myNext ?? []).filter((m: Detail) => m.tournamentId === t.id) : [];
   const mineBox = myMatches.length ? nextMatchCard({ ...S, myNext: myMatches }) : "";
-  const head = `${eventSwitcher}${cover}${testRunBanner(t, manage, "0 0 16px")}${finalResultsBlock(t)}${previousStagesBlock(t)}${infoCard}${announcementsBox(t, manage)}${mineBox}${org}<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px">
+  // Rangée d'actions et barre de cagnotte sur deux blocs distincts (plutôt qu'un espaceur flex:1 dans une
+  // seule rangée flex-wrap) : sur un téléphone, la rangée se repliait et la cagnotte finissait à côté du
+  // seul bouton "Plus" qu'il restait, comme accrochée au hasard (voir le retour "boutons, espaces vides").
+  const actionsRow = `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
     <button data-show="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.14),rgba(var(--accent-2-rgb),.14));border:1px solid rgba(var(--accent-rgb),.4);color:var(--accent);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.tv, 15)}Mode Show</button>
     <button data-share="tournoi|${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.share, 15)}Partager</button>
     ${manage ? `<button data-edit="1" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text);border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.edit || I.plus, 15)}Modifier</button>
@@ -6512,9 +6515,9 @@ function pTournoi(S: State) {
       ${t.status !== "setup" ? `<button data-reset="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,191,36,.35);color:#FBBF24;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.warn, 15)}Réinitialiser</button>` : ""}
       <button data-del="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.trash, 15)}Supprimer</button>
     `)}` : ""}
-    <div style="flex:1"></div>
-    ${t.mainFormat === "survival" && total > 0 ? `<div style="min-width:200px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div></div>` : ""}
   </div>`;
+  const cagnotteBlock = t.mainFormat === "survival" && total > 0 ? `<div style="max-width:320px;margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div></div>` : "";
+  const head = `${eventSwitcher}${cover}${testRunBanner(t, manage, "0 0 16px")}${finalResultsBlock(t)}${previousStagesBlock(t)}${infoCard}${announcementsBox(t, manage)}${mineBox}${org}<div style="margin-bottom:20px">${actionsRow}${cagnotteBlock}</div>`;
 
   const inpE = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;margin-top:6px";
   const editCard = S.editing && manage ? `<div style="border:1px solid rgba(var(--accent-rgb),.3);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--surface-2));padding:20px;margin-bottom:20px">
@@ -8189,13 +8192,23 @@ function consoleEvents(S: State) {
     : list.length
       ? list.map((ev: Detail) => {
           const [stLabel, stColor] = EVENT_STATE[ev.state] || EVENT_STATE.upcoming;
-          return `<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--surface-4);flex-wrap:wrap">
-            ${thumb(ev)}
-            <div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:15px">${escHtml(ev.name)}</div>
-              <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${[fmtEventDates(ev), ev.place, `${ev.tournamentCount} tournoi${ev.tournamentCount > 1 ? "s" : ""}`].filter(Boolean).map(escHtml).join(" · ")}</div></div>
-            <span style="white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${stColor};border:1px solid ${stColor}55;border-radius:99px;padding:4px 9px">${stLabel}</span>
-            <span style="white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${ev.status === "PUBLISHED" ? "#34D399" : "#FBBF24"};border:1px solid ${ev.status === "PUBLISHED" ? "rgba(52,211,153,.4)" : "rgba(251,191,36,.4)"};border-radius:99px;padding:4px 9px">${ev.status === "PUBLISHED" ? "Publié" : "Brouillon"}</span>
-            <div style="display:flex;gap:8px">${btnSm(`data-openevent="${ev.id}"`, "Voir")}${btnSm(`data-evedit="${ev.id}"`, "Modifier", "var(--accent)", "rgba(var(--accent-rgb),.35)")}${btnSm(`data-evdel="${ev.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div></div>`;
+          // Deux lignes distinctes (infos, puis badges + actions) plutôt qu'une seule rangée qui enchaîne
+          // miniature, titre, deux pastilles et trois boutons : sur un téléphone, tout ce monde s'empilait
+          // en un bloc confus au lieu de rester lisible (voir le retour "trop de boutons, espaces vides").
+          return `<div style="display:flex;flex-direction:column;gap:10px;padding:12px 0;border-top:1px solid var(--surface-4)">
+            <div style="display:flex;align-items:center;gap:14px">
+              ${thumb(ev)}
+              <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">${escHtml(ev.name)}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${[fmtEventDates(ev), ev.place, `${ev.tournamentCount} tournoi${ev.tournamentCount > 1 ? "s" : ""}`].filter(Boolean).map(escHtml).join(" · ")}</div></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span style="white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${stColor};border:1px solid ${stColor}55;border-radius:99px;padding:4px 9px">${stLabel}</span>
+                <span style="white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${ev.status === "PUBLISHED" ? "#34D399" : "#FBBF24"};border:1px solid ${ev.status === "PUBLISHED" ? "rgba(52,211,153,.4)" : "rgba(251,191,36,.4)"};border-radius:99px;padding:4px 9px">${ev.status === "PUBLISHED" ? "Publié" : "Brouillon"}</span>
+              </div>
+              <div style="display:flex;gap:8px">${btnSm(`data-openevent="${ev.id}"`, "Voir")}${btnSm(`data-evedit="${ev.id}"`, "Modifier", "var(--accent)", "rgba(var(--accent-rgb),.35)")}${btnSm(`data-evdel="${ev.id}"`, "Supprimer", "#FB7185", "rgba(251,113,133,.35)")}</div>
+            </div>
+          </div>`;
         }).join("")
       : `<div style="color:var(--text-faint);font-size:13.5px;padding:18px 0;text-align:center">Aucun événement pour l'instant. Crée le premier : affiche, animation, dates et tournois.</div>`;
   const listCard = card(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">${secTitle(`Mes événements${list ? ` (${list.length})` : ""}`).replace("margin:0 0 14px", "margin:0")}<span style="flex:1"></span>

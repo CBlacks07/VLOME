@@ -408,6 +408,10 @@ tr:hover td { background: var(--hover-2); }
 @media (max-width: 1024px) {
   .console-mobile-top { display: flex !important; }
   .console-desktop-title { display: none !important; }
+  /* Sur desktop, .console-shell force 100vh pour que la sidebar fixe garde toute la hauteur même sur une
+     page courte. La sidebar devient un tiroir (position:fixed, hors du flux) dès ce palier : la forcer
+     encore à 100vh ne sert plus à rien et laisse juste un grand vide sous une liste courte (ex. 2 événements). */
+  .console-shell { min-height: 0 !important; }
   .console-sidebar {
     position: fixed !important; top: 0; left: 0; bottom: 0; z-index: 250;
     transform: translateX(-100%); transition: transform .25s ease; box-shadow: 0 0 60px rgba(0,0,0,.5);

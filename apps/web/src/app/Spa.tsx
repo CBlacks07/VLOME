@@ -2286,7 +2286,7 @@ function pTournois(S: State) {
   const shortDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const eventBand = (items: TournCard[]) => {
     const ev = items[0].event!;
-    const acc = /^#[0-9a-f]{6}$/i.test(ev.accentColor || "") ? ev.accentColor! : "var(--accent)";
+    const acc = legibleAccent(ev.accentColor, "#22C55E");
     const ds = items.map((t) => t.dateISO).filter((d): d is string => !!d).sort();
     const range = ds.length ? (shortDate(ds[0]) === shortDate(ds[ds.length - 1]) ? shortDate(ds[0]) : `${shortDate(ds[0])} → ${shortDate(ds[ds.length - 1])}`) : "";
     const place = items.find((t) => t.place)?.place ?? "";
@@ -6516,7 +6516,7 @@ function pTournoi(S: State) {
   </div>`;
   // Bascule directe vers un autre tournoi du même événement — sans repasser par la page de l'événement.
   const eventSwitcher = t.event?.tournaments?.length > 1 ? (() => {
-    const acc = /^#[0-9a-f]{6}$/i.test(t.event.accentColor || "") ? t.event.accentColor : "var(--accent-2)";
+    const acc = legibleAccent(t.event.accentColor, "#EAB308");
     const pill = (s: Detail) => {
       const active = s.id === t.id;
       return `<span ${active ? "" : `data-open="${s.id}"`} style="cursor:${active ? "default" : "pointer"};white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:${active ? 750 : 600};color:${active ? "#04222a" : "var(--text-muted)"};background:${active ? acc : "var(--surface)"};border:1px solid ${active ? acc : "var(--border)"};border-radius:99px;padding:7px 13px">${s.live ? `<span style="width:6px;height:6px;border-radius:50%;background:${active ? "#04222a" : "var(--accent)"};animation:blink 1.2s infinite"></span>` : ""}${escHtml(s.name)}</span>`;
@@ -7846,7 +7846,14 @@ function storedRole(): string | undefined {
   try { return JSON.parse(localStorage.getItem("vlome_user") || "null")?.role; } catch { return undefined; }
 }
 const isVideoUrl = (u?: string | null) => !!u && /\.(mp4|webm)(\?|$)/i.test(u);
-const evAccent = (ev: Detail) => (/^#[0-9a-f]{6}$/i.test(ev?.accentColor || "") ? ev.accentColor : "var(--accent)");
+/** Couleur d'événement choisie par l'organisateur, rendue lisible : une teinte presque noire disparaîtrait sur le fond sombre du site
+ *  (texte, boutons, pastilles), on retombe alors sur la couleur du site. La couleur choisie reste intacte dans le formulaire. */
+function legibleAccent(raw: string | null | undefined, fallback: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(raw || "")) return fallback;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(raw!.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.06 ? fallback : raw!;
+}
+const evAccent = (ev: Detail) => legibleAccent(ev?.accentColor, "#22C55E");
 const EVENT_STATE: Record<string, [string, string]> = { live: ["En direct", "var(--accent)"], upcoming: ["À venir", "#FBBF24"], ended: ["Terminé", "var(--text-muted)"] };
 
 function fmtEventDates(ev: Detail): string {

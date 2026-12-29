@@ -26,6 +26,9 @@ export interface BracketMatch {
     sb?: number;
     sets?: SetScore[];
     leg?: number;
+    /** Journée (format Ligue, Tournament.leagueRounds) : numéro de ronde selon la méthode du cercle,
+     *  distinct de `leg` (aller/retour d'un Round Robin complet) — voir buildRoundRobin/roundRobinSchedule. */
+    round?: number;
 }
 export interface Bracket {
     rounds: BracketMatch[][];
@@ -275,6 +278,11 @@ export interface Tournament {
     rankBy?: RankBy;
     /** Nombre de fois que chacun affronte chacun en championnat (1 = aller simple). */
     rrLegs?: number;
+    /** Format Ligue (poolFormat 'roundrobin' uniquement) : limite la poule à ce nombre de journées au lieu
+     *  d'un round robin complet — chacun n'affronte alors qu'un adversaire différent par journée (méthode
+     *  du cercle), pas la totalité des autres. Absent, 0, ou ≥ effectif-1 : round robin complet (comportement
+     *  historique inchangé). Ignoré avec rrLegs (les deux combinés n'ont pas de sens défini). */
+    leagueRounds?: number;
     setsMode?: SetsMode;
     /** Départage manuel posé par l'organisateur : à égalité parfaite, la plus grande valeur passe devant. */
     manualOrder?: Record<string, number>;

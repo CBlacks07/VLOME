@@ -755,3 +755,72 @@ test('bracket de poule : la correction d\'un match saisi hors de son tour vise b
   assert.equal(wb.find(m => m.id === second.id).winner, second.b);
   assert.equal(wb[0].winner, null, 'l\'autre match reste à jouer');
 });
+
+/* ---------- Format Ligue (poule unique en journées limitées + playoffs) ---------- */
+
+/** Ligue de n joueurs (P0..P(n-1)), limitée à `rounds` journées, qualifiant `qualify` joueurs — ordre
+ *  de poule fixé (pas de brassage) pour des assertions déterministes sur le calendrier et les têtes de série. */
+function leagueOf(n, rounds, qualify) {
+  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: rounds, qualifyPerPool: qualify, finalsFormat: 'single' });
+  for (let i = 0; i < n; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  const byIndex = (i) => t.players.find((p) => p.name === 'P' + i).id;
+  t.pools[0].order = Array.from({ length: n }, (_, i) => byIndex(i));
+  E.launch(t);
+  return { t, byIndex };
+}
+
+test('ligue : un calendrier de 3 journées pour 16 joueurs donne 24 matchs, personne ne rejoue deux fois le même adversaire', () => {
+  const { t } = leagueOf(16, 3, 8);
+  const pool = t.pools[0];
+  assert.equal(pool.rrmatches.length, 24);
+  const seen = new Set();
+  for (const m of pool.rrmatches) {
+    const key = [m.a, m.b].sort().join('|');
+    assert.ok(!seen.has(key), 'confrontation en double');
+    seen.add(key);
+  }
+  const perPlayer = new Map();
+  for (const m of pool.rrmatches) for (const id of [m.a, m.b]) perPlayer.set(id, (perPlayer.get(id) || 0) + 1);
+  assert.ok([...perPlayer.values()].every((c) => c === 3), 'chacun doit jouer exactement 3 matchs (1 par journée)');
+  // Journée 1 : méthode du cercle, place 0 fixe — P0 contre le dernier, puis symétrique vers le centre.
+  const j1 = pool.rrmatches.filter((m) => m.round === 1).map((m) => [t.players.find(p => p.id === m.a).name, t.players.find(p => p.id === m.b).name]);
+  assert.deepEqual(j1[0], ['P0', 'P15']);
+  assert.deepEqual(j1[7], ['P7', 'P8']);
+});
+
+test('ligue : le classement qualifie les 8 premiers dans l\'ordre, les playoffs opposent 1er/8e, 2e/7e… jamais 1er/2e avant la finale', () => {
+  const { t, byIndex } = leagueOf(16, 3, 8);
+  const pool = t.pools[0];
+  // Le plus petit numéro gagne toujours : classement 100% prévisible (P0 1er, P1 2e, …).
+  for (const m of pool.rrmatches) {
+    const na = Number(t.players.find(p => p.id === m.a).name.slice(1)), nb = Number(t.players.find(p => p.id === m.b).name.slice(1));
+    assert.ok(E.reportResult(t, pool.id, na < nb ? m.a : m.b, na < nb ? 3 : 1, na < nb ? 1 : 3));
+  }
+  assert.equal(pool.phase, 'done');
+  assert.deepEqual(pool.qualified, Array.from({ length: 8 }, (_, i) => byIndex(i)));
+
+  E.startFinals(t, 'single');
+  assert.equal(t.finals.format, 'single');
+  const qf = t.finals.bracket.rounds[0];
+  const pairs = qf.map((m) => [m.a, m.b].sort().join('|'));
+  // Les 4 affiches attendues (tête de série standard), peu importe leur ordre dans le tableau.
+  const expect = (a, b) => [byIndex(a), byIndex(b)].sort().join('|');
+  assert.deepEqual(new Set(pairs), new Set([expect(0, 7), expect(1, 6), expect(2, 5), expect(3, 4)]));
+  // Garantie de seedSlots : les deux meilleurs qualifiés (P0, P1) ne peuvent se retrouver qu'en finale.
+  const findMatch = (id) => qf.find((m) => m.a === id || m.b === id);
+  assert.notEqual(findMatch(byIndex(0)), findMatch(byIndex(1)));
+  assert.ok(t.finals.bracket.thirdPlace, 'une petite finale (3e place) doit exister avec 8 qualifiés');
+});
+
+test('ligue : un effectif impair libère une place "repos" par journée sans jamais faire jouer deux fois la même confrontation', () => {
+  const { t } = leagueOf(9, 4, 4);
+  const pool = t.pools[0];
+  assert.ok(pool.rrmatches.length < 9 * 4 / 2, 'au moins un repos par journée (effectif impair)');
+  const seen = new Set();
+  for (const m of pool.rrmatches) {
+    const key = [m.a, m.b].sort().join('|');
+    assert.ok(!seen.has(key));
+    seen.add(key);
+  }
+});

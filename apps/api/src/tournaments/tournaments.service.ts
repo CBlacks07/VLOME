@@ -21,11 +21,14 @@ import { eventIsOver } from '../common/event-over';
 const FORMAT_LABEL: Record<string, string> = {
   SURVIVAL: 'Survival', SINGLE_ELIM: 'Bracket simple', DOUBLE_ELIM: 'Double élim',
   SWISS: 'Swiss', ROUND_ROBIN: 'Round Robin', POOLS: 'Poules', BATTLE_ROYALE: 'Battle Royale',
+  LEAGUE: 'Ligue',
 };
 
-/** Étiquette de format (stockée en base, purement cosmétique historiquement) → format réel piloté par le moteur. */
+/** Étiquette de format (stockée en base, purement cosmétique historiquement) → format réel piloté par le moteur.
+ *  LEAGUE est piloté comme Survival (une poule unique en mode round robin, voir forceLeagueConfig) : seule
+ *  l'étiquette en base change, pour ne pas se mélanger avec de vrais tournois Survival dans les listes/badges. */
 const DB_TO_ENGINE_FORMAT: Record<string, Engine.TournamentFormat> = {
-  SURVIVAL: 'survival', POOLS: 'survival',
+  SURVIVAL: 'survival', POOLS: 'survival', LEAGUE: 'survival',
   SINGLE_ELIM: 'single', DOUBLE_ELIM: 'double', ROUND_ROBIN: 'roundrobin',
   SWISS: 'swiss', BATTLE_ROYALE: 'battle_royale',
 };
@@ -168,7 +171,7 @@ export class TournamentsService {
     date: Date | null; place: string | null; pointsPerPlayer: number; engineState: unknown;
     imageUrl?: string | null; bannerUrl?: string | null; entryFeeXof?: number; givesLoyaltyPoint?: boolean; eventId?: string | null;
     event?: { id?: string; name?: string; accentColor?: string | null; registrationDeadline?: Date | null } | null; registrationDeadline?: Date | null; tier?: string | null; maxPlayers?: number | null; publication?: string;
-    createdById?: string | null; coAdminIds?: string[] | null;
+    createdById?: string | null; coAdminIds?: string[] | null; isPrivate?: boolean; leagueRounds?: number | null;
   }, user?: JwtUser) {
     const st = r.engineState as { players?: unknown[] } | null;
     const realPlayers = st && Array.isArray(st.players) ? st.players.length : 0;
@@ -205,6 +208,8 @@ export class TournamentsService {
       maxPlayers: r.maxPlayers ?? null,
       registrationDeadline: registrationDeadline(r.registrationDeadline, r.event?.registrationDeadline)?.toISOString() ?? null,
       eventId: r.eventId ?? null,
+      isPrivate: !!r.isPrivate,
+      leagueRounds: r.leagueRounds ?? null,
       // Événement auquel ce tournoi est rattaché (badge sur la carte) — seulement s'il est publié :
       // findAll() ne renvoie de toute façon que ces tournois-là, mais cardsByEvent()/mine() incluent
       // aussi les tournois d'événements en brouillon, où le badge n'aurait pas de page à ouvrir.
@@ -224,8 +229,11 @@ export class TournamentsService {
   /** Ses brouillons s'ajoutent à la liste pour qui les gère (tous pour un administrateur). */
   async findAll(user?: JwtUser) {
     const mine = !user ? [] : user.role === 'ADMIN' ? [{ eventId: null }] : [{ eventId: null, createdById: user.sub }, { eventId: null, coAdminIds: { has: user.sub } }];
+    // Un tournoi privé (isPrivate) n'apparaît dans cette liste que pour qui le gère déjà (branche
+    // "mine" ci-dessus, non filtrée) — pas pour les autres, même si publié. Toujours accessible par
+    // lien direct (getState) et compté normalement dans les stats/classements : voir Tournament.isPrivate.
     const rows = await withStates(this.prisma, await this.prisma.tournament.findMany({
-      where: { OR: [...PUBLIC_TOURNAMENTS, ...mine] },
+      where: { OR: [...PUBLIC_TOURNAMENTS.map((c) => ({ ...c, isPrivate: false })), ...mine] },
       orderBy: { createdAt: 'desc' },
       select: { ...TOURNAMENT_WITHOUT_STATE, event: { select: { id: true, name: true, accentColor: true, status: true, startDate: true, endDate: true, registrationDeadline: true } } },
     }));
@@ -327,6 +335,25 @@ export class TournamentsService {
     });
   }
 
+  /** Format LEAGUE : une poule unique en championnat (round robin, journées limitées — voir
+   *  Engine.leagueRounds), playoffs à élimination directe entre les mieux classés. nbPools/poolFormat/
+   *  finalsFormat ne sont PAS laissés à l'appelant pour ce format : avec d'autres valeurs le tournoi ne
+   *  serait plus vraiment une "ligue" (voir aussi le choix de tête de série standard dans
+   *  Engine.startFinals, conditionné à leagueRounds). Barème de points : par défaut du moteur (3/1/0),
+   *  déjà celui voulu — rien à forcer ici. */
+  private leagueConfig(dto: { format?: string; nbPools?: number; poolFormat?: string; finalsFormat?: string; qualifyPerPool?: number; leagueRounds?: number }) {
+    if (dto.format !== 'LEAGUE') {
+      return { nbPools: dto.nbPools, poolFormat: dto.poolFormat, finalsFormat: dto.finalsFormat, qualifyPerPool: dto.qualifyPerPool, leagueRounds: undefined as number | undefined };
+    }
+    return {
+      nbPools: 1,
+      poolFormat: 'roundrobin' as const,
+      finalsFormat: 'single' as const,
+      qualifyPerPool: dto.qualifyPerPool ?? 8,
+      leagueRounds: dto.leagueRounds ?? 3,
+    };
+  }
+
   async create(dto: CreateTournamentDto, user?: JwtUser) {
     const userId = user?.sub;
     // Seul un ORGANIZER (pas un ADMIN, qui n'est pas un client de la plateforme) est soumis à la
@@ -374,13 +401,15 @@ export class TournamentsService {
       eventIdToUse = ev.id;
     }
     const hasScoring = [dto.survWin, dto.loserWin, dto.poolFinalWin, dto.finalsWin, dto.championBonus, dto.streakBonus].some((v) => v !== undefined);
+    const league = this.leagueConfig(dto);
     const t = Engine.newTournament({
       name: dto.name, game: dto.game, place: dto.place,
-      nbPools: dto.nbPools ?? 2, pointsPerPlayer: dto.pointsPerPlayer ?? 5,
+      nbPools: league.nbPools ?? 2, pointsPerPlayer: dto.pointsPerPlayer ?? 5,
       format: engineFormatFor(dto.format),
-      finalsFormat: dto.finalsFormat,
-      poolFormat: dto.poolFormat,
-      qualifyPerPool: dto.qualifyPerPool,
+      finalsFormat: league.finalsFormat as Engine.FinalsFormat | undefined,
+      poolFormat: league.poolFormat as Engine.PoolFormat | undefined,
+      qualifyPerPool: league.qualifyPerPool,
+      leagueRounds: league.leagueRounds,
       streakLength: dto.streakLength,
       matchFormat: dto.matchMode ? { mode: dto.matchMode, value: dto.matchValue ?? (dto.matchMode === 'ft' ? 10 : 1) } : undefined,
       countGoalDiff: dto.countGoalDiff, tiebreakers: dto.tiebreakers,
@@ -408,7 +437,8 @@ export class TournamentsService {
       data: {
         name: dto.name, game: dto.game ?? null, format: (dto.format ?? 'SURVIVAL') as any,
         status: 'DRAFT', place: dto.place ?? null, date: dto.date ? new Date(dto.date) : null,
-        pointsPerPlayer: dto.pointsPerPlayer ?? 5, nbPools: dto.nbPools ?? 2,
+        pointsPerPlayer: dto.pointsPerPlayer ?? 5, nbPools: league.nbPools ?? 2,
+        leagueRounds: league.leagueRounds ?? null, isPrivate: dto.isPrivate ?? false,
         imageUrl: dto.imageUrl || null, bannerUrl: dto.bannerUrl || null, entryFeeXof: dto.entryFeeXof ?? 0,
         rules: dto.rules?.trim() || null, prize: dto.prize?.trim() || null, teamSize: dto.teamSize ?? null,
         givesLoyaltyPoint: dto.givesLoyaltyPoint ?? true,
@@ -445,6 +475,7 @@ export class TournamentsService {
     if (dto.tier !== undefined) data.tier = dto.tier;
     if (dto.maxPlayers !== undefined) data.maxPlayers = dto.maxPlayers > 0 ? dto.maxPlayers : null;
     if (dto.registrationDeadline !== undefined) data.registrationDeadline = parseDeadline(dto.registrationDeadline);
+    if (dto.isPrivate !== undefined) data.isPrivate = dto.isPrivate;
     if (dto.allowPlayerReports !== undefined) data.allowPlayerReports = dto.allowPlayerReports;
     if (dto.questions !== undefined) {
       data.questions = dto.questions.map((q) => q.trim()).filter((q) => q.replace(/\*$/, '').trim().length > 1)
@@ -458,7 +489,8 @@ export class TournamentsService {
     if (dto.format !== undefined && dto.format !== r.format) {
       if (r.status !== 'DRAFT') throw new ConflictException('Le format n\'est modifiable qu\'avant le lancement du tournoi.');
       const prev = this.applyEngineCompat(r.engineState as unknown as Engine.Tournament);
-      const nbPools = dto.nbPools ?? r.nbPools;
+      const league = this.leagueConfig({ ...dto, nbPools: dto.nbPools ?? r.nbPools, leagueRounds: dto.leagueRounds ?? r.leagueRounds ?? undefined });
+      const nbPools = league.nbPools ?? r.nbPools;
       const pointsPerPlayer = dto.pointsPerPlayer ?? r.pointsPerPlayer;
       const hasScoring = [dto.survWin, dto.loserWin, dto.poolFinalWin, dto.finalsWin, dto.championBonus, dto.streakBonus].some((v) => v !== undefined);
       // Le renommage éventuel arrive dans le même PATCH que le changement de format : le nouvel état
@@ -469,9 +501,10 @@ export class TournamentsService {
         place: ((data.place as string | null) ?? r.place) || undefined,
         nbPools, pointsPerPlayer,
         format: engineFormatFor(dto.format),
-        finalsFormat: dto.finalsFormat,
-        poolFormat: dto.poolFormat,
-        qualifyPerPool: dto.qualifyPerPool,
+        finalsFormat: league.finalsFormat as Engine.FinalsFormat | undefined,
+        poolFormat: league.poolFormat as Engine.PoolFormat | undefined,
+        qualifyPerPool: league.qualifyPerPool,
+        leagueRounds: league.leagueRounds,
         streakLength: dto.streakLength,
         matchFormat: dto.matchMode ? { mode: dto.matchMode, value: dto.matchValue ?? (dto.matchMode === 'ft' ? 10 : 1) } : prev?.matchFormat,
         countGoalDiff: dto.countGoalDiff ?? prev?.countGoalDiff, tiebreakers: dto.tiebreakers ?? prev?.tiebreakers,
@@ -489,6 +522,7 @@ export class TournamentsService {
       if (nt.format === 'survival' && nt.players.length > 0 && !Engine.cagnotte(nt).valid) Engine.autoFitScoring(nt);
       data.format = dto.format as unknown;
       data.nbPools = nbPools;
+      data.leagueRounds = league.leagueRounds ?? null;
       data.pointsPerPlayer = pointsPerPlayer;
       data.engineState = JSON.parse(JSON.stringify(nt));
       const upd = await this.prisma.tournament.update({ where: { id }, data });
@@ -500,15 +534,17 @@ export class TournamentsService {
     // des poules) — modifiables uniquement tant que le tournoi n'est pas lancé, sinon
     // on romprait des poules déjà constituées ou une cagnotte déjà partiellement distribuée.
     const rulesChanged = [dto.leagueWin, dto.leagueDraw, dto.leagueLoss, dto.leagueBye, dto.rankBy, dto.rrLegs, dto.setsMode, dto.brHeatSize, dto.brRank, dto.brAdvance, dto.placementMax].some((v) => v !== undefined);
-    if (rulesChanged || dto.nbPools !== undefined || dto.pointsPerPlayer !== undefined || dto.finalsFormat !== undefined || dto.poolFormat !== undefined || dto.streakLength !== undefined || dto.qualifyPerPool !== undefined || dto.matchMode !== undefined || dto.countGoalDiff !== undefined || dto.tiebreakers !== undefined || dto.brPointsTable !== undefined || dto.brKillPoints !== undefined) {
+    if (rulesChanged || dto.nbPools !== undefined || dto.pointsPerPlayer !== undefined || dto.finalsFormat !== undefined || dto.poolFormat !== undefined || dto.streakLength !== undefined || dto.qualifyPerPool !== undefined || dto.matchMode !== undefined || dto.countGoalDiff !== undefined || dto.tiebreakers !== undefined || dto.brPointsTable !== undefined || dto.brKillPoints !== undefined || dto.leagueRounds !== undefined) {
       if (r.status !== 'DRAFT') throw new ConflictException('Les poules, les points par joueur et les modes de poule/phase finale/striker ne sont modifiables qu\'avant le lancement du tournoi.');
       if (dto.nbPools !== undefined) data.nbPools = dto.nbPools;
       if (dto.pointsPerPlayer !== undefined) data.pointsPerPlayer = dto.pointsPerPlayer;
+      if (dto.leagueRounds !== undefined) data.leagueRounds = dto.leagueRounds;
       const t = this.applyEngineCompat(r.engineState as unknown as Engine.Tournament);
       if (dto.nbPools !== undefined) t.nbPools = dto.nbPools;
       if (dto.pointsPerPlayer !== undefined) t.pointsPerPlayer = dto.pointsPerPlayer;
       if (dto.finalsFormat !== undefined) t.finalsFormat = dto.finalsFormat;
       if (dto.poolFormat !== undefined) t.poolFormat = dto.poolFormat;
+      if (dto.leagueRounds !== undefined) t.leagueRounds = Math.max(1, Math.round(dto.leagueRounds));
       if (dto.streakLength !== undefined) t.streakLength = dto.streakLength;
       if (dto.qualifyPerPool !== undefined) t.qualifyPerPool = Engine.clampQualifyPerPool(dto.qualifyPerPool);
       if (dto.matchMode !== undefined) t.matchFormat = Engine.clampMatchFormat({ mode: dto.matchMode, value: dto.matchValue });
@@ -2042,7 +2078,7 @@ export class TournamentsService {
     id: string, t: Engine.Tournament, entryFeeXof = 0, imageUrl: string | null = null,
     format: string | null = null, place: string | null = null, date: Date | null = null, givesLoyaltyPoint = true,
     stations: unknown = null, streamMatchKey: string | null = null,
-    extra: { matchStarts?: unknown; matchMinutes?: number | null; rules?: string | null; prize?: string | null; teamSize?: number | null; teams?: unknown; tier?: string; maxPlayers?: number | null; registrationDeadline?: Date | null; bannerUrl?: string | null; matchPlans?: unknown; announcements?: unknown; allowPlayerReports?: boolean; questions?: unknown; eventId?: string | null; publication?: string; matchCalls?: unknown } = {},
+    extra: { matchStarts?: unknown; matchMinutes?: number | null; rules?: string | null; prize?: string | null; teamSize?: number | null; teams?: unknown; tier?: string; maxPlayers?: number | null; registrationDeadline?: Date | null; bannerUrl?: string | null; matchPlans?: unknown; announcements?: unknown; allowPlayerReports?: boolean; questions?: unknown; eventId?: string | null; publication?: string; matchCalls?: unknown; isPrivate?: boolean } = {},
   ) {
     const pools = t.pools.map((p) => {
       const m = Engine.currentMatch(p);
@@ -2103,6 +2139,7 @@ export class TournamentsService {
       finalsFormat: t.finalsFormat,
       poolFormat: t.poolFormat,
       qualifyPerPool: t.qualifyPerPool,
+      leagueRounds: t.leagueRounds ?? null,
       usesPools: Engine.usesPools(t),
       matchFormat: t.matchFormat,
       matchFormatLabel: Engine.matchFormatLabel(t.matchFormat),
@@ -2155,6 +2192,7 @@ export class TournamentsService {
       teams: (extra.teams as Record<string, string[]>) || {},
       tier: extra.tier === 'ELITE' || extra.tier === 'AMATEUR' ? extra.tier : null,
       format: format ? (FORMAT_LABEL[format] || format) : null,
+      isPrivate: !!extra.isPrivate,
       place,
       date: date ? new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }) : null,
       pools, finals: this.serializeFinals(t),

@@ -21,7 +21,10 @@ export const BYE = '__bye__';
 export type StreakLength = 3 | 5;
 export const DEFAULT_STREAK_LENGTH: StreakLength = 5;
 
-export interface BracketMatch { id: string; a: string | null; b: string | null; winner: string | null; bye: boolean; sa?: number; sb?: number; sets?: SetScore[]; leg?: number; }
+export interface BracketMatch { id: string; a: string | null; b: string | null; winner: string | null; bye: boolean; sa?: number; sb?: number; sets?: SetScore[]; leg?: number;
+  /** Journée (format Ligue, Tournament.leagueRounds) : numéro de ronde selon la méthode du cercle,
+   *  distinct de `leg` (aller/retour d'un Round Robin complet) — voir buildRoundRobin/roundRobinSchedule. */
+  round?: number; }
 export interface Bracket {
   rounds: BracketMatch[][];
   /** Petite finale (3e place), entre les deux perdants de demi-finale — seulement s'il existe une
@@ -239,6 +242,11 @@ export interface Tournament {
   rankBy?: RankBy;
   /** Nombre de fois que chacun affronte chacun en championnat (1 = aller simple). */
   rrLegs?: number;
+  /** Format Ligue (poolFormat 'roundrobin' uniquement) : limite la poule à ce nombre de journées au lieu
+   *  d'un round robin complet — chacun n'affronte alors qu'un adversaire différent par journée (méthode
+   *  du cercle), pas la totalité des autres. Absent, 0, ou ≥ effectif-1 : round robin complet (comportement
+   *  historique inchangé). Ignoré avec rrLegs (les deux combinés n'ont pas de sens défini). */
+  leagueRounds?: number;
   setsMode?: SetsMode;
   /** Départage manuel posé par l'organisateur : à égalité parfaite, la plus grande valeur passe devant. */
   manualOrder?: Record<string, number>;
@@ -354,6 +362,7 @@ export function newTournament(cfg: Partial<Tournament> = {}): Tournament {
     ...(cfg.league ? { league: normalizeLeaguePoints(cfg.league) } : {}),
     ...(cfg.rankBy && RANK_BY.includes(cfg.rankBy) ? { rankBy: cfg.rankBy } : {}),
     ...(cfg.rrLegs ? { rrLegs: clampLegs(cfg.rrLegs) } : {}),
+    ...(cfg.leagueRounds ? { leagueRounds: Math.max(1, Math.round(cfg.leagueRounds)) } : {}),
     ...(cfg.setsMode ? { setsMode: cfg.setsMode === 'aggregate' ? 'aggregate' as const : 'sets' as const } : {}),
     champion: null, _undo: [],
   };
@@ -732,7 +741,7 @@ export function nextPoolStage(t: Tournament, nbPools: number): boolean {
 export function launch(t: Tournament): void {
   t.pools.forEach(p => {
     if (!p.order.length) p.order = shuffle(p.playerIds);
-    if (t.poolFormat === 'roundrobin') initPoolRoundRobin(p, t.rrLegs);
+    if (t.poolFormat === 'roundrobin') initPoolRoundRobin(p, t.rrLegs, t.leagueRounds);
     else if (t.poolFormat === 'double') initPoolDouble(p, clampQualifyPerPool(t.qualifyPerPool) >= 2);
     else if (t.poolFormat === 'single') initPoolSingle(p);
     else initSurvival(p);
@@ -801,15 +810,18 @@ function checkPoolDoubleChampion(pool: Pool): void {
 }
 
 /** Lance une poule en mini round robin (poolFormat 'roundrobin') : chacun affronte tous les autres
- *  de sa poule. Le classement de poule désigne ensuite les qualifiés (voir qualifyPerPool). */
-function initPoolRoundRobin(pool: Pool, legs = 1): void {
+ *  de sa poule — ou, format Ligue (maxRounds posé), seulement un adversaire différent par journée
+ *  jusqu'à maxRounds (voir buildRoundRobin). Le classement de poule désigne ensuite les qualifiés
+ *  (voir qualifyPerPool), identiquement dans les deux cas : checkPoolRoundRobinDone ne regarde que
+ *  si toutes les rencontres générées ont un résultat, jamais leur nombre. */
+function initPoolRoundRobin(pool: Pool, legs = 1, maxRounds?: number): void {
   if (pool.order.length < 2) {
     pool.top1 = pool.order[0] || null;
     pool.qualified = pool.order.slice(0, 1);
     pool.phase = 'done';
     return;
   }
-  pool.rrmatches = buildRoundRobin(pool.order, legs).matches;
+  pool.rrmatches = buildRoundRobin(pool.order, legs, maxRounds).matches;
   pool.phase = 'roundrobin';
 }
 
@@ -1427,7 +1439,42 @@ export function qualifiersSplit(t: Tournament): { top: string[]; bottom: string[
   };
 }
 
-function buildRoundRobin(ids: string[], legs = 1): { players: string[]; matches: BracketMatch[] } {
+/** Calendrier round robin par journées (méthode du cercle) : une place fixe, les autres tournent d'un
+ *  cran à chaque ronde — chaque ronde, tout le monde joue une fois et jamais deux fois le même
+ *  adversaire sur l'ensemble des rondes renvoyées. Effectif impair : une place "repos" par ronde,
+ *  retirée du résultat (indices ≥ n). Renvoie des index (0-based) dans `ids`, jamais plus de n-1 rondes
+ *  (n pair) ou n rondes (n impair, une place de repos par ronde). Même algorithme que la fonction du
+ *  même nom côté web (Spa.tsx, regroupement d'affichage) — gardé identique pour qu'un calendrier
+ *  limité ici (format Ligue) corresponde exactement au regroupement par journée affiché là-bas. */
+function roundRobinSchedule(n: number): [number, number][][] {
+  const size = n % 2 === 0 ? n : n + 1;
+  const arr = Array.from({ length: size }, (_, i) => i);
+  const rounds: [number, number][][] = [];
+  for (let r = 0; r < size - 1; r++) {
+    const round: [number, number][] = [];
+    for (let i = 0; i < size / 2; i++) {
+      const a = arr[i], b = arr[size - 1 - i];
+      if (a < n && b < n) round.push([a, b]);
+    }
+    rounds.push(round);
+    arr.splice(1, 0, arr.pop()!); // rotation : la place 0 reste fixe, les autres tournent
+  }
+  return rounds;
+}
+
+/** Round robin complet (chacun affronte tous les autres, `legs` fois), ou — `maxRounds` posé (format
+ *  Ligue) — seulement les `maxRounds` premières journées de roundRobinSchedule : chacun n'affronte
+ *  alors qu'un adversaire différent par journée, pas la totalité des autres. `legs` est ignoré dans ce
+ *  second cas (répéter des journées déjà couvertes par le calendrier n'a pas de sens défini). */
+function buildRoundRobin(ids: string[], legs = 1, maxRounds?: number): { players: string[]; matches: BracketMatch[] } {
+  if (maxRounds && maxRounds > 0) {
+    const schedule = roundRobinSchedule(ids.length).slice(0, Math.floor(maxRounds));
+    const matches: BracketMatch[] = [];
+    schedule.forEach((round, ri) => {
+      round.forEach(([ia, ib]) => { matches.push({ id: uid(), a: ids[ia], b: ids[ib], winner: null, bye: false, round: ri + 1 }); });
+    });
+    return { players: ids.slice(), matches };
+  }
   const matches: BracketMatch[] = [];
   const n = clampLegs(legs);
   for (let leg = 1; leg <= n; leg++)
@@ -1681,7 +1728,11 @@ export function startFinals(t: Tournament, format?: FinalsFormat): void {
     const { top, bottom } = qualifiersSplit(t);
     t.finals = buildDoubleElimSeeded(top, bottom);
   } else {
-    t.finals = { format: 'single', bracket: withPlacements(t, buildBracket(q, true)) };
+    // Format Ligue (leagueRounds posé, une seule poule) : tête de série standard depuis le classement
+    // (1 contre le dernier qualifié, 2 contre l'avant-dernier…) plutôt que le placement séquentiel
+    // compact (1v2, 3v4…) habituel des qualifiés venus de plusieurs poules Survival — sans quoi les
+    // deux meilleurs du championnat se retrouveraient dès les quarts au lieu de se garder pour la finale.
+    t.finals = { format: 'single', bracket: withPlacements(t, buildBracket(q, !t.leagueRounds)) };
   }
   checkFinalsChampion(t);
 }

@@ -34,6 +34,12 @@ enum TournamentFormat {
   ROUND_ROBIN
   POOLS
   BATTLE_ROYALE
+  // Championnat joué en un nombre limité de journées (chacun n'affronte qu'un adversaire différent
+  // par journée, pas la totalité des autres comme un Round Robin complet), suivi de playoffs à
+  // élimination directe entre les mieux classés. Piloté par le moteur comme Survival (une poule
+  // unique en mode round-robin, cf Tournament.leagueRounds), juste identifié séparément en base pour
+  // ne pas se mélanger avec de vrais tournois Survival dans les listes et badges admin.
+  LEAGUE
 }
 
 // Palier affiché sur la page Tournois (badge + regroupement uniquement, sans effet sur les points de
@@ -361,6 +367,15 @@ model Tournament {
   maxPlayers        Int?
   // Passé cet instant, l'inscription en ligne est fermée (null = jusqu'au lancement).
   registrationDeadline DateTime?
+  // Format LEAGUE uniquement : nombre de journées jouées (chacun affronte un adversaire différent par
+  // journée) — reflet de Engine.Tournament.leagueRounds, dupliqué ici pour les écrans de liste/wizard
+  // qui n'ont pas besoin de charger tout engineState juste pour l'afficher.
+  leagueRounds      Int?
+  // Masque ce tournoi des listes publiques (page Tournois, recherche) sans le rendre inaccessible :
+  // quiconque a le lien direct le voit toujours, et il compte normalement dans les classements/stats.
+  // Pas un contrôle d'accès (aucun code d'invitation) — juste "non répertorié", comme une vidéo non
+  // listée.
+  isPrivate         Boolean          @default(false)
 }
 
 model Match {

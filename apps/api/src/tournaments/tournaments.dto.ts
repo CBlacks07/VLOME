@@ -22,6 +22,11 @@ export class CreateTournamentDto {
   @IsOptional() @IsInt() @Min(0) entryFeeXof?: number;
   @IsOptional() @IsBoolean() givesLoyaltyPoint?: boolean;
   @IsOptional() @IsIn(['AMATEUR', 'ELITE']) tier?: 'AMATEUR' | 'ELITE';
+  // Format LEAGUE uniquement : nombre de journées (voir TournamentsService.create, qui fixe par
+  // ailleurs nbPools/poolFormat/finalsFormat pour ce format, non modifiables par l'appelant).
+  @IsOptional() @IsInt() @Min(1) @Max(30) leagueRounds?: number;
+  // Masque le tournoi des listes publiques sans le rendre inaccessible (voir Tournament.isPrivate).
+  @IsOptional() @IsBoolean() isPrivate?: boolean;
   // Événement auquel rattacher ce tournoi (l'appelant doit pouvoir gérer cet événement).
   @IsOptional() @IsString() @MaxLength(60) eventId?: string;
   // Barème de points (facultatif — valeurs par défaut du moteur sinon).
@@ -92,8 +97,11 @@ export class UpdateTournamentDto {
   @IsOptional() @IsInt() @Min(0) @Max(2048) maxPlayers?: number;
   // Date et heure ISO ; chaîne vide = pas de limite.
   @IsOptional() @IsString() @MaxLength(40) registrationDeadline?: string;
+  // Masque le tournoi des listes publiques sans le rendre inaccessible (voir Tournament.isPrivate).
+  @IsOptional() @IsBoolean() isPrivate?: boolean;
   // Modifiables uniquement tant que le tournoi n'est pas lancé (voir TournamentsService.update).
   @IsOptional() @IsInt() @Min(1) nbPools?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(30) leagueRounds?: number;
   @IsOptional() @IsInt() @Min(1) pointsPerPlayer?: number;
   @IsOptional() @IsIn(['single', 'double', 'roundrobin', 'survival']) finalsFormat?: 'single' | 'double' | 'roundrobin' | 'survival';
   @IsOptional() @IsIn(['survival', 'double', 'single', 'roundrobin']) poolFormat?: 'survival' | 'double' | 'single' | 'roundrobin';
@@ -118,7 +126,7 @@ export class UpdateTournamentDto {
   @IsOptional() @IsIn(['sets', 'aggregate']) setsMode?: 'sets' | 'aggregate';
   // Changement de format — uniquement tant que le tournoi est en brouillon (aucun match joué) : le
   // moteur est reconstruit à neuf pour le nouveau format, en conservant les participants déjà saisis.
-  @IsOptional() @IsIn(['SURVIVAL', 'SINGLE_ELIM', 'DOUBLE_ELIM', 'SWISS', 'ROUND_ROBIN', 'BATTLE_ROYALE']) format?: string;
+  @IsOptional() @IsIn(['SURVIVAL', 'SINGLE_ELIM', 'DOUBLE_ELIM', 'SWISS', 'ROUND_ROBIN', 'BATTLE_ROYALE', 'LEAGUE']) format?: string;
   // Barème (facultatif, repris tel quel si applicable au nouveau format — voir TournamentsService.update).
   @IsOptional() @IsNumber() @Min(0.25) survWin?: number;
   @IsOptional() @IsNumber() @Min(0.25) loserWin?: number;

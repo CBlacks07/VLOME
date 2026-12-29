@@ -220,6 +220,7 @@ type State = {
     brKillPoints: number; // Battle Royale : points par élimination, en plus du palier de classement
     imageUrl: string | null;
     tier: "AMATEUR" | "ELITE" | null; // facultatif — badge affiché sur le tournoi ; pèse aussi sur les points de classement selon Admin → Paliers
+    rrLegs?: number; // format Ligue : 1 = match direct, 2 = aller-retour
     leagueRounds: number; // format Ligue uniquement : nombre de journées (poolFormat/finalsFormat fixés côté API, voir leagueConfig)
     isPrivate: boolean; // masque le tournoi des listes publiques (tous formats) — voir Tournament.isPrivate
   };
@@ -318,6 +319,13 @@ function readDisciplines(prefix: string): string[] {
   const free = ((document.getElementById(`${prefix}-discother`) as HTMLInputElement | null)?.value || "").split(",").map((x) => x.trim()).filter(Boolean);
   return [...picked, ...free];
 }
+/** Format Ligue : « match direct » (une rencontre par adversaire, nombre de journées limité) ou aller-retour (tous contre tous, deux fois). */
+function leagueLegsField(id: string, legs: number): string {
+  return `<label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Rencontres<select id="${id}" style="${WIZ_INP};width:auto;min-width:230px;padding:10px 12px">${[[1, "Match direct"], [2, "Aller-retour"]].map(([v, l]) => `<option value="${v}" ${v === (legs === 2 ? 2 : 1) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
+}
+const leagueLegsNote = (legs: number) => legs === 2
+  ? "Aller-retour : chacun affronte tous les autres deux fois, à domicile puis à l'extérieur, comme un championnat de football. Les matchs nuls sont possibles."
+  : "Match direct : une seule rencontre par adversaire, sur un nombre de journées limité (chacun affronte un adversaire différent par journée). Les matchs nuls sont possibles.";
 function regCountdown(iso?: string | null, side: "center" | "left" = "center"): string {
   if (!iso) return "";
   const end = Date.parse(iso);
@@ -1371,7 +1379,7 @@ function cfgRulesBlock(t: Detail, usesRR: boolean, usesSwiss: boolean): string {
   const points = usesRR || usesSwiss ? `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">${num("cfg-lg-win", "Points · victoire", lp.win)}${num("cfg-lg-draw", "Points · nul", lp.draw)}${num("cfg-lg-loss", "Points · défaite", lp.loss)}${usesSwiss ? num("cfg-lg-bye", "Points · exempt", lp.bye) : ""}</div>` : "";
   return `${points}<div style="display:flex;gap:12px;flex-wrap:wrap">
     ${usesRR ? select("cfg-rankby", "Classement par", t.rankBy || "points", RANK_BY_LABELS) : ""}
-    ${usesRR ? select("cfg-legs", "Chacun se rencontre", t.rrLegs || 1, [[1, "1 fois (aller simple)"], [2, "2 fois (aller-retour)"], [3, "3 fois"]]) : ""}
+    ${usesRR && !t.leagueRounds ? select("cfg-legs", "Chacun se rencontre", t.rrLegs || 1, [[1, "1 fois (aller simple)"], [2, "2 fois (aller-retour)"], [3, "3 fois"]]) : ""}
     ${(t.mainFormat === "single" || t.finalsFormat === "single") && t.mainFormat !== "survival" ? select("cfg-placement", "Matchs de classement", t.placementMax || 3, [[3, "Petite finale (3e place)"], [8, "Jusqu'à la 8e place"], [16, "Jusqu'à la 16e place"]]) : ""}
     ${select("cfg-sets", "Quand un match a plusieurs sets", t.setsMode || "sets", [["sets", "Le plus de sets gagnés l'emporte"], ["aggregate", "Le total cumulé l'emporte (aller-retour)"]])}
   </div>`;
@@ -1431,11 +1439,12 @@ function setupConfigCard(S: State, t: Detail): string {
     // championnat, playoffs à élimination directe — voir TournamentsService.leagueConfig). Seuls le
     // nombre de journées et le nombre de qualifiés pour les playoffs restent à régler.
     const rounds = t.leagueRounds || 3;
-    poolsBlock = sect(head("2", "Championnat et playoffs", "Poule unique en journées limitées (chacun affronte un adversaire différent par journée, pas la totalité des autres), puis élimination directe entre les mieux classés.")
-      + `<div style="display:flex;gap:20px;flex-wrap:wrap">
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Nombre de journées${num("cfg-league-rounds", rounds, "140px")}</label>
+    poolsBlock = sect(head("2", "Ligue et playoffs", "Une seule poule, classement aux points, puis élimination directe entre les mieux classés.")
+      + `<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end">
+        ${leagueLegsField("cfg-league-legs", t.rrLegs || 1)}
+        <label data-legsshow="1" style="display:${(t.rrLegs || 1) === 2 ? "none" : "flex"};flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Nombre de journées${num("cfg-league-rounds", rounds, "140px")}</label>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Qualifiés pour les playoffs${num("cfg-qualify", qualify, "140px")}</label>
-      </div>`
+      </div><p id="league-legs-note" style="color:var(--text-faint);font-size:11.5px;margin:10px 0 0;line-height:1.6">${leagueLegsNote(t.rrLegs || 1)}</p>`
       + saveBtn("pools", "Enregistrer"));
   } else if (pooled) {
     const modes = wizPoolModes(fmtKey);
@@ -1696,13 +1705,13 @@ function wizInfosStep(S: State) {
         ${potField}
 
         ${section("Matchs et affichage")}
-        ${wide(`<label style="${WIZ_LBL}">Format des matchs</label>
+        ${d.format === "LEAGUE" ? "" : wide(`<label style="${WIZ_LBL}">Format des matchs</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             ${MATCH_FORMAT_BO_OPTIONS.map((n) => chip(`data-wizmatchfmt="bo|${n}"`, `Bo${n}`, d.matchMode === "bo" && d.matchValue === n)).join("")}
             ${chip(`data-wizmatchfmt="ft|${d.matchMode === "ft" ? d.matchValue : 10}"`, "Course à points", d.matchMode === "ft")}
             ${d.matchMode === "ft" ? `<input id="wz-matchvalue" type="number" min="1" max="99" value="${d.matchValue}" style="width:70px;text-align:center;background:var(--surface-3);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:8px" />` : ""}
           </div>
-          <p id="wiz-matchfmt-note" style="color:var(--text-faint);font-size:11.5px;margin:8px 0 0">${matchFormatNote(d.matchMode, d.matchValue)}</p>`)}
+          <p id="wiz-matchfmt-note" style="color:var(--text-faint);font-size:11.5px;margin:8px 0 0">${matchFormatNote(d.matchMode, d.matchValue)}</p>`)}}
         ${tieField}
         ${wizField("Palier (facultatif)", `<select id="wz-tier" style="${WIZ_INP}"><option value="" ${!d.tier ? "selected" : ""}>Non défini</option><option value="AMATEUR" ${d.tier === "AMATEUR" ? "selected" : ""}>Amateur</option><option value="ELITE" ${d.tier === "ELITE" ? "selected" : ""}>Élite</option></select>`, "Badge affiché sur le tournoi ; peut peser sur le classement.")}
         ${wizField("Points fidélité", `<label style="display:flex;align-items:center;gap:9px;min-height:43px;cursor:pointer"><input id="wz-loyalty" type="checkbox" ${d.givesLoyaltyPoint !== false ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text)">Ce tournoi rapporte 1 point</span></label>`, "Décoche s'il est organisé par un tiers.")}
@@ -1904,12 +1913,14 @@ function wizPoolsStep(S: State) {
     const maxQ = d.players.length ? Math.max(1, d.players.length) : 64;
     const qualif = Math.min(d.qualifyPerPool || 8, maxQ);
     const rounds = d.leagueRounds || 3;
-    return `${wizCard(`<h3 style="margin:0 0 10px;font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.tv, 17)}Championnat et playoffs</h3>
-      <p style="color:var(--text-muted);font-size:13px;line-height:1.7">Poule unique en championnat : chacun affronte un adversaire différent par journée (pas forcément tous), classement aux points. Les mieux classés disputent ensuite des playoffs à élimination directe.</p>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px">
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Nombre de journées<input id="wz-league-rounds" type="number" min="1" max="30" value="${rounds}" style="${WIZ_INP};width:140px" /></label>
+    return `${wizCard(`<h3 style="margin:0 0 10px;font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.tv, 17)}Ligue et playoffs</h3>
+      <p style="color:var(--text-muted);font-size:13px;line-height:1.7">Une seule poule, classement aux points. Les mieux classés disputent ensuite des playoffs à élimination directe.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;align-items:flex-end">
+        ${leagueLegsField("wz-league-legs", d.rrLegs || 1)}
+        <label data-legsshow="1" style="display:${d.rrLegs === 2 ? "none" : "flex"};flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Nombre de journées<input id="wz-league-rounds" type="number" min="1" max="30" value="${rounds}" style="${WIZ_INP};width:140px" /></label>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Qualifiés pour les playoffs<input id="wz-qualify" type="number" min="1" max="${maxQ}" value="${qualif}" style="${WIZ_INP};width:140px" /></label>
       </div>
+      <p id="league-legs-note" style="color:var(--text-faint);font-size:11.5px;margin:10px 0 0;line-height:1.6">${leagueLegsNote(d.rrLegs || 1)}</p>
       <p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${d.players.length ? `${d.players.length} joueur${d.players.length > 1 ? "s" : ""} inscrit${d.players.length > 1 ? "s" : ""} pour l'instant.` : "Les joueurs pourront s'inscrire une fois le tournoi créé."} Les playoffs opposent les qualifiés par tête de série (1er contre le dernier qualifié, 2e contre l'avant-dernier…).</p>`)}
     ${wizFoot("Retour", S.wizEditId ? 1 : 2, 5, "Validation")}`;
   }
@@ -2136,7 +2147,7 @@ function wizValidateStep(S: State) {
     ${wizCard(`<h3 style="margin:0 0 14px;font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.crown, 17)}${editing ? "Récapitulatif" : "Récapitulatif"}</h3>
       <table style="width:100%;border-collapse:collapse">
         ${row("Tournoi", escHtml(d.name) || "—")}${row("Jeu", escHtml(d.game) || "—")}${row("Date / lieu", `${escHtml(d.date) || "—"}${d.place ? " · " + escHtml(d.place) : ""}`)}
-        ${row("Format des matchs", d.matchMode === "ft" ? `Course à ${d.matchValue} pts` : `Bo${d.matchValue}`)}
+        ${d.format === "LEAGUE" ? row("Rencontres", d.rrLegs === 2 ? "Aller-retour" : `Match direct · ${d.leagueRounds} journée${d.leagueRounds > 1 ? "s" : ""}`) : row("Format des matchs", d.matchMode === "ft" ? `Course à ${d.matchValue} pts` : `Bo${d.matchValue}`)}
         ${participantsRows}${row("Frais d'inscription", d.entryFeeXof ? money(d.entryFeeXof) : "Gratuit")}
       </table>
       ${bareme}
@@ -5187,6 +5198,8 @@ const setsText = (m: Detail) => (Array.isArray(m.sets) && m.sets.length > 1 ? m.
 /** Le barème de points (cagnotte, victoire en poule, repêchage, bonus champion…) n'existe qu'en mode Survival. Les autres
  * formats se classent de façon standard : victoires / défaites et manches ; 3 points par victoire en championnat. */
 const usesBareme = (mainFormat?: string) => mainFormat === "survival";
+/** Classement de championnat avec colonne des nuls : tout round robin hors Survival, et la Ligue (qui partage le moteur Survival mais joue aux points). */
+const rrWithDraws = (mainFormat?: string, leagueRounds?: number) => !usesBareme(mainFormat) || !!leagueRounds;
 /** Matchs joués, victoires, défaites et manches de chaque joueur d'une poule, tirés des résultats réels. */
 function poolTallies(log: Detail[], poolId: string): Map<string, { played: number; wins: number; losses: number; diff: number }> {
   const out = new Map<string, { played: number; wins: number; losses: number; diff: number }>();
@@ -5303,7 +5316,7 @@ function poolCardBase(S: State, p: Detail, manage: boolean, poolFormat: "surviva
   const isRR = poolFormat === "roundrobin";
   const hasGd = isRR && countGoalDiff !== false;
   const bareme = !isRR && usesBareme(S.detail?.mainFormat);
-  const withDraws = isRR && !usesBareme(S.detail?.mainFormat);
+  const withDraws = isRR && rrWithDraws(S.detail?.mainFormat, S.detail?.leagueRounds);
   const tallies = poolTallies(log, p.id);
   const head = (label: string) => `<td style="padding:6px 4px;text-align:right">${label}</td>`;
   const num = (v: string | number) => `<td style="padding:7px 4px;text-align:right;color:var(--text-muted)">${v}</td>`;
@@ -5577,7 +5590,7 @@ function matchScoreControl(S: State, t: Detail, active: ActiveMatch): string {
       <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span>
       <span style="font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);flex:1">Match en cours</span>
       ${poolChip}
-      ${t.matchFormatLabel ? `<span style="font-size:10px;font-weight:800;letter-spacing:.6px;color:var(--text-muted);background:var(--surface-3);border:1px solid var(--border);border-radius:99px;padding:3px 9px">${escHtml(t.matchFormatLabel)}</span>` : ""}
+      ${(t.leagueRounds ? "" : t.matchFormatLabel) ? `<span style="font-size:10px;font-weight:800;letter-spacing:.6px;color:var(--text-muted);background:var(--surface-3);border:1px solid var(--border);border-radius:99px;padding:3px 9px">${escHtml((t.leagueRounds ? "" : t.matchFormatLabel))}</span>` : ""}
       ${stationVal ? `<span style="font-size:10px;font-weight:800;color:#04222a;background:var(--accent);border-radius:99px;padding:3px 9px">${escHtml(stationVal)}</span>` : ""}
       ${startedAt ? timerChip : ""}
       <button data-matchclose="${key}" title="Retirer de la régie (reste jouable, revient dans la file d'attente)" style="display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:transparent;border:0;color:var(--text-faint);cursor:pointer;flex:none">${ic(I.x, 12)}</button>
@@ -5888,7 +5901,7 @@ function regieTopBanner(S: State, t: Detail): string {
         <h1 style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;margin:0;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px">${escHtml(t.name)}</h1>
         <span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#04222a;background:var(--accent);border-radius:99px;padding:4px 9px;flex:none"><span style="width:5px;height:5px;border-radius:50%;background:#04222a;animation:blink 1.2s infinite"></span>${t.publication === "DRAFT" ? "Essai" : "En direct"}</span>
       </div>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:3px">${[t.game, t.format, t.matchFormatLabel].filter(Boolean).map((v: string) => escHtml(v)).join(" · ")}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:3px">${[t.game, t.format, (t.leagueRounds ? "" : t.matchFormatLabel)].filter(Boolean).map((v: string) => escHtml(v)).join(" · ")}</div>
     </div>
     <span style="flex:1"></span>
     ${boardBtn}${orgBtn}${cagnotteBlock}
@@ -5934,7 +5947,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
     if (S.bracketView === "pools") {
       return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
           <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1</div>
-          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Championnat" : "Poules"}</h2></div>
+          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Ligue" : "Poules"}</h2></div>
           <span style="flex:1"></span>${viewToggle}
         </div>
         <div style="padding:22px 28px 30px">${poolsGrid}</div>`;
@@ -5982,7 +5995,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
     if (S.bracketView === "pools" && hasPools) {
       return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
           <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1</div>
-          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Championnat" : "Poules"}</h2></div>
+          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Ligue" : "Poules"}</h2></div>
           <span style="flex:1"></span><div style="display:flex;gap:7px">${rrBackBtn}${poolsToggleBtn}</div>
         </div>
         <div style="padding:22px 28px 30px">${poolsGrid}</div>`;
@@ -6020,7 +6033,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
   return `<div style="padding:22px 28px 30px">
     <div style="display:flex;align-items:flex-end;gap:14px;margin-bottom:18px">
       <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1 · poules</div>
-      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Championnat" : "Poules"}</h2></div>
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Ligue" : "Poules"}</h2></div>
     </div>
     ${pools.length
       ? poolsPager(S, t, manage, pools)
@@ -6402,7 +6415,7 @@ function infoBand(t: Detail): string {
     ["Date", t.date || ""],
     ["Lieu", t.place || ""],
     ["Format", t.format || ""],
-    ["Matchs", t.matchFormatLabel || (t.teamSize ? `Équipes de ${t.teamSize}` : "")],
+    t.leagueRounds ? ["Rencontres", t.rrLegs > 1 ? "Aller-retour" : `Match direct · ${t.leagueRounds} journées`] : ["Matchs", t.matchFormatLabel || (t.teamSize ? `Équipes de ${t.teamSize}` : "")],
     ["Participants", players ? String(players) : ""],
     ["Inscription", t.entryFeeXof ? money(t.entryFeeXof) : "Gratuite"],
     ["Lot", t.prize || ""],
@@ -6510,7 +6523,7 @@ function pTournoi(S: State) {
       <h1 title="${escAttr(t.name || "")}" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,6.5vw,68px);letter-spacing:1.2px;margin:0;line-height:.95;text-wrap:balance;overflow-wrap:break-word;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6)">${escHtml(heroParts.main || t.name || "")}</h1>
       ${heroParts.sub ? `<div style="margin-top:9px;font-size:13px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:rgba(255,255,255,.82)">${escHtml(heroParts.sub)}</div>` : ""}
       ${bandMode ? "" : `      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px">
-        ${([[I.calendar, t.date], [I.pin, t.place], [I.bolt, t.format], [I.tv, t.matchFormatLabel], [I.users, t.teamSize ? `Équipes de ${t.teamSize}` : ""]] as [string, string][]).filter(([, v]) => v).map(([icon, v]) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#fff;background:rgba(8,8,14,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);border-radius:99px;padding:6px 12px">${ic(icon, 13)}${escHtml(v)}</span>`).join("")}
+        ${([[I.calendar, t.date], [I.pin, t.place], [I.bolt, t.format], [I.tv, (t.leagueRounds ? "" : t.matchFormatLabel)], [I.users, t.teamSize ? `Équipes de ${t.teamSize}` : ""]] as [string, string][]).filter(([, v]) => v).map(([icon, v]) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#fff;background:rgba(8,8,14,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);border-radius:99px;padding:6px 12px">${ic(icon, 13)}${escHtml(v)}</span>`).join("")}
         <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:${t.entryFeeXof ? "#FBBF24" : "#34D399"};background:rgba(8,8,14,.5);border:1px solid ${t.entryFeeXof ? "rgba(251,191,36,.45)" : "rgba(52,211,153,.45)"};backdrop-filter:blur(6px);border-radius:99px;padding:6px 12px">${ic(I.cart, 13)}${t.entryFeeXof ? money(t.entryFeeXof) : "Gratuit"}</span>
       </div>`}
     </div>
@@ -7570,7 +7583,7 @@ function showPoolRanking(t: Detail, p: Detail, rows: Detail[], fontVh: number): 
     const x = tallies.get(r.id);
     const muted = (v: string) => `<td style="width:6.4vh;padding:.45vh .5vh;text-align:right;color:var(--text-muted);white-space:nowrap">${v}</td>`;
     const strong = (v: string) => `<td style="width:9vh;padding:.45vh .5vh;text-align:right;font-weight:800;color:var(--accent);white-space:nowrap">${v}</td>`;
-    if (isRR && !usesBareme(t.mainFormat)) return `${muted(`${r.wins ?? 0} V`)}${muted(`${r.draws ?? 0} N`)}${strong(ptsText(r.pts))}`;
+    if (isRR && rrWithDraws(t.mainFormat, t.leagueRounds)) return `${muted(`${r.wins ?? 0} V`)}${muted(`${r.draws ?? 0} N`)}${strong(ptsText(r.pts))}`;
     if (isRR || bareme) return `${muted(`${r.wins ?? 0} V`)}${strong(ptsText(r.pts))}`;
     return `${strong(`${x?.wins ?? 0} V`)}${muted(`${x?.losses ?? 0} D`)}${muted(signed(x?.diff ?? 0))}`;
   };
@@ -7721,14 +7734,14 @@ function pShowInner(S: State) {
   const dots = slides.length > 1 ? `<div style="display:flex;gap:.9vh;justify-content:center;margin-top:1.6vh">${slides.map((_, i) => `<span style="display:inline-block;width:${i === idx ? "2.6vh" : "1vh"};height:.6vh;border-radius:99px;background:${i === idx ? "var(--accent)" : "var(--border-strong)"};transition:width .3s"></span>`).join("")}</div>` : "";
 
   // Format des manches (Bo3, Ft10…) — n'a pas de sens en Battle Royale (pas de duels 1 contre 1).
-  const formatBadge = t.matchFormatLabel && t.finals?.format !== "battle_royale" ? ` · ${t.matchFormatLabel}` : "";
+  const formatBadge = (t.leagueRounds ? "" : t.matchFormatLabel) && t.finals?.format !== "battle_royale" ? ` · ${(t.leagueRounds ? "" : t.matchFormatLabel)}` : "";
   const header = `<div class="show-head">
     <div style="display:flex;align-items:center;gap:1.2vh;min-width:0">${brandLogo(S, 38, 20)}<span style="font-family:'Bebas Neue',sans-serif;font-size:2.4vh;letter-spacing:2px;color:var(--text-muted)">${escHtml(S.site?.brand?.name1 ?? "Miabe")} <span style="color:var(--accent)">${escHtml(S.site?.brand?.name2 ?? "ESPORT")}</span></span></div>
     <div style="text-align:center;min-width:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:5vh;letter-spacing:2px;line-height:1">${escHtml(t.name)}</div>
       <div style="display:inline-flex;align-items:center;gap:.8vh;color:${t.status === "live" ? "var(--accent)" : "var(--text-muted)"};font-weight:800;letter-spacing:2px;font-size:1.6vh;text-transform:uppercase;margin-top:.5vh">${t.status === "live" ? `<span style="width:1vh;height:1vh;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite"></span>` : ""}${phaseLabel}${escHtml(formatBadge)}</div></div>
     <div></div>
   </div>${eventLine ? `<div style="margin-top:1.8vh">${eventLine}</div>` : ""}`;
-  const showBandItems: [string, string][] = ([["Phase", phaseLabel], ["Format", String(t.matchFormatLabel && t.finals?.format !== "battle_royale" ? t.matchFormatLabel : "")], ["Joueurs", Array.isArray(t.players) && t.players.length ? String(t.players.length) : ""], ["Lieu", String(t.place || "")]] as [string, string][]).filter(([, v]) => v);
+  const showBandItems: [string, string][] = ([["Phase", phaseLabel], ["Format", String((t.leagueRounds ? "" : t.matchFormatLabel) && t.finals?.format !== "battle_royale" ? (t.leagueRounds ? "" : t.matchFormatLabel) : "")], ["Joueurs", Array.isArray(t.players) && t.players.length ? String(t.players.length) : ""], ["Lieu", String(t.place || "")]] as [string, string][]).filter(([, v]) => v);
   const showBand = showBandItems.length ? `<div class="show-band">${showBandItems.map(([k, v]) => `<div class="ib-item"><span class="ib-k">${k}</span><span class="ib-v">${escHtml(v)}</span></div>`).join("")}</div>` : "";
   const caption = active.caption ? `<div style="text-align:center;color:var(--text-faint);font-size:1.6vh;letter-spacing:1.5px;text-transform:uppercase;font-weight:750;margin:1.6vh 0 1.2vh">${escHtml(active.caption)}</div>` : "";
   return `<div class="show-screen">${close}${header}${showBand}
@@ -8425,7 +8438,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     editingPlayerId: null, brActiveGame: null,
     activeMatchIds: [], matchScores: {}, matchSets: {}, orgData: null, poolFinal: null, preview: null, scoreReports: null, correctingId: null, regiePanel: null, bracketView: "tree", poolView: 0, dash: null, rosterQ: "", showSlide: 0, consoleMenuOpen: false,
     wizStep: 1,
-    wizData: { registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
+    wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
     wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
     roster: null, clubs: null, publicClubs: null, assoc: null, assocMsg: "", assocSearch: null, myClub: null, adminClubs: null, clubDetail: null, openClubSlug: "", clubPage: null, ordersArchived: false, usersFilter: "ALL", roleMenu: null, mailStatus: null, mailTest: null, attachModal: null, rosterEdit: null, clubEdit: null, classementView: "joueurs",
     games: null, gameEdit: null, venues: null, venueEdit: null, playerDetail: null, playerDetailBusy: false,
@@ -11122,6 +11135,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       d.players = val("wz-players").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
     } else if (S.wizStep === 3 && d.format === "LEAGUE") {
       // Pas de "wz-pools" ici (une poule unique, fixée côté API) : journées + qualifiés seulement.
+      d.rrLegs = val("wz-league-legs") === "2" ? 2 : 1;
       d.leagueRounds = Math.max(1, Math.min(30, parseInt(val("wz-league-rounds")) || d.leagueRounds || 3));
       d.qualifyPerPool = Math.max(1, parseInt(val("wz-qualify")) || d.qualifyPerPool || 8);
     } else if (S.wizStep === 3) {
@@ -11288,6 +11302,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const lrEl = document.getElementById("cfg-league-rounds") as HTMLInputElement | null;
     if (lrEl) {
       return {
+        rrLegs: (document.getElementById("cfg-league-legs") as HTMLSelectElement | null)?.value === "2" ? 2 : 1,
         leagueRounds: Math.max(1, Math.min(30, parseInt(lrEl.value) || t.leagueRounds || 3)),
         ...(qEl ? { qualifyPerPool: Math.max(1, parseInt(qEl.value) || t.qualifyPerPool || 8) } : {}),
       };
@@ -11379,6 +11394,11 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
         twins.forEach((o) => { if (o && o !== el) o.value = el.value; });
         return;
       }
+      if (el && (el.id === "wz-league-legs" || el.id === "cfg-league-legs")) {
+        root.querySelectorAll<HTMLElement>("[data-legsshow]").forEach((n) => { n.style.display = el.value === "2" ? "none" : "flex"; });
+        const note = document.getElementById("league-legs-note"); if (note) note.textContent = leagueLegsNote(el.value === "2" ? 2 : 1);
+        return;
+      }
       if (el && el.id === "cfg-br-mode") {
         // Affichage seul (sans re-rendu, qui effacerait les autres champs non encore enregistrés).
         root.querySelectorAll<HTMLElement>("[data-brshow]").forEach((n) => { n.style.display = n.dataset.brshow!.includes(el.value) ? (n.tagName === "P" ? "block" : "flex") : "none"; });
@@ -11447,7 +11467,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       // Déjà envoyée à Cloudinary/au stockage dès le choix du fichier (étape 1) — voir onChange.
       ...(d.imageUrl ? { imageUrl: d.imageUrl } : {}),
       ...(S.wizEventId ? { eventId: S.wizEventId } : {}),
-      ...(d.format === "LEAGUE" ? { leagueRounds: d.leagueRounds } : {}),
+      ...(d.format === "LEAGUE" ? { leagueRounds: d.leagueRounds, rrLegs: d.rrLegs === 2 ? 2 : 1 } : {}),
       isPrivate: d.isPrivate,
     };
     if (!token()) { setS((s) => ({ ...s, page: "auth" })); window.scrollTo({ top: 0 }); return; }
@@ -11474,7 +11494,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (S.user?.role === "ORGANIZER" || S.user?.role === "ASSOCIATION") loadCreditsMe();
       setS((s) => ({
         ...s, busy: false, creating: false, wizEventId: null, fmt: "Tous", wizStep: 1, wizRosterSearch: "",
-        wizData: { registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
+        wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
       }));
       loadEvents(); loadMyEvents();
       if (backToEvent) { if (backToEvent.publicPage) openEvent(backToEvent.id); else openEventEditor(backToEvent.id); }
@@ -11512,7 +11532,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       // Format envoyé uniquement depuis "Changer le format" (assistant complet) — le raccourci abrégé
       // ne le propose pas, pas la peine de le renvoyer à chaque enregistrement de barème.
       ...(S.wizFullEdit ? { format: d.format } : {}),
-      ...(d.format === "LEAGUE" ? { leagueRounds: d.leagueRounds } : {}),
+      ...(d.format === "LEAGUE" ? { leagueRounds: d.leagueRounds, rrLegs: d.rrLegs === 2 ? 2 : 1 } : {}),
       isPrivate: d.isPrivate,
       // Déjà envoyée à Cloudinary/au stockage dès le choix du fichier (étape 1) — voir onChange.
       ...(d.imageUrl ? { imageUrl: d.imageUrl } : {}),
@@ -11909,6 +11929,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
             imageUrl: t.imageUrl || null,
             tier: t.tier === "ELITE" ? "ELITE" : t.tier === "AMATEUR" ? "AMATEUR" : null,
             leagueRounds: t.leagueRounds || 3,
+            rrLegs: t.rrLegs === 2 ? 2 : 1,
             isPrivate: !!t.isPrivate,
           },
         }));
@@ -12574,7 +12595,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       }
       setS((s) => ({
         ...s, creating: true, wizEventId: d.evid || null, wizStep: 1, wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
-        wizData: { registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
+        wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
       }));
       loadRoster();
     }

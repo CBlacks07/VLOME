@@ -411,9 +411,10 @@ export class TournamentsService {
       qualifyPerPool: league.qualifyPerPool,
       leagueRounds: league.leagueRounds,
       streakLength: dto.streakLength,
-      matchFormat: dto.matchMode ? { mode: dto.matchMode, value: dto.matchValue ?? (dto.matchMode === 'ft' ? 10 : 1) } : undefined,
+      // Ligue : ni Bo ni course à points — un match, éventuellement nul ; seule l'option aller-retour se choisit.
+      matchFormat: dto.matchMode && dto.format !== 'LEAGUE' ? { mode: dto.matchMode, value: dto.matchValue ?? (dto.matchMode === 'ft' ? 10 : 1) } : undefined,
       countGoalDiff: dto.countGoalDiff, tiebreakers: dto.tiebreakers,
-      league: this.leagueFrom(dto), rankBy: dto.rankBy, rrLegs: dto.rrLegs, setsMode: dto.setsMode,
+      league: this.leagueFrom(dto), rankBy: dto.rankBy, rrLegs: dto.format === 'LEAGUE' ? (dto.rrLegs === 2 ? 2 : 1) : dto.rrLegs, setsMode: dto.setsMode,
       brPointsTable: dto.brPointsTable, brKillPoints: dto.brKillPoints,
       brHeatSize: dto.brHeatSize, brRank: dto.brRank, brAdvance: dto.brAdvance, placementMax: dto.placementMax,
       ...(hasScoring ? {
@@ -506,9 +507,9 @@ export class TournamentsService {
         qualifyPerPool: league.qualifyPerPool,
         leagueRounds: league.leagueRounds,
         streakLength: dto.streakLength,
-        matchFormat: dto.matchMode ? { mode: dto.matchMode, value: dto.matchValue ?? (dto.matchMode === 'ft' ? 10 : 1) } : prev?.matchFormat,
+        matchFormat: dto.format === 'LEAGUE' ? undefined : dto.matchMode ? { mode: dto.matchMode, value: dto.matchValue ?? (dto.matchMode === 'ft' ? 10 : 1) } : prev?.matchFormat,
         countGoalDiff: dto.countGoalDiff ?? prev?.countGoalDiff, tiebreakers: dto.tiebreakers ?? prev?.tiebreakers,
-        league: this.leagueFrom(dto, prev?.league), rankBy: dto.rankBy ?? prev?.rankBy, rrLegs: dto.rrLegs ?? prev?.rrLegs, setsMode: dto.setsMode ?? prev?.setsMode,
+        league: this.leagueFrom(dto, prev?.league), rankBy: dto.rankBy ?? prev?.rankBy, rrLegs: dto.format === 'LEAGUE' ? (dto.rrLegs === 2 ? 2 : 1) : dto.rrLegs ?? prev?.rrLegs, setsMode: dto.setsMode ?? prev?.setsMode,
         brPointsTable: dto.brPointsTable ?? prev?.brPointsTable, brKillPoints: dto.brKillPoints ?? prev?.brKillPoints,
         brHeatSize: dto.brHeatSize ?? prev?.brHeatSize, brRank: dto.brRank ?? prev?.brRank, brAdvance: dto.brAdvance ?? prev?.brAdvance, placementMax: dto.placementMax ?? prev?.placementMax,
         ...(hasScoring ? {

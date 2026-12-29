@@ -1216,9 +1216,10 @@ export const LEAGUE_WIN = 3;
 export const LEAGUE_DRAW = 1;
 
 /** Le nul n'existe que dans les formats à points (championnat : poule ou phase finale en Round Robin), jamais dans un arbre
- *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). */
+ *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). La Ligue, qui
+ *  partage le moteur Survival, est un championnat : le nul y est permis dans sa poule (pas dans ses playoffs). */
 export function drawsAllowed(t: Tournament, poolId: string): boolean {
-  if (t.format === 'survival' || !t.format) return false;
+  if (!t.format || (t.format === 'survival' && !t.leagueRounds)) return false;
   if (poolId === 'finals') return t.finals?.format === 'roundrobin' || t.finals?.format === 'swiss';
   const pool = t.pools.find(p => p.id === poolId);
   return !!pool && pool.phase === 'roundrobin';
@@ -1464,10 +1465,11 @@ function roundRobinSchedule(n: number): [number, number][][] {
 
 /** Round robin complet (chacun affronte tous les autres, `legs` fois), ou — `maxRounds` posé (format
  *  Ligue) — seulement les `maxRounds` premières journées de roundRobinSchedule : chacun n'affronte
- *  alors qu'un adversaire différent par journée, pas la totalité des autres. `legs` est ignoré dans ce
- *  second cas (répéter des journées déjà couvertes par le calendrier n'a pas de sens défini). */
+ *  alors qu'un adversaire différent par journée, pas la totalité des autres (« match direct »). Dès que
+ *  `legs` dépasse 1 (aller-retour), la ligue joue en revanche le round robin complet, `legs` fois : la limite
+ *  de journées ne s'applique plus (répéter des journées déjà couvertes n'aurait pas de sens). */
 function buildRoundRobin(ids: string[], legs = 1, maxRounds?: number): { players: string[]; matches: BracketMatch[] } {
-  if (maxRounds && maxRounds > 0) {
+  if (maxRounds && maxRounds > 0 && clampLegs(legs) === 1) {
     const schedule = roundRobinSchedule(ids.length).slice(0, Math.floor(maxRounds));
     const matches: BracketMatch[] = [];
     schedule.forEach((round, ri) => {

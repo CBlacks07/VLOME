@@ -455,7 +455,8 @@ export declare const DRAW = "__draw__";
 export declare const LEAGUE_WIN = 3;
 export declare const LEAGUE_DRAW = 1;
 /** Le nul n'existe que dans les formats à points (championnat : poule ou phase finale en Round Robin), jamais dans un arbre
- *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). */
+ *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). La Ligue, qui
+ *  partage le moteur Survival, est un championnat : le nul y est permis dans sa poule (pas dans ses playoffs). */
 export declare function drawsAllowed(t: Tournament, poolId: string): boolean;
 /** Une rencontre précise d'une poule, encore à jouer — pour saisir un score sans attendre que ce soit « son tour ».
  *  Seuls les formats dont les rencontres sont connues d'avance le permettent (championnat, bracket de poule) ; en

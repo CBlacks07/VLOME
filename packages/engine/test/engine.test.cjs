@@ -824,3 +824,53 @@ test('ligue : un effectif impair libère une place "repos" par journée sans jam
     seen.add(key);
   }
 });
+
+test('ligue en aller-retour : round robin complet joué deux fois, la limite de journées ne s\'applique plus', () => {
+  const n = 6;
+  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 2, qualifyPerPool: 4, finalsFormat: 'single' });
+  for (let i = 0; i < n; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launch(t);
+  const ms = t.pools[0].rrmatches;
+  assert.equal(ms.length, n * (n - 1), 'chacun affronte chacun deux fois');
+  assert.equal(ms.filter((m) => m.leg === 1).length, n * (n - 1) / 2);
+  const first = ms.find((m) => m.leg === 1), back = ms.find((m) => m.leg === 2 && m.a === first.b && m.b === first.a);
+  assert.ok(back, 'le match retour inverse les côtés');
+  assert.equal(t.leagueRounds, 3, 'la ligue reste une ligue (playoffs, nom)');
+});
+
+test('ligue en match direct : la limite de journées s\'applique toujours', () => {
+  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 1, qualifyPerPool: 4, finalsFormat: 'single' });
+  for (let i = 0; i < 6; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launch(t);
+  assert.equal(t.pools[0].rrmatches.length, 9, '3 journées de 3 matchs');
+});
+
+test('ligue : le match nul est permis dans la poule, et la poule se termine avec des nuls', () => {
+  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 2, qualifyPerPool: 2, finalsFormat: 'single' });
+  for (let i = 0; i < 4; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launch(t);
+  const pool = t.pools[0];
+  assert.equal(E.drawsAllowed(t, pool.id), true);
+  const first = pool.rrmatches[0];
+  const drawn = E.reportResult(t, pool.id, E.DRAW, 1, 1, undefined, undefined, first.id);
+  assert.ok(drawn, 'un 1-1 est enregistré comme un nul');
+  let guard = 0;
+  while (!t.finals && guard++ < 100) {
+    const m = pool.rrmatches.find((x) => !x.winner);
+    if (!m) break;
+    assert.ok(E.reportResult(t, pool.id, m.a, 2, 0, undefined, undefined, m.id));
+  }
+  assert.equal(pool.rrmatches.filter((x) => x.winner === E.DRAW).length, 1);
+  assert.ok(pool.rrmatches.every((x) => x.winner), 'tous les matchs, nul compris, sont joués');
+});
+
+test('survival pur : le nul reste interdit', () => {
+  const t = E.newTournament({ format: 'survival', nbPools: 1 });
+  for (let i = 0; i < 4; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launch(t);
+  assert.equal(E.drawsAllowed(t, t.pools[0].id), false);
+});

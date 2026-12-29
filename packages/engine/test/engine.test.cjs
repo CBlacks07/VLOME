@@ -761,7 +761,7 @@ test('bracket de poule : la correction d\'un match saisi hors de son tour vise b
 /** Ligue de n joueurs (P0..P(n-1)), limitée à `rounds` journées, qualifiant `qualify` joueurs — ordre
  *  de poule fixé (pas de brassage) pour des assertions déterministes sur le calendrier et les têtes de série. */
 function leagueOf(n, rounds, qualify) {
-  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: rounds, qualifyPerPool: qualify, finalsFormat: 'single' });
+  const t = E.newTournament({ format: 'league', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: rounds, qualifyPerPool: qualify, finalsFormat: 'single' });
   for (let i = 0; i < n; i++) E.addPlayer(t, 'P' + i);
   E.distributePools(t);
   const byIndex = (i) => t.players.find((p) => p.name === 'P' + i).id;
@@ -827,7 +827,7 @@ test('ligue : un effectif impair libère une place "repos" par journée sans jam
 
 test('ligue en aller-retour : round robin complet joué deux fois, la limite de journées ne s\'applique plus', () => {
   const n = 6;
-  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 2, qualifyPerPool: 4, finalsFormat: 'single' });
+  const t = E.newTournament({ format: 'league', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 2, qualifyPerPool: 4, finalsFormat: 'single' });
   for (let i = 0; i < n; i++) E.addPlayer(t, 'P' + i);
   E.distributePools(t);
   E.launch(t);
@@ -840,7 +840,7 @@ test('ligue en aller-retour : round robin complet joué deux fois, la limite de 
 });
 
 test('ligue en match direct : la limite de journées s\'applique toujours', () => {
-  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 1, qualifyPerPool: 4, finalsFormat: 'single' });
+  const t = E.newTournament({ format: 'league', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 1, qualifyPerPool: 4, finalsFormat: 'single' });
   for (let i = 0; i < 6; i++) E.addPlayer(t, 'P' + i);
   E.distributePools(t);
   E.launch(t);
@@ -848,7 +848,7 @@ test('ligue en match direct : la limite de journées s\'applique toujours', () =
 });
 
 test('ligue : le match nul est permis dans la poule, et la poule se termine avec des nuls', () => {
-  const t = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 2, qualifyPerPool: 2, finalsFormat: 'single' });
+  const t = E.newTournament({ format: 'league', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3, rrLegs: 2, qualifyPerPool: 2, finalsFormat: 'single' });
   for (let i = 0; i < 4; i++) E.addPlayer(t, 'P' + i);
   E.distributePools(t);
   E.launch(t);
@@ -873,4 +873,21 @@ test('survival pur : le nul reste interdit', () => {
   E.distributePools(t);
   E.launch(t);
   assert.equal(E.drawsAllowed(t, t.pools[0].id), false);
+});
+
+test('une ligue créée avant le format « league » est reclassée, sans toucher à un vrai Survival', () => {
+  const ancien = E.newTournament({ format: 'survival', nbPools: 1, poolFormat: 'roundrobin', leagueRounds: 3 });
+  E.upgradeLegacyLeague(ancien);
+  assert.equal(ancien.format, 'league');
+  const survival = E.newTournament({ format: 'survival' });
+  E.upgradeLegacyLeague(survival);
+  assert.equal(survival.format, 'survival');
+});
+
+test('format « league » : une poule en championnat et des playoffs, sans barème Survival', () => {
+  const t = E.newTournament({ format: 'league', nbPools: 5, poolFormat: 'survival', leagueRounds: 3, qualifyPerPool: 2 });
+  assert.equal(t.nbPools, 1);
+  assert.equal(t.poolFormat, 'roundrobin');
+  assert.equal(t.finalsFormat, 'single');
+  assert.equal(E.usesPools(t), true);
 });

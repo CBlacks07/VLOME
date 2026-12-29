@@ -147,7 +147,7 @@ export type FinalsFormat = 'single' | 'double' | 'roundrobin' | 'survival';
  * Le barème détaillé (survWin/loserWin/poolFinalWin) ne concerne QUE le format survival ; les autres formats
  * utilisent simplement scoring.finalsWin comme "points par victoire/partie" et scoring.championBonus au sacre.
  */
-export type TournamentFormat = 'survival' | 'single' | 'double' | 'roundrobin' | 'swiss' | 'battle_royale';
+export type TournamentFormat = 'survival' | 'single' | 'double' | 'roundrobin' | 'swiss' | 'battle_royale' | 'league';
 export interface SingleFinals {
     format: 'single';
     bracket: Bracket;
@@ -314,6 +314,8 @@ export declare function effectiveTiebreakers(t: Pick<Tournament, 'countGoalDiff'
 export declare function usesScoreTiebreak(tbs: Tiebreaker[]): boolean;
 export declare function uid(): string;
 export declare function newTournament(cfg?: Partial<Tournament>): Tournament;
+/** Une ligue créée avant que le format n'existe était un « survival » en championnat (leagueRounds posé) : on la reclasse. */
+export declare function upgradeLegacyLeague(t: Tournament): void;
 export declare function clampLegs(v?: number): number;
 export declare function normalizeLeaguePoints(v?: Partial<LeaguePoints> | null): LeaguePoints;
 export declare function leaguePoints(t: Tournament): LeaguePoints;
@@ -455,8 +457,8 @@ export declare const DRAW = "__draw__";
 export declare const LEAGUE_WIN = 3;
 export declare const LEAGUE_DRAW = 1;
 /** Le nul n'existe que dans les formats à points (championnat : poule ou phase finale en Round Robin), jamais dans un arbre
- *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). La Ligue, qui
- *  partage le moteur Survival, est un championnat : le nul y est permis dans sa poule (pas dans ses playoffs). */
+ *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). La Ligue, championnat
+ *  suivi de playoffs, l'autorise dans sa poule — pas dans ses playoffs. */
 export declare function drawsAllowed(t: Tournament, poolId: string): boolean;
 /** Une rencontre précise d'une poule, encore à jouer — pour saisir un score sans attendre que ce soit « son tour ».
  *  Seuls les formats dont les rencontres sont connues d'avance le permettent (championnat, bracket de poule) ; en

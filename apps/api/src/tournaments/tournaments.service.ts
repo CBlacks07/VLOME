@@ -24,11 +24,10 @@ const FORMAT_LABEL: Record<string, string> = {
   LEAGUE: 'Ligue',
 };
 
-/** Étiquette de format (stockée en base, purement cosmétique historiquement) → format réel piloté par le moteur.
- *  LEAGUE est piloté comme Survival (une poule unique en mode round robin, voir forceLeagueConfig) : seule
- *  l'étiquette en base change, pour ne pas se mélanger avec de vrais tournois Survival dans les listes/badges. */
+/** Étiquette de format (stockée en base) → format réel piloté par le moteur. LEAGUE a son propre format : une poule
+ *  unique en championnat, puis des playoffs (voir leagueConfig). */
 const DB_TO_ENGINE_FORMAT: Record<string, Engine.TournamentFormat> = {
-  SURVIVAL: 'survival', POOLS: 'survival', LEAGUE: 'survival',
+  SURVIVAL: 'survival', POOLS: 'survival', LEAGUE: 'league',
   SINGLE_ELIM: 'single', DOUBLE_ELIM: 'double', ROUND_ROBIN: 'roundrobin',
   SWISS: 'swiss', BATTLE_ROYALE: 'battle_royale',
 };
@@ -1875,6 +1874,7 @@ export class TournamentsService {
     if (!t.finalsFormat) t.finalsFormat = 'single';
     if (t.finals && !(t.finals as { format?: string }).format) (t.finals as unknown as { format: string }).format = 'single';
     if (!t.format) t.format = 'survival';
+    Engine.upgradeLegacyLeague(t); // ligue créée quand elle empruntait encore le moteur Survival
     // Compat : tournois créés avant l'ajout du mode de poule (double élim) et du bonus striker.
     if (!t.poolFormat) t.poolFormat = 'survival';
     Engine.dropPoolFinals(t); // poules double élim lancées avant la suppression de leur finale

@@ -463,6 +463,7 @@ const WIZ_FORMATS: [string, string, string][] = [
 ];
 const ENGINE_TO_DB_FORMAT: Record<string, string> = {
   survival: "SURVIVAL", single: "SINGLE_ELIM", double: "DOUBLE_ELIM", roundrobin: "ROUND_ROBIN", swiss: "SWISS", battle_royale: "BATTLE_ROYALE",
+  league: "LEAGUE",
 };
 const GAMES = ["Tous", "EA FC 26", "Tekken 8", "Free Fire", "Valorant"];
 /** Icône du kit par type de jeu (classements, filtres) — pas d'entrée pour un jeu non reconnu : aucune icône plutôt qu'une mauvaise devinette. */
@@ -5194,8 +5195,8 @@ const setsText = (m: Detail) => (Array.isArray(m.sets) && m.sets.length > 1 ? m.
 /** Le barème de points (cagnotte, victoire en poule, repêchage, bonus champion…) n'existe qu'en mode Survival. Les autres
  * formats se classent de façon standard : victoires / défaites et manches ; 3 points par victoire en championnat. */
 const usesBareme = (mainFormat?: string) => mainFormat === "survival";
-/** Classement de championnat avec colonne des nuls : tout round robin hors Survival, et la Ligue (qui partage le moteur Survival mais joue aux points). */
-const rrWithDraws = (mainFormat?: string, leagueRounds?: number) => !usesBareme(mainFormat) || !!leagueRounds;
+/** Classement de championnat avec colonne des nuls : tout round robin hors Survival (la Ligue comprise). */
+const rrWithDraws = (mainFormat?: string) => !usesBareme(mainFormat);
 /** Matchs joués, victoires, défaites et manches de chaque joueur d'une poule, tirés des résultats réels. */
 function poolTallies(log: Detail[], poolId: string): Map<string, { played: number; wins: number; losses: number; diff: number }> {
   const out = new Map<string, { played: number; wins: number; losses: number; diff: number }>();
@@ -5312,7 +5313,7 @@ function poolCardBase(S: State, p: Detail, manage: boolean, poolFormat: "surviva
   const isRR = poolFormat === "roundrobin";
   const hasGd = isRR && countGoalDiff !== false;
   const bareme = !isRR && usesBareme(S.detail?.mainFormat);
-  const withDraws = isRR && rrWithDraws(S.detail?.mainFormat, S.detail?.leagueRounds);
+  const withDraws = isRR && rrWithDraws(S.detail?.mainFormat);
   const tallies = poolTallies(log, p.id);
   const head = (label: string) => `<td style="padding:6px 4px;text-align:right">${label}</td>`;
   const num = (v: string | number) => `<td style="padding:7px 4px;text-align:right;color:var(--text-muted)">${v}</td>`;
@@ -5882,7 +5883,7 @@ function regieTopBanner(S: State, t: Detail): string {
   const dist = t.distributed || 0, total = t.cagnotte?.total || 0;
   const pct = total ? Math.min(100, (dist / total) * 100) : 0;
   // La cagnotte (points distribués par victoire) ne concerne que le mode Survival — les autres formats se jouent sans elle.
-  const cagnotteBlock = t.mainFormat === "survival" && !t.leagueRounds ? `<div style="text-align:right;flex:none">
+  const cagnotteBlock = t.mainFormat === "survival" ? `<div style="text-align:right;flex:none">
       <div style="font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:var(--text-faint);font-weight:750">Cagnotte distribuée</div>
       <div style="display:flex;align-items:center;gap:9px;margin-top:5px"><span style="width:104px;height:5px;border-radius:99px;background:var(--surface-4);overflow:hidden;display:inline-block"><span style="display:block;width:${pct}%;height:100%;background:#FBBF24"></span></span><span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#FBBF24">${dist}/${total}</span></div>
     </div>
@@ -6561,7 +6562,7 @@ function pTournoi(S: State) {
       <button data-del="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.trash, 15)}Supprimer</button>
     `)}` : ""}
   </div>`;
-  const cagnotteBlock = t.mainFormat === "survival" && !t.leagueRounds && total > 0 ? `<div style="max-width:320px;margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div></div>` : "";
+  const cagnotteBlock = t.mainFormat === "survival" && total > 0 ? `<div style="max-width:320px;margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div></div>` : "";
   const head = `${eventSwitcher}${cover}${testRunBanner(t, manage, "0 0 16px")}${finalResultsBlock(t)}${previousStagesBlock(t)}${infoCard}${announcementsBox(t, manage)}${mineBox}${org}<div style="margin-bottom:20px">${actionsRow}${cagnotteBlock}</div>`;
 
   const inpE = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;margin-top:6px";
@@ -6904,7 +6905,7 @@ function pTournoi(S: State) {
     }
     const bracketCol = `${champ}${t.finals.format === "double" ? doubleElimFinalStandings(t, "0 0 26px") : ""}<div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:22px;border-radius:3px;background:var(--accent)"></span>Phase finale${fmtLabel}</div>${body}`;
     // La cagnotte (points distribués par victoire) ne concerne que le mode Survival.
-    const cagnotteTracker = t.mainFormat === "survival" && !t.leagueRounds ? `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:14px">
+    const cagnotteTracker = t.mainFormat === "survival" ? `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:14px">
       <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:10px">Cagnotte</div>
       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-muted);margin-bottom:6px">Distribuée<b style="color:var(--text);font-family:'JetBrains Mono',monospace">${dist}</b></div>
       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Reste à distribuer<b style="color:#FBBF24;font-family:'JetBrains Mono',monospace">${Math.max(0, total - dist)}</b></div>
@@ -7579,7 +7580,7 @@ function showPoolRanking(t: Detail, p: Detail, rows: Detail[], fontVh: number): 
     const x = tallies.get(r.id);
     const muted = (v: string) => `<td style="width:6.4vh;padding:.45vh .5vh;text-align:right;color:var(--text-muted);white-space:nowrap">${v}</td>`;
     const strong = (v: string) => `<td style="width:9vh;padding:.45vh .5vh;text-align:right;font-weight:800;color:var(--accent);white-space:nowrap">${v}</td>`;
-    if (isRR && rrWithDraws(t.mainFormat, t.leagueRounds)) return `${muted(`${r.wins ?? 0} V`)}${muted(`${r.draws ?? 0} N`)}${strong(ptsText(r.pts))}`;
+    if (isRR && rrWithDraws(t.mainFormat)) return `${muted(`${r.wins ?? 0} V`)}${muted(`${r.draws ?? 0} N`)}${strong(ptsText(r.pts))}`;
     if (isRR || bareme) return `${muted(`${r.wins ?? 0} V`)}${strong(ptsText(r.pts))}`;
     return `${strong(`${x?.wins ?? 0} V`)}${muted(`${x?.losses ?? 0} D`)}${muted(signed(x?.diff ?? 0))}`;
   };

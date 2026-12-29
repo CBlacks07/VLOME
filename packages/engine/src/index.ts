@@ -134,7 +134,7 @@ export type FinalsFormat = 'single' | 'double' | 'roundrobin' | 'survival';
  * Le barème détaillé (survWin/loserWin/poolFinalWin) ne concerne QUE le format survival ; les autres formats
  * utilisent simplement scoring.finalsWin comme "points par victoire/partie" et scoring.championBonus au sacre.
  */
-export type TournamentFormat = 'survival' | 'single' | 'double' | 'roundrobin' | 'swiss' | 'battle_royale';
+export type TournamentFormat = 'survival' | 'single' | 'double' | 'roundrobin' | 'swiss' | 'battle_royale' | 'league';
 
 export interface SingleFinals { format: 'single'; bracket: Bracket; }
 export interface RoundRobinFinals { format: 'roundrobin'; players: string[]; matches: BracketMatch[]; }
@@ -333,7 +333,7 @@ export function newTournament(cfg: Partial<Tournament> = {}): Tournament {
     name: cfg.name || 'Tournoi sans nom',
     game: cfg.game || '', date: cfg.date || '', place: cfg.place || '',
     pointsPerPlayer: cfg.pointsPerPlayer || 5,
-    nbPools: cfg.nbPools || 2,
+    nbPools: cfg.format === 'league' ? 1 : cfg.nbPools || 2,
     format: cfg.format || 'survival',
     players: [],
     disqualified: [],
@@ -342,14 +342,14 @@ export function newTournament(cfg: Partial<Tournament> = {}): Tournament {
     // Le mode de poule "survival" (le vainqueur enchaine, les perdants repeches) est la marque de
     // fabrique du format Survival : il ne doit jamais s'appliquer par defaut a un autre format —
     // ceux-la recoivent une vraie phase de groupes "normale" (Round Robin) quand rien n'est precise.
-    poolFormat: cfg.poolFormat || ((cfg.format === 'survival' || !cfg.format) ? 'survival' : 'roundrobin'),
+    poolFormat: cfg.format === 'league' ? 'roundrobin' : cfg.poolFormat || ((cfg.format === 'survival' || !cfg.format) ? 'survival' : 'roundrobin'),
     qualifyPerPool: clampQualifyPerPool(cfg.qualifyPerPool),
     streakLength: cfg.streakLength || DEFAULT_STREAK_LENGTH,
     status: 'setup', log: [], points: {}, finals: null,
     // Par défaut la phase finale suit le format principal quand celui-ci en est un (single/double/
     // roundrobin) — l'organisateur reste libre de choisir un format de phase finale différent (voir
     // CreateTournamentDto.finalsFormat), ce défaut ne s'applique que si rien n'est précisé.
-    finalsFormat: cfg.finalsFormat || (cfg.format === 'double' || cfg.format === 'roundrobin' ? cfg.format : 'single'),
+    finalsFormat: cfg.format === 'league' ? 'single' : cfg.finalsFormat || (cfg.format === 'double' || cfg.format === 'roundrobin' ? cfg.format : 'single'),
     matchFormat: clampMatchFormat(cfg.matchFormat),
     ...(normalizeTiebreakers(cfg.tiebreakers) ? { tiebreakers: normalizeTiebreakers(cfg.tiebreakers) } : {}),
     countGoalDiff: normalizeTiebreakers(cfg.tiebreakers) ? usesScoreTiebreak(normalizeTiebreakers(cfg.tiebreakers)!) : (cfg.countGoalDiff ?? true),
@@ -366,6 +366,11 @@ export function newTournament(cfg: Partial<Tournament> = {}): Tournament {
     ...(cfg.setsMode ? { setsMode: cfg.setsMode === 'aggregate' ? 'aggregate' as const : 'sets' as const } : {}),
     champion: null, _undo: [],
   };
+}
+
+/** Une ligue créée avant que le format n'existe était un « survival » en championnat (leagueRounds posé) : on la reclasse. */
+export function upgradeLegacyLeague(t: Tournament): void {
+  if (t.format === 'survival' && t.leagueRounds) t.format = 'league';
 }
 
 export function clampLegs(v?: number): number { return Math.max(1, Math.min(3, Math.round(Number(v) || 1))); }
@@ -917,7 +922,7 @@ export const POOLED_FORMATS: TournamentFormat[] = ['single', 'double', 'roundrob
 /** Le tournoi passe-t-il par une phase de groupes ? Survival en a toujours ; les formats à phase
  *  finale en ont une dès que l'organisateur demande plus d'une poule. */
 export function usesPools(t: Tournament): boolean {
-  if (t.format === 'survival' || !t.format) return true;
+  if (t.format === 'survival' || t.format === 'league' || !t.format) return true; // la Ligue a toujours sa poule (unique)
   return POOLED_FORMATS.indexOf(t.format) >= 0 && (t.nbPools || 1) > 1;
 }
 
@@ -1216,10 +1221,10 @@ export const LEAGUE_WIN = 3;
 export const LEAGUE_DRAW = 1;
 
 /** Le nul n'existe que dans les formats à points (championnat : poule ou phase finale en Round Robin), jamais dans un arbre
- *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). La Ligue, qui
- *  partage le moteur Survival, est un championnat : le nul y est permis dans sa poule (pas dans ses playoffs). */
+ *  à élimination ni en Swiss, et jamais en Survival (son barème récompense uniquement des victoires). La Ligue, championnat
+ *  suivi de playoffs, l'autorise dans sa poule — pas dans ses playoffs. */
 export function drawsAllowed(t: Tournament, poolId: string): boolean {
-  if (!t.format || (t.format === 'survival' && !t.leagueRounds)) return false;
+  if (t.format === 'survival' || !t.format) return false;
   if (poolId === 'finals') return t.finals?.format === 'roundrobin' || t.finals?.format === 'swiss';
   const pool = t.pools.find(p => p.id === poolId);
   return !!pool && pool.phase === 'roundrobin';
@@ -1730,11 +1735,11 @@ export function startFinals(t: Tournament, format?: FinalsFormat): void {
     const { top, bottom } = qualifiersSplit(t);
     t.finals = buildDoubleElimSeeded(top, bottom);
   } else {
-    // Format Ligue (leagueRounds posé, une seule poule) : tête de série standard depuis le classement
+    // Format Ligue (une seule poule) : tête de série standard depuis le classement
     // (1 contre le dernier qualifié, 2 contre l'avant-dernier…) plutôt que le placement séquentiel
     // compact (1v2, 3v4…) habituel des qualifiés venus de plusieurs poules Survival — sans quoi les
     // deux meilleurs du championnat se retrouveraient dès les quarts au lieu de se garder pour la finale.
-    t.finals = { format: 'single', bracket: withPlacements(t, buildBracket(q, !t.leagueRounds)) };
+    t.finals = { format: 'single', bracket: withPlacements(t, buildBracket(q, t.format !== 'league')) };
   }
   checkFinalsChampion(t);
 }

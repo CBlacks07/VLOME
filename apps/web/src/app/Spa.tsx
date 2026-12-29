@@ -5882,7 +5882,7 @@ function regieTopBanner(S: State, t: Detail): string {
   const dist = t.distributed || 0, total = t.cagnotte?.total || 0;
   const pct = total ? Math.min(100, (dist / total) * 100) : 0;
   // La cagnotte (points distribués par victoire) ne concerne que le mode Survival — les autres formats se jouent sans elle.
-  const cagnotteBlock = t.mainFormat === "survival" ? `<div style="text-align:right;flex:none">
+  const cagnotteBlock = t.mainFormat === "survival" && !t.leagueRounds ? `<div style="text-align:right;flex:none">
       <div style="font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:var(--text-faint);font-weight:750">Cagnotte distribuée</div>
       <div style="display:flex;align-items:center;gap:9px;margin-top:5px"><span style="width:104px;height:5px;border-radius:99px;background:var(--surface-4);overflow:hidden;display:inline-block"><span style="display:block;width:${pct}%;height:100%;background:#FBBF24"></span></span><span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#FBBF24">${dist}/${total}</span></div>
     </div>
@@ -6561,7 +6561,7 @@ function pTournoi(S: State) {
       <button data-del="${t.id}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(251,113,133,.35);color:#FB7185;border-radius:11px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer">${ic(I.trash, 15)}Supprimer</button>
     `)}` : ""}
   </div>`;
-  const cagnotteBlock = t.mainFormat === "survival" && total > 0 ? `<div style="max-width:320px;margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div></div>` : "";
+  const cagnotteBlock = t.mainFormat === "survival" && !t.leagueRounds && total > 0 ? `<div style="max-width:320px;margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px"><span>Cagnotte distribuée</span><span style="font-weight:700;color:var(--text)">${dist} / ${total} pts</span></div><div style="height:9px;border-radius:99px;background:var(--surface-4);border:1px solid var(--border);overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div></div>` : "";
   const head = `${eventSwitcher}${cover}${testRunBanner(t, manage, "0 0 16px")}${finalResultsBlock(t)}${previousStagesBlock(t)}${infoCard}${announcementsBox(t, manage)}${mineBox}${org}<div style="margin-bottom:20px">${actionsRow}${cagnotteBlock}</div>`;
 
   const inpE = "width:100%;background:var(--surface-3);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;margin-top:6px";
@@ -6904,7 +6904,7 @@ function pTournoi(S: State) {
     }
     const bracketCol = `${champ}${t.finals.format === "double" ? doubleElimFinalStandings(t, "0 0 26px") : ""}<div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:10px"><span style="width:5px;height:22px;border-radius:3px;background:var(--accent)"></span>Phase finale${fmtLabel}</div>${body}`;
     // La cagnotte (points distribués par victoire) ne concerne que le mode Survival.
-    const cagnotteTracker = t.mainFormat === "survival" ? `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:14px">
+    const cagnotteTracker = t.mainFormat === "survival" && !t.leagueRounds ? `<div style="border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:14px">
       <div style="font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-faint);font-weight:800;margin-bottom:10px">Cagnotte</div>
       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-muted);margin-bottom:6px">Distribuée<b style="color:var(--text);font-family:'JetBrains Mono',monospace">${dist}</b></div>
       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Reste à distribuer<b style="color:#FBBF24;font-family:'JetBrains Mono',monospace">${Math.max(0, total - dist)}</b></div>

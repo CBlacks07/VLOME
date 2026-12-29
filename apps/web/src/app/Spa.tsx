@@ -1663,18 +1663,25 @@ function wizInfosStep(S: State) {
   const full = wizFullFlow(S);
   const isSurvival = d.format === "SURVIVAL";
   const isBR = d.format === "BATTLE_ROYALE";
-  // À la création, plus de choix du format : le tournoi est créé au format par défaut (Survival) et le format se change ensuite avec
-  // « Modifier » (qui rouvre l'assistant complet). Le sélecteur ci-dessous n'est donc proposé qu'en modification.
-  const formatPicker = !(full && editing) ? "" : `<div style="margin-top:14px">
-    <label style="${WIZ_LBL}">Format</label>
+  // Aucun format par défaut : à la création, le choix est vierge et obligatoire — chaque format apporte son propre moteur et ses réglages.
+  const formatPicker = !full ? "" : `<div style="margin-top:14px">
+    <label style="${WIZ_LBL}">Format du tournoi${editing ? "" : ' <span class="req">*</span>'}</label>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
       ${WIZ_FORMATS.map(([key, label]) => {
         const on = d.format === key;
         return `<button data-wizformat="${key}" style="text-align:left;border-radius:11px;padding:11px 13px;cursor:pointer;background:${on ? "rgba(var(--accent-rgb),.1)" : "var(--surface-3)"};border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--text)"};font-family:inherit;font-weight:${on ? 700 : 600};font-size:13px">${label}</button>`;
       }).join("")}
     </div>
-    ${editing ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">Les participants déjà inscrits sont conservés. Le lancement répartit tout selon le nouveau format.</p>` : ""}
+    ${editing ? `<p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">Les participants déjà inscrits sont conservés. Le lancement répartit tout selon le nouveau format.</p>`
+      : d.format ? "" : `<p style="color:var(--text-faint);font-size:11.5px;margin-top:8px">Choisis le format pour continuer : chacun a ses propres réglages.</p>`}
   </div>`;
+  // Création vierge : rien d'autre que le choix du format tant qu'il n'est pas fait. Le reste du formulaire apparaît ensuite,
+  // avec les réglages propres à ce format.
+  if (full && !editing && !d.format) {
+    return `${wizCard(`<h3 style="margin:0 0 6px;font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.bolt, 17)}Quel format de tournoi ?</h3>
+      <p style="color:var(--text-muted);font-size:13px;line-height:1.7;margin:0">Chaque format a son propre déroulé et ses propres réglages. Tu pourras le changer plus tard, tant que le tournoi n'est pas lancé.</p>
+      ${formatPicker}`)}${wizFoot("Annuler", 0, 0)}`;
+  }
   // Raccourci abrégé (Modifier, format figé) : le barème détaillé n'a de sens qu'en Survival (seul
   // format à respecter une cagnotte) — les autres formats n'ont rien à régler ici, on saute direct à
   // la validation (voir la même règle dans wizSteps() et le backTarget de wizValidateStep()).
@@ -1690,6 +1697,7 @@ function wizInfosStep(S: State) {
   return `${wizCard(`<h3 style="margin:0 0 4px;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.bolt, 17)}Informations générales</h3>
       <p style="margin:0 0 18px;font-size:12.5px;color:var(--text-muted);line-height:1.6">${editing ? WIZ_EDIT_GUIDE : WIZ_CREATE_GUIDE}</p>
       <div class="wiz-grid">
+        ${formatPicker ? wide(formatPicker) : ""}
         ${wide(wizField("Nom du tournoi", `<input id="wz-name" value="${escAttr(d.name)}" placeholder="Coupe de Lomé 2026" style="${WIZ_INP}" />`))}
         ${wide(wizField("Jeu concerné", `<input id="wz-game" autocomplete="off" value="${escAttr(d.game)}" placeholder="EA FC 26, Tekken 8… (suggestions du catalogue à la frappe)" style="${WIZ_INP}" /><div id="wiz-game-suggestions" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${filterGames(S.games ?? [], d.game).map((g) => gameChipHtml(g.name, d.game.trim().toLowerCase() === g.name.toLowerCase())).join("")}</div>`))}
         ${wizField("Date", `<input id="wz-date" type="date" value="${escAttr(d.date)}" style="${WIZ_INP}" />`)}
@@ -1715,10 +1723,9 @@ function wizInfosStep(S: State) {
         ${wizField("Points fidélité", `<label style="display:flex;align-items:center;gap:9px;min-height:43px;cursor:pointer"><input id="wz-loyalty" type="checkbox" ${d.givesLoyaltyPoint !== false ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text)">Ce tournoi rapporte 1 point</span></label>`, "Décoche s'il est organisé par un tiers.")}
         ${wizField("Visibilité", `<label style="display:flex;align-items:center;gap:9px;min-height:43px;cursor:pointer"><input id="wz-private" type="checkbox" ${d.isPrivate ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text)">Tournoi privé</span></label>`, "N'apparaît pas dans la liste publique des tournois — reste consultable par lien direct.")}
         ${wide(wizField("Affiche du tournoi (facultatif)", filePicker("wz-img", "Choisir l'affiche", "image/*", d.imageUrl)))}
-        ${formatPicker ? wide(formatPicker) : ""}
       </div>`)}${wizFoot("Annuler", 0, nextStep)}`;
 }
-const WIZ_CREATE_GUIDE = `Seul le nom est obligatoire. Le tournoi est créé en brouillon (invisible) : tu peux l'essayer tel quel, puis le publier. Le format, les poules, la phase finale et le barème se règlent ensuite sur la page du tournoi, tant qu'il n'est pas lancé.`;
+const WIZ_CREATE_GUIDE = `Seuls le format et le nom sont obligatoires. Le tournoi est créé en brouillon (invisible) : tu peux l'essayer tel quel, puis le publier. Les poules, la phase finale et le barème se règlent ensuite sur la page du tournoi, tant qu'il n'est pas lancé.`;
 const WIZ_EDIT_GUIDE = `Tout reste modifiable tant que le tournoi n'est pas lancé. Ensuite, seuls les réglages sans effet sur le déroulé le restent (nom, lieu, frais…).`;
 
 /** Modèles de règlement, un point de départ par format — à adapter, pas à copier tel quel. Évite de
@@ -2187,7 +2194,7 @@ function tournamentWizard(S: State) {
       ${mobileProgress}
       <div class="wiz-sidebar" style="flex:none;border-bottom:1px solid var(--border);background:var(--surface-2)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 4px">
-          <div style="min-width:0"><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px">${editing ? "Modifier le tournoi" : "Nouveau tournoi"}</span><div style="font-size:11.5px;color:var(--text-faint);margin-top:2px">${!editing && S.wizData.format === "SURVIVAL" ? wizEventNote(S) : `${wizEventNote(S)}Format : <b style="color:var(--text-muted)">${(WIZ_FORMATS.find(([key]) => key === S.wizData.format) || WIZ_FORMATS[0])[1]}</b>`}</div></div>
+          <div style="min-width:0"><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px">${editing ? "Modifier le tournoi" : "Nouveau tournoi"}</span><div style="font-size:11.5px;color:var(--text-faint);margin-top:2px">${S.wizData.format ? `${wizEventNote(S)}Format : <b style="color:var(--text-muted)">${(WIZ_FORMATS.find(([key]) => key === S.wizData.format) || WIZ_FORMATS[0])[1]}</b>` : wizEventNote(S)}</div></div>
           <button data-act="create-cancel" style="display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;flex:none">${ic(I.x, 14)}</button>
         </div>
         ${wizSteps(S)}
@@ -5577,8 +5584,9 @@ function matchScoreControl(S: State, t: Detail, active: ActiveMatch): string {
   // Poule concernée : pastille cliquable (affiche cette poule dans le tableau des poules) — plusieurs matchs de poules
   // différentes peuvent être en cours en même temps, il faut voir de quelle poule vient chaque panneau.
   const poolIdx = active.kind === "pool" ? (t.pools || []).findIndex((pp: Detail) => pp.id === active.poolId) : -1;
-  const poolChip = poolIdx >= 0
-    ? `<button data-poolnav="${poolIdx}" title="Afficher cette poule" style="flex:none;display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--accent-2);background:rgba(var(--accent-2-rgb),.12);border:1px solid rgba(var(--accent-2-rgb),.45);border-radius:99px;padding:3px 10px;cursor:pointer">${escHtml(String(t.pools[poolIdx].name))}</button>`
+  // Une seule poule (une ligue) : la pastille n'apporte rien. Sinon le nom, parfois long, se tronque plutôt que de déborder du cadre.
+  const poolChip = poolIdx >= 0 && (t.pools || []).length > 1
+    ? `<button data-poolnav="${poolIdx}" title="Afficher cette poule : ${escAttr(String(t.pools[poolIdx].name))}" style="flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--accent-2);background:rgba(var(--accent-2-rgb),.12);border:1px solid rgba(var(--accent-2-rgb),.45);border-radius:99px;padding:3px 10px;cursor:pointer">${escHtml(String(t.pools[poolIdx].name))}</button>`
     : "";
   const onStream = t.streamMatchKey === key;
   const streamBtn = `<button data-streammatch="${t.id}|${key}|${onStream ? "0" : "1"}" title="${onStream ? "Retirer de l'antenne" : "Marquer à l'antenne (mis en avant sur l'écran de diffusion)"}" style="display:inline-flex;align-items:center;gap:5px;flex:none;background:${onStream ? "var(--accent-3)" : "transparent"};border:1px solid ${onStream ? "var(--accent-3)" : "var(--border-strong)"};color:${onStream ? "#fff" : "var(--text-muted)"};border-radius:7px;padding:5px 9px;font-size:10.5px;font-weight:700;cursor:pointer">${ic(I.tv, 12)}${onStream ? "À l'antenne" : "Stream"}</button>`;
@@ -8435,7 +8443,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     editingPlayerId: null, brActiveGame: null,
     activeMatchIds: [], matchScores: {}, matchSets: {}, orgData: null, poolFinal: null, preview: null, scoreReports: null, correctingId: null, regiePanel: null, bracketView: "tree", poolView: 0, dash: null, rosterQ: "", showSlide: 0, consoleMenuOpen: false,
     wizStep: 1,
-    wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
+    wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
     wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
     roster: null, clubs: null, publicClubs: null, assoc: null, assocMsg: "", assocSearch: null, myClub: null, adminClubs: null, clubDetail: null, openClubSlug: "", clubPage: null, ordersArchived: false, usersFilter: "ALL", roleMenu: null, mailStatus: null, mailTest: null, attachModal: null, rosterEdit: null, clubEdit: null, classementView: "joueurs",
     games: null, gameEdit: null, venues: null, venueEdit: null, playerDetail: null, playerDetailBusy: false,
@@ -11417,6 +11425,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
   function wizGoto(next: number) {
     if (next === 0) { setS((s) => ({ ...s, creating: false, wizEditId: null, wizFullEdit: false })); return; }
     const d = wizCapture();
+    if (!S.wizEditId && S.wizStep === 1 && next > 1 && !d.format) { setS((s) => ({ ...s, wizData: d })); showToast("Choisis d'abord le format du tournoi."); return; }
     // L'étape Participants n'existe que dans le flux de création pur : en modification (abrégée ou
     // via "Changer le format"), les participants déjà saisis sont conservés tels quels.
     setS((s) => ({ ...s, wizData: d, wizStep: next }));
@@ -11490,7 +11499,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (S.user?.role === "ORGANIZER" || S.user?.role === "ASSOCIATION") loadCreditsMe();
       setS((s) => ({
         ...s, busy: false, creating: false, wizEventId: null, fmt: "Tous", wizStep: 1, wizRosterSearch: "",
-        wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
+        wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
       }));
       loadEvents(); loadMyEvents();
       if (backToEvent) { if (backToEvent.publicPage) openEvent(backToEvent.id); else openEventEditor(backToEvent.id); }
@@ -11763,7 +11772,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       if (t && active) {
         const sc = setsState(S, t, key);
         if (sc.a === sc.b && drawsOk(t, active.kind === "pool" ? "pool" : "finals")) {
-          setS((s) => ({ ...s, confirmBox: { title: "Match nul", message: `Enregistrer ${sc.a}–${sc.b} entre « ${active.aName} » et « ${active.bName} » ? Chacun marque ${t.league?.draw ?? 1} point(s).`, okLabel: "Enregistrer le nul", action: `draw|${key}` } }));
+          reportDraw(key); // un nul s'enregistre directement, comme n'importe quel score
         } else if (sc.a !== sc.b) {
           const winnerId = sc.a > sc.b ? active.aId : active.bId;
           const body = { ...(active.kind === "pool" ? { poolId: active.poolId } : { matchId: active.matchId }), winnerId, scoreA: sc.a, scoreB: sc.b, ...(sc.sets.length ? { sets: sc.sets } : {}) };
@@ -12591,7 +12600,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       }
       setS((s) => ({
         ...s, creating: true, wizEventId: d.evid || null, wizStep: 1, wizRosterSearch: "", wizEditId: null, wizFullEdit: false,
-        wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "SURVIVAL", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
+        wizData: { rrLegs: 1, registrationDeadline: "", teamSize: 0, name: "", game: "", date: "", place: "", format: "", pointsPerPlayer: 5, nbPools: 2, players: [], entryFeeXof: 0, givesLoyaltyPoint: true, survWin: 1, loserWin: 0.5, poolFinalWin: 1.5, finalsWin: 2, championBonus: 3, streakBonus: 0, finalsFormat: "double", poolFormat: "survival", streakLength: 5, qualifyPerPool: 2, matchMode: "bo", matchValue: 1, countGoalDiff: true, tiebreakers: ["gd", "gf", "h2h"], brPoints: DEFAULT_BR_POINTS.slice(), brKillPoints: DEFAULT_BR_KILL_POINTS, imageUrl: null, tier: null, leagueRounds: 3, isPrivate: false },
       }));
       loadRoster();
     }

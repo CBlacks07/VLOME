@@ -435,7 +435,7 @@ export class TournamentsService {
     }
     const r = await this.prisma.tournament.create({
       data: {
-        name: dto.name, game: dto.game ?? null, format: (dto.format ?? 'SURVIVAL') as any,
+        name: dto.name, game: dto.game ?? null, format: dto.format as any,
         status: 'DRAFT', place: dto.place ?? null, date: dto.date ? new Date(dto.date) : null,
         pointsPerPlayer: dto.pointsPerPlayer ?? 5, nbPools: league.nbPools ?? 2,
         leagueRounds: league.leagueRounds ?? null, isPrivate: dto.isPrivate ?? false,

@@ -3,7 +3,8 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsOp
 export class CreateTournamentDto {
   @IsString() @MaxLength(120) name!: string;
   @IsOptional() @IsString() @MaxLength(120) game?: string;
-  @IsOptional() @IsString() format?: string;
+  // Obligatoire : aucun format par défaut, chaque tournoi part avec le moteur de son format.
+  @IsIn(['SURVIVAL', 'SINGLE_ELIM', 'DOUBLE_ELIM', 'SWISS', 'ROUND_ROBIN', 'BATTLE_ROYALE', 'LEAGUE'], { message: 'Choisis un format de tournoi.' }) format!: string;
   @IsOptional() @IsString() @MaxLength(160) place?: string;
   @IsOptional() @IsString() @MaxLength(40) date?: string;
   @IsOptional() @IsInt() @Min(1) nbPools?: number;

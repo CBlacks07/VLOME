@@ -2083,7 +2083,8 @@ export class TournamentsService {
     const pools = t.pools.map((p) => {
       const m = Engine.currentMatch(p);
       return {
-        id: p.id, name: p.name, phase: p.phase, done: p.phase === 'done',
+        // Ligue : une seule poule, qui porte le nom de la ligue plutôt que « Poule A ».
+        id: p.id, name: t.leagueRounds && t.pools.length === 1 ? t.name : p.name, phase: p.phase, done: p.phase === 'done',
         finalized: !!p.finalOrder, canFinalize: t.status === 'live' && !t.finals && p.phase !== 'done',
         top1: p.top1 ? Engine.playerName(t, p.top1) : null,
         top2: p.top2 ? Engine.playerName(t, p.top2) : null,

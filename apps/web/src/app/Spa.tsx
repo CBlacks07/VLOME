@@ -5347,7 +5347,8 @@ function poolsPager(S: State, t: Detail, manage: boolean, pools: Detail[]): stri
     const state = pp.done ? "✓" : pp.current ? "●" : "";
     return `<button data-poolnav="${i}" class="qchip${on ? " on" : ""}" aria-pressed="${on}" style="white-space:nowrap">${escHtml(String(pp.name).replace(/^Poule\s+/i, "") || String(i + 1))}${state ? ` <span style="font-size:10px;opacity:.85;color:${pp.done ? "#34D399" : "var(--accent)"}">${state}</span>` : ""}</button>`;
   }).join("");
-  const nav = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+  // Une seule poule (une ligue, par exemple) : ni flèches, ni pastille « A », ni « 1 / 1 ».
+  const nav = pools.length < 2 ? "" : `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
     ${arrow("prev", idx === 0)}
     <div style="display:flex;gap:7px;flex-wrap:wrap;flex:1;min-width:0">${chips}</div>
     <span style="font-size:12.5px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;flex:none">${idx + 1} / ${pools.length}</span>
@@ -5933,7 +5934,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
     if (S.bracketView === "pools") {
       return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
           <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1</div>
-          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Poules</h2></div>
+          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Championnat" : "Poules"}</h2></div>
           <span style="flex:1"></span>${viewToggle}
         </div>
         <div style="padding:22px 28px 30px">${poolsGrid}</div>`;
@@ -5981,7 +5982,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
     if (S.bracketView === "pools" && hasPools) {
       return `<div style="display:flex;align-items:flex-end;gap:14px;padding:22px 28px 0">
           <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1</div>
-          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Poules</h2></div>
+          <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Championnat" : "Poules"}</h2></div>
           <span style="flex:1"></span><div style="display:flex;gap:7px">${rrBackBtn}${poolsToggleBtn}</div>
         </div>
         <div style="padding:22px 28px 30px">${poolsGrid}</div>`;
@@ -6019,7 +6020,7 @@ function regieCenter(S: State, t: Detail, manage: boolean, actives: ActiveMatch[
   return `<div style="padding:22px 28px 30px">
     <div style="display:flex;align-items:flex-end;gap:14px;margin-bottom:18px">
       <div><div style="display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.35);border-radius:99px;padding:4px 10px">Phase 1 · poules</div>
-      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">Poules</h2></div>
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;margin:9px 0 0;line-height:1">${t.leagueRounds ? "Championnat" : "Poules"}</h2></div>
     </div>
     ${pools.length
       ? poolsPager(S, t, manage, pools)

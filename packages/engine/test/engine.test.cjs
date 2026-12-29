@@ -885,9 +885,39 @@ test('une ligue créée avant le format « league » est reclassée, sans touche
 });
 
 test('format « league » : une poule en championnat et des playoffs, sans barème Survival', () => {
-  const t = E.newTournament({ format: 'league', nbPools: 5, poolFormat: 'survival', leagueRounds: 3, qualifyPerPool: 2 });
-  assert.equal(t.nbPools, 1);
+  const t = E.newTournament({ format: 'league', poolFormat: 'survival', leagueRounds: 3, qualifyPerPool: 2 });
+  assert.equal(t.nbPools, 1, 'une seule poule tant qu\'on n\'en demande pas plus');
+  assert.equal(E.newTournament({ format: 'league', nbPools: 3 }).nbPools, 3);
   assert.equal(t.poolFormat, 'roundrobin');
   assert.equal(t.finalsFormat, 'single');
   assert.equal(E.usesPools(t), true);
+});
+
+/** Ligue en plusieurs poules : chacune son championnat, puis des playoffs communs. */
+function multiLeague(pools, perPool, qualify) {
+  const t = E.newTournament({ format: 'league', nbPools: pools, leagueRounds: 3, qualifyPerPool: qualify });
+  for (let i = 0; i < pools * perPool; i++) E.addPlayer(t, 'P' + i);
+  E.distributePools(t);
+  E.launch(t);
+  const drawsBefore = t.pools.every((p) => E.drawsAllowed(t, p.id));
+  for (const pool of t.pools) {
+    for (const m of pool.rrmatches) assert.ok(E.reportResult(t, pool.id, m.a, 2, 1, undefined, undefined, m.id));
+  }
+  if (!t.finals) E.startFinals(t);
+  const poolOf = (id) => t.pools.findIndex((p) => p.playerIds.includes(id));
+  const first = t.finals.bracket.rounds[0].filter((m) => !m.bye && m.a && m.b);
+  return { t, poolOf, first, drawsBefore };
+}
+
+test('ligue en 2 poules : chaque poule a son championnat, les playoffs croisent les poules dès le premier tour', () => {
+  const { t, poolOf, first, drawsBefore } = multiLeague(2, 4, 4);
+  assert.equal(t.pools.length, 2);
+  assert.equal(drawsBefore, true, 'le nul est permis dans chaque poule');
+  assert.equal(first.length, 4);
+  assert.ok(first.every((m) => poolOf(m.a) !== poolOf(m.b)), 'aucun duel entre joueurs d\'une même poule au premier tour');
+});
+
+test('ligue en 3 poules : au premier tour, personne ne retombe sur un joueur de sa poule', () => {
+  const { first, poolOf } = multiLeague(3, 4, 2);
+  assert.ok(first.every((m) => poolOf(m.a) !== poolOf(m.b)));
 });

@@ -323,6 +323,10 @@ function readDisciplines(prefix: string): string[] {
 function leagueLegsField(id: string, legs: number): string {
   return `<label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Rencontres<select id="${id}" style="${WIZ_INP};width:auto;min-width:230px;padding:10px 12px">${[[1, "Match direct"], [2, "Aller-retour"]].map(([v, l]) => `<option value="${v}" ${v === (legs === 2 ? 2 : 1) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
 }
+/** Format Ligue : nombre de poules (1 = un seul championnat ; plus = un championnat par poule, puis playoffs communs). */
+function leaguePoolsField(id: string, pools: number): string {
+  return `<label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Poules<select id="${id}" style="${WIZ_INP};width:auto;min-width:120px;padding:10px 12px">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}" ${n === pools ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
+}
 function regCountdown(iso?: string | null, side: "center" | "left" = "center"): string {
   if (!iso) return "";
   const end = Date.parse(iso);
@@ -1439,9 +1443,10 @@ function setupConfigCard(S: State, t: Detail): string {
     const rounds = t.leagueRounds || 3;
     poolsBlock = sect(head("2", "Ligue et playoffs", "Une seule poule, classement aux points, puis élimination directe entre les mieux classés.")
       + `<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end">
+        ${leaguePoolsField("cfg-league-pools", t.nbPools || 1)}
         ${leagueLegsField("cfg-league-legs", t.rrLegs || 1)}
         <label data-legsshow="1" style="display:${(t.rrLegs || 1) === 2 ? "none" : "flex"};flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Nombre de journées${num("cfg-league-rounds", rounds, "140px")}</label>
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Qualifiés pour les playoffs${num("cfg-qualify", qualify, "140px")}</label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Qualifiés par poule${num("cfg-qualify", qualify, "140px")}</label>
       </div>`
       + saveBtn("pools", "Enregistrer"));
   } else if (pooled) {
@@ -1559,7 +1564,7 @@ function wizSteps(S: State) {
   const subtitle = (n: number): string => {
     if (n === 1) return d.name || "—";
     if (n === 2) return d.players.length ? `${d.players.length} joueur${d.players.length > 1 ? "s" : ""}` : "Inscriptions ouvertes";
-    if (n === 3) return isBR ? `${d.nbPools} partie${d.nbPools > 1 ? "s" : ""}` : d.format === "LEAGUE" ? `${d.leagueRounds} journée${d.leagueRounds > 1 ? "s" : ""} · top ${d.qualifyPerPool}` : `${d.nbPools} poule${d.nbPools > 1 ? "s" : ""}${d.players.length ? ` · ${balancedSizesPreview(d.players.length, d.nbPools).join("/")}` : ""}`;
+    if (n === 3) return isBR ? `${d.nbPools} partie${d.nbPools > 1 ? "s" : ""}` : d.format === "LEAGUE" ? `${d.nbPools > 1 ? `${d.nbPools} poules · ` : ""}${d.leagueRounds} journée${d.leagueRounds > 1 ? "s" : ""} · top ${d.qualifyPerPool}` : `${d.nbPools} poule${d.nbPools > 1 ? "s" : ""}${d.players.length ? ` · ${balancedSizesPreview(d.players.length, d.nbPools).join("/")}` : ""}`;
     if (n === 4) return "Barème réglé";
     return "";
   };
@@ -1921,9 +1926,10 @@ function wizPoolsStep(S: State) {
     return `${wizCard(`<h3 style="margin:0 0 10px;font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:9px">${ic(I.tv, 17)}Ligue et playoffs</h3>
       <p style="color:var(--text-muted);font-size:13px;line-height:1.7">Une seule poule, classement aux points. Les mieux classés disputent ensuite des playoffs à élimination directe.</p>
       <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;align-items:flex-end">
+        ${leaguePoolsField("wz-league-pools", d.nbPools || 1)}
         ${leagueLegsField("wz-league-legs", d.rrLegs || 1)}
         <label data-legsshow="1" style="display:${d.rrLegs === 2 ? "none" : "flex"};flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Nombre de journées<input id="wz-league-rounds" type="number" min="1" max="30" value="${rounds}" style="${WIZ_INP};width:140px" /></label>
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Qualifiés pour les playoffs<input id="wz-qualify" type="number" min="1" max="${maxQ}" value="${qualif}" style="${WIZ_INP};width:140px" /></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-muted);font-weight:600">Qualifiés par poule<input id="wz-qualify" type="number" min="1" max="${maxQ}" value="${qualif}" style="${WIZ_INP};width:140px" /></label>
       </div>
       <p style="color:var(--text-faint);font-size:11.5px;margin-top:10px">${d.players.length ? `${d.players.length} joueur${d.players.length > 1 ? "s" : ""} inscrit${d.players.length > 1 ? "s" : ""} pour l'instant.` : "Les joueurs pourront s'inscrire une fois le tournoi créé."} Les playoffs opposent les qualifiés par tête de série (1er contre le dernier qualifié, 2e contre l'avant-dernier…).</p>`)}
     ${wizFoot("Retour", S.wizEditId ? 1 : 2, 5, "Validation")}`;
@@ -6420,7 +6426,7 @@ function infoBand(t: Detail): string {
     ["Date", t.date || ""],
     ["Lieu", t.place || ""],
     ["Format", t.format || ""],
-    t.leagueRounds ? ["Rencontres", t.rrLegs > 1 ? "Aller-retour" : `Match direct · ${t.leagueRounds} journées`] : ["Matchs", t.matchFormatLabel || (t.teamSize ? `Équipes de ${t.teamSize}` : "")],
+    t.leagueRounds ? ["Rencontres", `${t.nbPools > 1 ? `${t.nbPools} poules · ` : ""}${t.rrLegs > 1 ? "Aller-retour" : `Match direct · ${t.leagueRounds} journées`}`] : ["Matchs", t.matchFormatLabel || (t.teamSize ? `Équipes de ${t.teamSize}` : "")],
     ["Participants", players ? String(players) : ""],
     ["Inscription", t.entryFeeXof ? money(t.entryFeeXof) : "Gratuite"],
     ["Lot", t.prize || ""],
@@ -11140,6 +11146,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
       d.players = val("wz-players").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
     } else if (S.wizStep === 3 && d.format === "LEAGUE") {
       // Pas de "wz-pools" ici (une poule unique, fixée côté API) : journées + qualifiés seulement.
+      d.nbPools = Math.max(1, Math.min(8, parseInt(val("wz-league-pools")) || 1));
       d.rrLegs = val("wz-league-legs") === "2" ? 2 : 1;
       d.leagueRounds = Math.max(1, Math.min(30, parseInt(val("wz-league-rounds")) || d.leagueRounds || 3));
       d.qualifyPerPool = Math.max(1, parseInt(val("wz-qualify")) || d.qualifyPerPool || 8);
@@ -11307,6 +11314,7 @@ export default function Spa({ initialPage = "accueil", initialOpenId, initialEve
     const lrEl = document.getElementById("cfg-league-rounds") as HTMLInputElement | null;
     if (lrEl) {
       return {
+        nbPools: Math.max(1, Math.min(8, parseInt((document.getElementById("cfg-league-pools") as HTMLSelectElement | null)?.value || "") || t.nbPools || 1)),
         rrLegs: (document.getElementById("cfg-league-legs") as HTMLSelectElement | null)?.value === "2" ? 2 : 1,
         leagueRounds: Math.max(1, Math.min(30, parseInt(lrEl.value) || t.leagueRounds || 3)),
         ...(qEl ? { qualifyPerPool: Math.max(1, parseInt(qEl.value) || t.qualifyPerPool || 8) } : {}),

@@ -175,7 +175,7 @@ function newTournament(cfg = {}) {
         name: cfg.name || 'Tournoi sans nom',
         game: cfg.game || '', date: cfg.date || '', place: cfg.place || '',
         pointsPerPlayer: cfg.pointsPerPlayer || 5,
-        nbPools: cfg.format === 'league' ? 1 : cfg.nbPools || 2,
+        nbPools: cfg.format === 'league' ? Math.max(1, Math.round(cfg.nbPools || 1)) : cfg.nbPools || 2,
         format: cfg.format || 'survival',
         players: [],
         disqualified: [],
@@ -1439,6 +1439,32 @@ function qualifiers(t) {
     }
     return out.filter(id => !t.disqualified.includes(id));
 }
+/** Têtes de série des playoffs d'une ligue jouée en plusieurs poules. Les qualifiés sont rangés rang par rang (tous les 1ers,
+ *  puis tous les 2es…), la rangée étant décalée d'un cran de plus à chaque rang selon l'arrangement essayé : on retient celui
+ *  qui oppose le moins possible deux joueurs d'une même poule au premier tour (aucun avec deux poules, au mieux sinon). */
+function leagueSeeds(t) {
+    const perPool = t.pools.map(p => poolQualified(t, p).filter(id => !t.disqualified.includes(id)));
+    if (perPool.length < 2)
+        return qualifiers(t);
+    const poolOf = new Map();
+    t.pools.forEach((p, i) => p.playerIds.forEach(id => poolOf.set(id, i)));
+    const cap = perPool.reduce((m, q) => Math.max(m, q.length), 0);
+    let best = [], bestConflicts = Infinity;
+    for (let shift = 0; shift < perPool.length; shift++) {
+        const ids = [];
+        for (let rank = 0; rank < cap; rank++) {
+            const row = perPool.map(q => q[rank]).filter((id) => !!id);
+            const k = row.length ? (rank * shift) % row.length : 0;
+            ids.push(...row.slice(k), ...row.slice(0, k));
+        }
+        const conflicts = buildBracket(ids, false).rounds[0].filter(m => !m.bye && m.a && m.b && poolOf.get(m.a) === poolOf.get(m.b)).length;
+        if (conflicts < bestConflicts) {
+            best = ids;
+            bestConflicts = conflicts;
+        }
+    }
+    return best;
+}
 /** Comme qualifiers(), mais scindé en deux moitiés — voir startFinals (finalsFormat 'double') et
  *  buildDoubleElimSeeded : les mieux classés de chaque poule ("top", moitié supérieure arrondie au-
  *  dessus si effectif impair) entrent dans le bracket vainqueurs comme d'habitude ; les moins bien
@@ -1827,7 +1853,7 @@ function startFinals(t, format) {
         // (1 contre le dernier qualifié, 2 contre l'avant-dernier…) plutôt que le placement séquentiel
         // compact (1v2, 3v4…) habituel des qualifiés venus de plusieurs poules Survival — sans quoi les
         // deux meilleurs du championnat se retrouveraient dès les quarts au lieu de se garder pour la finale.
-        t.finals = { format: 'single', bracket: withPlacements(t, buildBracket(q, t.format !== 'league')) };
+        t.finals = { format: 'single', bracket: withPlacements(t, buildBracket(t.format === 'league' ? leagueSeeds(t) : q, t.format !== 'league')) };
     }
     checkFinalsChampion(t);
 }

@@ -334,8 +334,8 @@ export class TournamentsService {
     });
   }
 
-  /** Format LEAGUE : une poule unique en championnat (round robin, journées limitées — voir
-   *  Engine.leagueRounds), playoffs à élimination directe entre les mieux classés. nbPools/poolFormat/
+  /** Format LEAGUE : un championnat par poule (une seule par défaut, plusieurs au choix : round robin, éventuellement à journées
+   *  limitées — voir Engine.leagueRounds), puis playoffs à élimination directe entre les mieux classés. poolFormat/
    *  finalsFormat ne sont PAS laissés à l'appelant pour ce format : avec d'autres valeurs le tournoi ne
    *  serait plus vraiment une "ligue" (voir aussi le choix de tête de série standard dans
    *  Engine.startFinals, conditionné à leagueRounds). Barème de points : par défaut du moteur (3/1/0),
@@ -345,7 +345,8 @@ export class TournamentsService {
       return { nbPools: dto.nbPools, poolFormat: dto.poolFormat, finalsFormat: dto.finalsFormat, qualifyPerPool: dto.qualifyPerPool, leagueRounds: undefined as number | undefined };
     }
     return {
-      nbPools: 1,
+      // Une poule par défaut ; plusieurs (jusqu'à 8) pour une ligue jouée en groupes, chacun avec son championnat.
+      nbPools: Math.max(1, Math.min(8, dto.nbPools ?? 1)),
       poolFormat: 'roundrobin' as const,
       finalsFormat: 'single' as const,
       qualifyPerPool: dto.qualifyPerPool ?? 8,
@@ -489,7 +490,7 @@ export class TournamentsService {
     if (dto.format !== undefined && dto.format !== r.format) {
       if (r.status !== 'DRAFT') throw new ConflictException('Le format n\'est modifiable qu\'avant le lancement du tournoi.');
       const prev = this.applyEngineCompat(r.engineState as unknown as Engine.Tournament);
-      const league = this.leagueConfig({ ...dto, nbPools: dto.nbPools ?? r.nbPools, leagueRounds: dto.leagueRounds ?? r.leagueRounds ?? undefined });
+      const league = this.leagueConfig({ ...dto, nbPools: dto.format === 'LEAGUE' ? dto.nbPools : dto.nbPools ?? r.nbPools, leagueRounds: dto.leagueRounds ?? r.leagueRounds ?? undefined });
       const nbPools = league.nbPools ?? r.nbPools;
       const pointsPerPlayer = dto.pointsPerPlayer ?? r.pointsPerPlayer;
       const hasScoring = [dto.survWin, dto.loserWin, dto.poolFinalWin, dto.finalsWin, dto.championBonus, dto.streakBonus].some((v) => v !== undefined);

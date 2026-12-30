@@ -5026,7 +5026,7 @@ function legsCalendar(names: { id: string; name: string }[], matches: Detail[], 
         return `<span style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:15px;white-space:nowrap">${num(left, m.winnerId === leftId)}<span style="color:var(--text-faint)">–</span>${num(right, m.winnerId === rightId)}</span>${pencil}`;
       }
       if (m.winnerId) return `<span style="font-size:10px;font-weight:800;color:#34D399">${m.winnerId === leftId ? "← V" : "V →"}</span>${pencil}`;
-      if (manage && scorePool !== undefined && m.matchId && m.aName && m.bName) return scoreButton(scorePool, m);
+      if (manage && scorePool !== undefined && m.matchId && m.aName && m.bName) return scoreTrigger(scorePool, m, highlightCurrent && m.playable ? "VS" : "vs", !!(highlightCurrent && m.playable));
       const attr = manage ? reportAttr(m, m.aId) : null;
       if (attr) return `<button ${attr} style="background:transparent;border:1px solid var(--border-strong);border-radius:8px;color:var(--text-muted);font-family:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;cursor:pointer">vs</button>`;
       return highlightCurrent && m.playable ? `<span style="font-size:11px;font-weight:800;color:var(--accent)">VS</span>` : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
@@ -5079,7 +5079,7 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
       : m.winnerId
         ? `<span style="font-size:10px;font-weight:800;letter-spacing:.3px;color:#34D399">JOUÉ</span>`
         : manage && scorePool !== undefined && m.matchId && m.aName && m.bName
-          ? scoreButton(scorePool, m)
+          ? scoreTrigger(scorePool, m, isCurrent ? "VS" : "vs", isCurrent)
           : isCurrent
             ? `<span style="font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--accent)">VS</span>`
             : `<span style="font-size:11px;color:var(--text-faint)">vs</span>`;
@@ -5105,6 +5105,11 @@ function journeeCalendar(names: { id: string; name: string }[], matches: Detail[
   return `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;max-height:440px;overflow-y:auto">${calendar || `<div style="padding:16px;text-align:center;color:var(--text-faint);font-size:13px">En attente…</div>`}</div>`;
 }
 const scoreButton = (poolId: string, m: Detail) => `<button type="button" data-score="${escAttr([poolId, m.matchId, m.aName, m.bName].join("\u0001"))}" style="background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.45);color:var(--accent);border-radius:8px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">Saisir</button>`;
+/** Repère cliquable discret pour ouvrir la saisie du score dans un calendrier dense (poule, Round
+ *  Robin) — même indicateur visuel que l'état non cliquable ("vs"/"VS"), juste rendu actionnable, au
+ *  lieu d'un bouton "Saisir" plein répété sur chaque ligne (illisible dès une poule un peu fournie —
+ *  voir scoreButton, gardé pour la liste courte des « Matchs à jouer »). */
+const scoreTrigger = (poolId: string, m: Detail, label: string, accent: boolean) => `<button type="button" data-score="${escAttr([poolId, m.matchId, m.aName, m.bName].join("\u0001"))}" style="background:transparent;border:0;padding:2px 4px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.3px;color:${accent ? "var(--accent)" : "var(--text-faint)"}">${label}</button>`;
 
 /** Bracket de poule : toutes les rencontres prêtes à jouer, pour saisir n'importe laquelle. */
 function openPoolMatches(p: Detail): string {

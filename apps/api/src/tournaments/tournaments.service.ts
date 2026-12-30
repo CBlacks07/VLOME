@@ -2303,27 +2303,37 @@ export class TournamentsService {
     if (!accepted && ra === rb && (ra > 0 || !!sets || dto.winnerId === Engine.DRAW)) {
       throw new BadRequestException('Égalité impossible ici : le match nul n\'existe que dans les formats à points (championnat).');
     }
-    await this.persist(id, t);
     // Une poule n'a qu'une clé (poste, chrono, envois des joueurs) : celle de son match du moment. Saisir une autre
     // rencontre ne doit rien effacer de celui-ci.
     const reportKey = dto.poolId ? (wasCurrent ? dto.poolId : undefined) : dto.matchId;
-    if (accepted && reportKey && l.record.allowPlayerReports) {
-      await this.prisma.scoreReport.deleteMany({ where: { tournamentId: id, matchKey: reportKey } });
-    }
-    const last = t.log[t.log.length - 1];
-    const played = [...t.log].reverse().find((e) => e.a && e.b);
-    if (accepted && last && played) await this.logActivity(id, user, `Résultat : ${Engine.playerName(t, played.a)} ${played.sa ?? 0}–${played.sb ?? 0} ${Engine.playerName(t, played.b!)}`);
     // Le match est joué : son chronomètre s'arrête (une clé de poule sert à des matchs successifs).
-    let record = l.record;
     const key = reportKey;
     const starts = { ...((l.record.matchStarts as Record<string, number>) || {}) };
     const calls = { ...((l.record.matchCalls as Record<string, number>) || {}) };
-    if (key && (starts[key] || calls[key])) {
-      delete starts[key];
-      delete calls[key];
-      await this.prisma.tournament.update({ where: { id }, data: { matchStarts: starts, matchCalls: calls } });
-      record = { ...l.record, matchStarts: starts, matchCalls: calls };
-    }
+    const clearsTimer = !!(key && (starts[key] || calls[key]));
+    if (clearsTimer) { delete starts[key!]; delete calls[key!]; }
+    const last = t.log[t.log.length - 1];
+    const played = [...t.log].reverse().find((e) => e.a && e.b);
+    // Un seul aller-retour pour l'état moteur + le nettoyage poste/chrono (même ligne), et les deux
+    // autres écritures indépendantes (scoreReport, journal) en parallèle plutôt qu'enchaînées : chaque
+    // saisie de score attendait jusqu'à 4 allers-retours base de données à la suite, perceptible à
+    // chaque clic sur « Enregistrer le résultat ».
+    await Promise.all([
+      this.prisma.tournament.update({
+        where: { id },
+        data: {
+          engineState: JSON.parse(JSON.stringify(t)), status: this.dbStatus(t) as any,
+          ...(clearsTimer ? { matchStarts: starts, matchCalls: calls } : {}),
+        },
+      }),
+      (accepted && reportKey && l.record.allowPlayerReports)
+        ? this.prisma.scoreReport.deleteMany({ where: { tournamentId: id, matchKey: reportKey } })
+        : Promise.resolve(),
+      (accepted && last && played)
+        ? this.logActivity(id, user, `Résultat : ${Engine.playerName(t, played.a)} ${played.sa ?? 0}–${played.sb ?? 0} ${Engine.playerName(t, played.b!)}`)
+        : Promise.resolve(),
+    ]);
+    const record = clearsTimer ? { ...l.record, matchStarts: starts, matchCalls: calls } : l.record;
     return this.toState(id, t, record.entryFeeXof, record.imageUrl, record.format, record.place, record.date, record.givesLoyaltyPoint, record.stations, record.streamMatchKey, record);
   }
 

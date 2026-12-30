@@ -1491,14 +1491,36 @@ function roundRobinSchedule(n: number): [number, number][][] {
   return rounds;
 }
 
+/** Calendriers construits à la main (pas une formule générique) pour les effectifs de Ligue où la
+ *  méthode du cercle générique ne correspond pas à ce qui a été réglé avec l'organisateur — 3 journées
+ *  de 2 manches chacune (6 manches au total, un adversaire différent par manche), pas 1 manche par
+ *  journée. Indices 0-based, position dans `ids` (déjà mélangé avant le tirage de la poule — voir
+ *  distributePools/shuffleOrder). Round 6 (2e manche de la 3e journée) oppose volontairement les rangs
+ *  adjacents (1-2, 3-4…) — décidé tel quel, pas un sous-produit de l'algorithme. Prend le pas sur
+ *  `leagueRounds`/maxRounds pour l'effectif concerné : le nombre de journées n'est alors plus réglable
+ *  (toujours 3, voir buildRoundRobin), seul `rrLegs` (aller-retour) reste un choix de l'organisateur. */
+const LEAGUE_FIXED_SCHEDULES: Record<number, [number, number][][]> = {
+  16: [
+    [[0, 15], [4, 11], [1, 14], [5, 10], [2, 13], [6, 9], [3, 12], [7, 8]],
+    [[0, 4], [11, 15], [1, 5], [10, 14], [2, 6], [9, 13], [3, 7], [8, 12]],
+    [[0, 10], [7, 13], [1, 11], [6, 12], [2, 8], [5, 15], [3, 9], [4, 14]],
+    [[0, 7], [10, 13], [1, 6], [11, 12], [2, 5], [8, 15], [3, 4], [9, 14]],
+    [[0, 8], [1, 9], [2, 10], [3, 11], [4, 12], [5, 13], [6, 14], [7, 15]],
+    [[0, 1], [8, 9], [2, 3], [10, 11], [4, 5], [12, 13], [6, 7], [14, 15]],
+  ],
+};
+function leagueFixedSchedule(n: number): [number, number][][] | null { return LEAGUE_FIXED_SCHEDULES[n] || null; }
+
 /** Round robin complet (chacun affronte tous les autres, `legs` fois), ou — `maxRounds` posé (format
- *  Ligue) — seulement les `maxRounds` premières journées de roundRobinSchedule : chacun n'affronte
- *  alors qu'un adversaire différent par journée, pas la totalité des autres (« match direct »). Dès que
- *  `legs` dépasse 1 (aller-retour), la ligue joue en revanche le round robin complet, `legs` fois : la limite
- *  de journées ne s'applique plus (répéter des journées déjà couvertes n'aurait pas de sens). */
+ *  Ligue) — soit la table figée de l'effectif (voir LEAGUE_FIXED_SCHEDULES, prioritaire), soit à défaut
+ *  seulement les `maxRounds` premières journées de roundRobinSchedule : chacun n'affronte alors qu'un
+ *  adversaire différent par journée, pas la totalité des autres (« match direct »). Dès que `legs`
+ *  dépasse 1 (aller-retour), la ligue joue en revanche le round robin complet, `legs` fois : la limite
+ *  de journées (figée ou non) ne s'applique plus (répéter des journées déjà couvertes n'aurait pas de sens). */
 function buildRoundRobin(ids: string[], legs = 1, maxRounds?: number): { players: string[]; matches: BracketMatch[] } {
   if (maxRounds && maxRounds > 0 && clampLegs(legs) === 1) {
-    const schedule = roundRobinSchedule(ids.length).slice(0, Math.floor(maxRounds));
+    const fixed = leagueFixedSchedule(ids.length);
+    const schedule = fixed || roundRobinSchedule(ids.length).slice(0, Math.floor(maxRounds));
     const matches: BracketMatch[] = [];
     schedule.forEach((round, ri) => {
       round.forEach(([ia, ib]) => { matches.push({ id: uid(), a: ids[ia], b: ids[ib], winner: null, bye: false, round: ri + 1 }); });
